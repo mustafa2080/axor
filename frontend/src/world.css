@@ -783,6 +783,7 @@
   object-fit: cover;
 }
 .world-split-image {
+  position: relative;
   display: block;
   overflow: hidden;
   aspect-ratio: 3 / 2;
@@ -920,6 +921,10 @@
   border-color: var(--rule-soft);
 }
 .world-door-soon .world-door-image img {
+  opacity: 0.35;
+}
+.world-door-soon .world-door-image[data-3d="live"] > .scene-3d-canvas,
+.world-door-soon .world-door-image[data-3d="static"] > .scene-3d-canvas {
   opacity: 0.35;
 }
 .world-door-soon .world-door-title {
@@ -1100,6 +1105,10 @@
 }
 .world-soon-image img {
   object-fit: cover;
+  opacity: 0.4;
+}
+.world-soon-image[data-3d="live"] > .scene-3d-canvas,
+.world-soon-image[data-3d="static"] > .scene-3d-canvas {
   opacity: 0.4;
 }
 .world-soon-image::after {

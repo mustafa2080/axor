@@ -10,6 +10,8 @@ import { MARKETING_PATHS, systemPath } from '../../lib/site-routes.ts'
 import { DEFAULT_WORLD } from '../../lib/world-content.ts'
 import type { WorldContent, WorldKey, WorldSystem } from '../../lib/world-content.ts'
 import type { SceneStatus } from '../../three/env.ts'
+import ImageScene from '../../three/ImageScene.tsx'
+import type { ImageSceneName } from '../../three/image-scenes.ts'
 import { POSE_CLIP } from '../../three/model-contract.ts'
 import '../../world.css'
 import { Latin } from '../parts.tsx'
@@ -217,12 +219,18 @@ function FuturePage({ content }: PageProps) {
   )
 }
 
-function SplitHero({ page, image, alt, base }: { page: WorldContent[WorldKey]; image: string; alt: string; base?: string }) {
+function SplitHero({ page, image, alt, base, scene }: { page: WorldContent[WorldKey]; image: string; alt: string; base?: string; scene?: ImageSceneName }) {
   return (
     <section className="world-split has-backdrop" aria-labelledby="world-title">
       <HeroMotifs />
       <WorldHeading page={page} />
-      <WorldPicture className="world-split-image" name={image} alt={alt} base={base} sizes="(min-width: 64rem) 36rem, 100vw" eager />
+      {scene === undefined ? (
+        <WorldPicture className="world-split-image" name={image} alt={alt} base={base} sizes="(min-width: 64rem) 36rem, 100vw" eager />
+      ) : (
+        <ImageScene scene={scene} className="world-split-image">
+          <WorldPicture className="scene-3d-still" name={image} alt={alt} base={base} sizes="(min-width: 64rem) 36rem, 100vw" eager />
+        </ImageScene>
+      )}
     </section>
   )
 }
@@ -234,7 +242,7 @@ function AiPage({ content }: PageProps) {
   const current = page.stages[stage] ?? page.stages[0]
   return (
     <>
-      <SplitHero page={page} image="neural-network" alt={page.imageAlt} base="/images/ai" />
+      <SplitHero page={page} image="neural-network" alt={page.imageAlt} base="/images/ai" scene="neural-network" />
       <section className="world-section world-ai-strip" id="world-ai-strip" aria-labelledby="world-ai-title">
         <div className="world-section-head">
           <h2 id="world-ai-title">{page.stripTitle}</h2>
@@ -282,8 +290,8 @@ function BusinessPage({ content, catalog }: PageProps) {
   // الباب الأول هو المتاح (STARK) وهو البارز؛ التاني (CAPRINA) لسه «قريباً» فهادي وأصغر. الحالة من الكتالوج لو
   // معروف، وإلا من المعروف عن النظامين (STARK متاح، CAPRINA قريباً).
   const doors = [
-    { key: 'logistics' as const, door: page.doors.logistics, image: 'world-logistics', base: undefined, system: 'stark' as const },
-    { key: 'owner' as const, door: page.doors.owner, image: 'hologram-dashboard', base: '/images/ai', system: 'caprina' as const },
+    { key: 'logistics' as const, door: page.doors.logistics, image: 'world-logistics', base: undefined, system: 'stark' as const, scene: 'shipment-route' as const },
+    { key: 'owner' as const, door: page.doors.owner, image: 'hologram-dashboard', base: '/images/ai', system: 'caprina' as const, scene: 'hologram-dashboard' as const },
   ]
   return (
     <>
@@ -292,11 +300,13 @@ function BusinessPage({ content, catalog }: PageProps) {
         <WorldHeading page={page} />
       </section>
       <nav className="world-doors" id="world-doors" aria-label={page.doorsLabel}>
-        {doors.map(({ key, door, image, base, system }) => {
+        {doors.map(({ key, door, image, base, system, scene }) => {
           const open = showsSystemLink(system, catalog)
           return (
             <a className={`world-door ${open ? 'world-door-open' : 'world-door-soon'}`} id={`world-door-${key}`} href={worldPath(key)} key={key}>
-              <WorldPicture className="world-door-image" name={image} alt={door.imageAlt} base={base} sizes="(min-width: 48rem) 50vw, 100vw" eager={system === 'stark'} />
+              <ImageScene scene={scene} className="world-door-image">
+                <WorldPicture className="scene-3d-still" name={image} alt={door.imageAlt} base={base} sizes="(min-width: 48rem) 50vw, 100vw" eager={system === 'stark'} />
+              </ImageScene>
               <span className="world-door-body">
                 <span className="world-door-state">
                   <Latin>{systemName(systemOf(catalog, system), system)}</Latin>
@@ -323,10 +333,16 @@ function BusinessPage({ content, catalog }: PageProps) {
   )
 }
 
-function BleedHero({ page, image, alt }: { page: WorldContent[WorldKey]; image: string; alt: string }) {
+function BleedHero({ page, image, alt, scene }: { page: WorldContent[WorldKey]; image: string; alt: string; scene?: ImageSceneName }) {
   return (
     <section className="world-bleed" aria-labelledby="world-title">
-      <WorldPicture className="world-bleed-image" name={image} alt={alt} sizes="100vw" eager />
+      {scene === undefined ? (
+        <WorldPicture className="world-bleed-image" name={image} alt={alt} sizes="100vw" eager />
+      ) : (
+        <ImageScene scene={scene} className="world-bleed-image">
+          <WorldPicture className="scene-3d-still" name={image} alt={alt} sizes="100vw" eager />
+        </ImageScene>
+      )}
       <HeroMotifs grid={false} />
       <WorldHeading page={page} />
     </section>
@@ -350,7 +366,7 @@ function LogisticsPage({ content, catalog }: PageProps) {
   const trial = trialRange(plans)
   return (
     <>
-      <BleedHero page={page} image="world-logistics" alt={page.imageAlt} />
+      <BleedHero page={page} image="world-logistics" alt={page.imageAlt} scene="shipment-route" />
       <section className="world-section" id="world-journey" aria-labelledby="world-journey-title">
         <div className="world-section-head">
           <h2 id="world-journey-title">{page.journeyTitle}</h2>
@@ -422,7 +438,9 @@ function OwnerPage({ content, catalog }: PageProps) {
   // (الأنظمة المتاحة، عالم الشحن، الباقات). مفيش دعوة تشوف نظام لسه ما اتفتحش، ومفيش ولا كلمة عن مزاياه.
   return (
     <section className="world-soon" aria-labelledby="world-title">
-      <WorldPicture className="world-soon-image" name="hologram-dashboard" base="/images/ai" alt="" sizes="100vw" eager />
+      <ImageScene scene="hologram-dashboard" className="world-soon-image">
+        <WorldPicture className="scene-3d-still" name="hologram-dashboard" base="/images/ai" alt="" sizes="100vw" eager />
+      </ImageScene>
       <div className="world-soon-inner">
         <WorldHeading page={page} />
         <div className="panel world-room" id="world-room">
@@ -457,7 +475,7 @@ function InnovationPage({ content }: PageProps) {
   const [open, setOpen] = useState(0)
   return (
     <>
-      <SplitHero page={page} image="world-innovation" alt={page.imageAlt} />
+      <SplitHero page={page} image="world-innovation" alt={page.imageAlt} scene="crystal-lattice" />
       <section className="world-section" id="world-layers" aria-labelledby="world-layers-title">
         <div className="world-section-head">
           <h2 id="world-layers-title">{page.layersTitle}</h2>
@@ -493,7 +511,7 @@ function VisionPage({ content }: PageProps) {
   const page = content.vision
   return (
     <>
-      <BleedHero page={page} image="world-vision" alt={page.imageAlt} />
+      <BleedHero page={page} image="world-vision" alt={page.imageAlt} scene="vision-rings" />
       <section className="world-section world-statement" id="world-statement" aria-label={page.nav}>
         <p className="world-statement-text accent-line">{page.statement}</p>
       </section>

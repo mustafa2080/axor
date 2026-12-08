@@ -56,3 +56,26 @@
   inline-size: var(--control);
   block-size: var(--control);
 }
+
+/* مكان صورة اتحوّل لمشهد 3D (ImageScene): الصورة تحت كـ fallback، والكانفاس بيظهر فوقها لما المشهد يشتغل. */
+.image-scene {
+  display: block;
+  overflow: hidden;
+}
+
+.image-scene > .scene-3d-still {
+  position: absolute;
+  inset: 0;
+  display: block;
+  transition: opacity var(--dur-3) var(--ease-out);
+}
+
+.image-scene[data-3d="live"] > .scene-3d-still,
+.image-scene[data-3d="static"] > .scene-3d-still {
+  opacity: 0;
+}
+
+.image-scene[data-3d="live"] > .scene-3d-canvas,
+.image-scene[data-3d="static"] > .scene-3d-canvas {
+  opacity: 1;
+}
