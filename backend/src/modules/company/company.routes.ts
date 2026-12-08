@@ -1,0 +1,65 @@
+import { perInstance } from '../../common/rate-share.js';
+import rateLimit from '@fastify/rate-limit';
+import type { FastifyInstance, FastifyRequest } from 'fastify';
+import { z } from 'zod';
+import { badRequest, forbidden, tooManyRequests, unauthorized } from '../../common/errors.js';
+import { ok } from '../../common/response.js';
+import { parseInput } from '../../common/validation.js';
+import type { CompanyProfileRepository } from '../../database/repositories/company-profile.repository.js';
+import { createAuthenticate } from '../auth/authenticate.js';
+import type { AuthService } from '../auth/auth.service.js';
+import type { Permission } from '../authz/permissions.js';
+import { authorize } from '../authz/permissions.js';
+import { requireTenantScope } from '../authz/tenant-scope.js';
+import { contactFields, sentFields } from './contact-schema.js';
+
+// The route takes no input: an unknown query parameter is a 400, like everywhere else.
+const noQuery = z.strictObject({});
+// Only contact details. Strict: name, status, staffNote... are rejected, not ignored.
+const contactBody = z.strictObject(contactFields);
+
+/**
+ * /company/profile: the signed-in user's own company (ADR-0049).
+ * Reading needs `tenant:read` (every company role); changing the contact details needs
+ * `tenant:update` (owner, admin). There is no company id anywhere in the request: the company is
+ * the one in the session, so another company's profile cannot even be asked for. The staff note
+ * is not part of the answer.
+ */
+export function companyRoutes(auth: AuthService, company: CompanyProfileRepository) {
+  const authenticate = createAuthenticate(auth);
+
+  function actorOf(request: FastifyRequest, permission: Permission) {
+    const principal = request.auth?.principal;
+    if (principal === undefined) throw unauthorized();
+    const scope = requireTenantScope(principal);
+    authorize(principal, permission);
+    if (principal.kind !== 'tenant') throw forbidden();
+    return { scope, role: principal.role };
+  }
+
+  return async function registerCompanyRoutes(app: FastifyInstance): Promise<void> {
+    await app.register(rateLimit, {
+      max: () => perInstance(60),
+      timeWindow: '1 minute',
+      errorResponseBuilder: (_request, context) => tooManyRequests(Math.ceil(context.ttl / 1000)),
+    });
+    app.addHook('preHandler', authenticate);
+    app.addHook('onSend', async (_request, reply, payload) => {
+      void reply.header('cache-control', 'no-store');
+      return payload;
+    });
+
+    app.get('/company/profile', async (request) => {
+      const { scope } = actorOf(request, 'tenant:read');
+      parseInput(noQuery, request.query);
+      return ok(await company.getOwn(scope));
+    });
+
+    app.patch('/company/profile', async (request) => {
+      const { scope, role } = actorOf(request, 'tenant:update');
+      const patch = sentFields(parseInput(contactBody, request.body));
+      if (Object.keys(patch).length === 0) throw badRequest('Nothing to change');
+      return ok(await company.updateOwnContact(scope, role, patch, request.id));
+    });
+  };
+}

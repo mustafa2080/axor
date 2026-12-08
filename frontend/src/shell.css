@@ -1,0 +1,308 @@
+/*
+ * هيكل اللوحات (ADR-0057، المرجع docs/design/ai-navy-direction.md قسم 4): قائمة جانبية على سطح كحلي بأيقونات
+ * Lucide، شريط علوي هادي، ثم المحتوى. من غير توهّج ولا حركة ولا صور. CSS بس من غير inline style.
+ * التطبيق عربي RTL، فالقائمة على حافة البداية (اليمين). الطي والدرج شغّالين من غير أي حركة: الحالة بتتغيّر فوراً.
+ * (إطار الصفحات العامة في public.css.)
+ */
+
+/* ============ هيكل اللوحة ============ */
+.shell {
+  --side-w: 16rem;
+  --bar-h: 3.5rem;
+  min-block-size: 100dvh;
+}
+.shell-main {
+  min-inline-size: 0;
+}
+.shell-backdrop,
+.side-close {
+  display: none;
+}
+/* الشريط العلوي: مكان الصفحة على حافة البداية، والأدوات (بحث، الوضع) على حافة النهاية. */
+.shell-bar {
+  position: sticky;
+  inset-block-start: 0;
+  z-index: 15;
+  display: flex;
+  align-items: center;
+  gap: var(--space-50);
+  min-block-size: var(--bar-h);
+  padding-inline: var(--space-200) var(--space-75);
+  background-color: var(--bg);
+  border-block-end: var(--hairline) solid var(--rule);
+}
+.shell-bar .theme-toggle {
+  margin-inline-start: auto;
+}
+.shell-crumb {
+  display: flex;
+  align-items: center;
+  gap: var(--space-75);
+  min-inline-size: 0;
+  margin: 0;
+  color: var(--muted);
+  font: var(--body-6);
+  white-space: nowrap;
+}
+.shell-crumb-group::after {
+  content: '/';
+  margin-inline-start: var(--space-75);
+  color: var(--field-border);
+}
+.shell-crumb-page {
+  overflow: hidden;
+  color: var(--text);
+  font: var(--body-5);
+  text-overflow: ellipsis;
+}
+.sidebar {
+  background-color: var(--surface);
+}
+/* محتوى القائمة بارتفاع الشاشة وثابت مع التمرير؛ سطح القائمة نفسه بيكمّل بطول الصفحة. */
+.side-inner {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-100);
+  block-size: 100%;
+  padding-block-end: var(--space-100);
+}
+/* رأس القائمة بارتفاع الشريط العلوي: الخطين على خط واحد. */
+.side-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-75);
+  min-block-size: var(--bar-h);
+  padding-inline: var(--space-300) var(--space-100);
+  border-block-end: var(--hairline) solid var(--rule);
+}
+.side-nav {
+  display: flex;
+  flex-direction: column;
+  flex: 1;
+  min-block-size: 0;
+  padding-inline: var(--space-100);
+  overflow-y: auto;
+  scrollbar-width: none;
+}
+/* مجموعة بعنوان صغير هادي؛ بين المجموعات مسافة مش خط. */
+.side-group {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-25);
+}
+.side-group + .side-group,
+.command-open + .side-group {
+  margin-block-start: var(--space-200);
+}
+.side-group-title {
+  margin: 0;
+  padding: var(--space-50) var(--space-100);
+  color: var(--muted);
+  font: var(--caption-4);
+}
+/* عناصر القائمة (روابط وأزرار) بنفس الشكل: أيقونة 20px ثم الاسم. */
+.side-item {
+  position: relative;
+  display: flex;
+  align-items: center;
+  gap: var(--space-100);
+  inline-size: 100%;
+  min-block-size: var(--control-sm);
+  padding: var(--space-0) var(--space-100);
+  border: 0;
+  border-radius: var(--radius-sm);
+  background-color: transparent;
+  color: var(--text);
+  font: var(--body-6);
+  text-decoration: none;
+  text-align: start;
+  white-space: nowrap;
+  cursor: pointer;
+  transition:
+    color var(--dur-1) var(--ease-out),
+    background-color var(--dur-1) var(--ease-out);
+}
+.side-icon {
+  display: grid;
+  flex: none;
+  place-items: center;
+  color: var(--muted);
+}
+.side-item .nav-label {
+  min-inline-size: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.side-item:hover {
+  background-color: var(--surface-2);
+}
+/* الصفحة الحالية: وزن 600، سطح --surface-3، وخط 2px بلون الإبراز على حافة البداية. */
+.side-item[aria-current='page'] {
+  font: var(--body-4);
+  background-color: var(--surface-3);
+}
+.side-item[aria-current='page'] .side-icon,
+.side-item:hover .side-icon {
+  color: var(--accent);
+}
+.side-item[aria-current='page']::before {
+  content: '';
+  position: absolute;
+  inset-block: var(--space-75);
+  inset-inline-start: 0;
+  inline-size: var(--bar);
+  background: var(--accent);
+}
+@media (forced-colors: active) {
+  .side-item[aria-current='page']::before {
+    background: Highlight;
+  }
+}
+/* زرار البحث السريع فوق القائمة: شكل حقل بحث (حد الحقول) عشان يتقري إنه مدخل، مش صفحة. */
+.side-item.command-open {
+  min-block-size: var(--control);
+  margin-block: var(--space-50) var(--space-0);
+  border: var(--hairline) solid var(--field-border);
+  background-color: var(--bg);
+  color: var(--muted);
+}
+.side-item.command-open:hover {
+  border-color: var(--accent);
+  background-color: var(--bg);
+  color: var(--text);
+}
+.side-foot {
+  display: flex;
+  flex-direction: column;
+  padding: var(--space-100) var(--space-100) var(--space-0);
+  border-block-start: var(--hairline) solid var(--rule);
+}
+.side-user {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-25);
+}
+/* بطاقة المستخدم: دايرة بأيقونة، وجنبها الاسم والبريد والدور. */
+.side-user-card {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr);
+  align-items: center;
+  gap: var(--space-100);
+  min-inline-size: 0;
+  padding: var(--space-75) var(--space-100) var(--space-100);
+}
+.side-user-avatar {
+  display: grid;
+  place-items: center;
+  inline-size: var(--control-sm);
+  block-size: var(--control-sm);
+  border: var(--hairline) solid var(--rule);
+  border-radius: var(--radius-pill);
+  background-color: var(--surface-2);
+  color: var(--accent);
+}
+.side-user-info {
+  display: grid;
+  min-inline-size: 0;
+  font: var(--body-6);
+}
+.side-user-info strong {
+  overflow: hidden;
+  font: var(--body-4);
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+/* البريد الطويل بينزل سطر تاني بدل ما يتقصّ بنقط: صاحبه لازم يشوفه كامل. */
+.side-user-mail {
+  color: var(--text);
+  text-align: end;
+  overflow-wrap: anywhere;
+}
+.side-user-role {
+  color: var(--muted);
+  font: var(--caption-4);
+}
+/* الشاشات الكبيرة: القائمة ثابتة بحد على حافتها، والمحتوى جنبها تحت الشريط العلوي. */
+@media (min-width: 900px) {
+  .shell {
+    display: grid;
+    grid-template-columns: var(--side-w) minmax(0, 1fr);
+  }
+  .sidebar {
+    z-index: 20;
+    border-inline-end: var(--hairline) solid var(--rule);
+  }
+  .side-inner {
+    position: sticky;
+    inset-block-start: 0;
+    block-size: 100dvh;
+    overflow: hidden;
+  }
+  .shell-bar {
+    padding-inline: var(--space-400) var(--space-300);
+  }
+  .shell-bar-brand,
+  .shell-menu {
+    display: none;
+  }
+  .shell-main > .content {
+    padding-inline: var(--space-400);
+  }
+}
+/* الموبايل: القائمة درج بيظهر فوق الصفحة، والشريط العلوي فيه العلامة وزرار القائمة. */
+@media (max-width: 899.98px) {
+  .side-close {
+    display: inline-grid;
+  }
+  .shell-crumb {
+    display: none;
+  }
+  .shell-bar {
+    background-color: var(--surface);
+  }
+  .sidebar {
+    position: fixed;
+    border-inline-end: var(--hairline) solid var(--rule);
+    inset-block: 0;
+    inset-inline-start: 0;
+    z-index: 40;
+    inline-size: min(19rem, 86vw);
+    visibility: hidden;
+  }
+  .shell[data-drawer='open'] .sidebar {
+    visibility: visible;
+  }
+  .shell-backdrop {
+    position: fixed;
+    inset: 0;
+    z-index: 30;
+    border: 0;
+    padding: 0;
+    background: var(--overlay);
+  }
+  .shell[data-drawer='open'] .shell-backdrop {
+    display: block;
+  }
+}
+
+/* زرار الوضع الليلي/النهاري: الأيقونتين موجودين، والـ CSS بيعرض واحدة حسب data-theme. */
+.theme-toggle {
+  cursor: pointer;
+}
+.theme-icons {
+  display: grid;
+  flex: none;
+}
+.theme-icon {
+  display: grid;
+  place-items: center;
+}
+/* الأيقونة بتقول الوضع الحالي: في الداكن (الأساسي) قمر، وفي الفاتح شمس. */
+.theme-icon-sun,
+:root[data-theme='light'] .theme-icon-moon {
+  display: none;
+}
+:root[data-theme='light'] .theme-icon-sun {
+  display: grid;
+}

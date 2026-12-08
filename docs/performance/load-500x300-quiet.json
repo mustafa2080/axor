@@ -1,0 +1,2842 @@
+{
+  "label": "",
+  "at": "2026-12-01T12:03:35.112Z",
+  "node": "v24.22.1",
+  "instances": 1,
+  "secondsPerStage": 30,
+  "warmupSeconds": 5,
+  "thinkMs": 3000,
+  "serverEnv": [],
+  "data": {
+    "companies": 500,
+    "users": 153139,
+    "largest": 2000,
+    "busy": 300,
+    "loginAccounts": 15361,
+    "databaseMb": 652
+  },
+  "scenarios": [
+    {
+      "name": "working-day",
+      "what": "Signed-in people at work, one request every 3 s on average each: 3% platform staff (dashboard, renewals, calendar, forecast, company profile, search, companies), 12% in the 2,000-person company, the rest spread over the 300-person company and 40 others (subscriptions with renewal, company profile, members list first and deep page, seat usage, auth/me, session refresh, member writes by managers)",
+      "runs": [
+        [
+          {
+            "label": "100 users",
+            "seconds": 30,
+            "requests": 1006,
+            "rps": 33.5,
+            "okRps": 33.5,
+            "p50": 5.6,
+            "p95": 13,
+            "p99": 54,
+            "max": 199.4,
+            "busy503Pct": 0,
+            "limited429Pct": 0,
+            "server5xxPct": 0,
+            "timeoutPct": 0,
+            "otherPct": 0,
+            "statuses": {
+              "200": 1006
+            },
+            "kinds": [
+              {
+                "name": "staff: company profile",
+                "requests": 5,
+                "okPct": 100,
+                "p50": 55.5,
+                "p95": 199.4
+              },
+              {
+                "name": "staff: dashboard counts",
+                "requests": 7,
+                "okPct": 100,
+                "p50": 60.4,
+                "p95": 77.2
+              },
+              {
+                "name": "staff: companies list",
+                "requests": 3,
+                "okPct": 100,
+                "p50": 54,
+                "p95": 68.7
+              },
+              {
+                "name": "member write (enable, seat check)",
+                "requests": 17,
+                "okPct": 100,
+                "p50": 11.1,
+                "p95": 34.5
+              },
+              {
+                "name": "staff: renewals calendar",
+                "requests": 1,
+                "okPct": 100,
+                "p50": 24.9,
+                "p95": 24.9
+              },
+              {
+                "name": "members list (2,000 company), deep page",
+                "requests": 9,
+                "okPct": 100,
+                "p50": 16.3,
+                "p95": 24.3
+              },
+              {
+                "name": "staff: renewals list",
+                "requests": 5,
+                "okPct": 100,
+                "p50": 9.3,
+                "p95": 19.6
+              },
+              {
+                "name": "staff: renewals forecast",
+                "requests": 6,
+                "okPct": 100,
+                "p50": 8.6,
+                "p95": 18.1
+              },
+              {
+                "name": "members list (300 company), deep page",
+                "requests": 56,
+                "okPct": 100,
+                "p50": 6.1,
+                "p95": 13.3
+              },
+              {
+                "name": "session refresh",
+                "requests": 75,
+                "okPct": 100,
+                "p50": 8,
+                "p95": 13
+              },
+              {
+                "name": "members list (2,000 company), first page",
+                "requests": 11,
+                "okPct": 100,
+                "p50": 4.5,
+                "p95": 12
+              },
+              {
+                "name": "company profile",
+                "requests": 186,
+                "okPct": 100,
+                "p50": 6.7,
+                "p95": 10.8
+              },
+              {
+                "name": "member write (role)",
+                "requests": 6,
+                "okPct": 100,
+                "p50": 7.5,
+                "p95": 9.9
+              },
+              {
+                "name": "seat usage",
+                "requests": 103,
+                "okPct": 100,
+                "p50": 6.2,
+                "p95": 9
+              },
+              {
+                "name": "auth/me",
+                "requests": 115,
+                "okPct": 100,
+                "p50": 4.3,
+                "p95": 8.6
+              },
+              {
+                "name": "staff: search",
+                "requests": 5,
+                "okPct": 100,
+                "p50": 5.5,
+                "p95": 7.2
+              },
+              {
+                "name": "members list (300 company), first page",
+                "requests": 129,
+                "okPct": 100,
+                "p50": 4.7,
+                "p95": 6.6
+              },
+              {
+                "name": "company subscriptions + renewal",
+                "requests": 267,
+                "okPct": 100,
+                "p50": 4.9,
+                "p95": 6.4
+              }
+            ],
+            "dbConnectionsMax": 5,
+            "dbRunningMax": 1,
+            "dbDiskReads": 2904,
+            "dbRowLockWaits": 0,
+            "loopP99MaxMs": 14,
+            "rssMaxMb": 258,
+            "machine": {
+              "totalCores": 0.49,
+              "apiCores": 0.12,
+              "databaseCores": 0.07,
+              "generatorCores": 0.03,
+              "otherCores": 0.28
+            },
+            "extra": {
+              "users": 100,
+              "thinkMs": 3000
+            }
+          },
+          {
+            "label": "300 users",
+            "seconds": 30,
+            "requests": 2965,
+            "rps": 98.8,
+            "okRps": 98.8,
+            "p50": 4.6,
+            "p95": 11.5,
+            "p99": 26,
+            "max": 97,
+            "busy503Pct": 0,
+            "limited429Pct": 0,
+            "server5xxPct": 0,
+            "timeoutPct": 0,
+            "otherPct": 0,
+            "statuses": {
+              "200": 2965
+            },
+            "kinds": [
+              {
+                "name": "staff: dashboard counts",
+                "requests": 13,
+                "okPct": 100,
+                "p50": 60.4,
+                "p95": 97
+              },
+              {
+                "name": "staff: companies list",
+                "requests": 12,
+                "okPct": 100,
+                "p50": 30.2,
+                "p95": 93.7
+              },
+              {
+                "name": "member write (enable, seat check)",
+                "requests": 17,
+                "okPct": 100,
+                "p50": 9.5,
+                "p95": 33.3
+              },
+              {
+                "name": "staff: company profile",
+                "requests": 21,
+                "okPct": 100,
+                "p50": 13.9,
+                "p95": 32.7
+              },
+              {
+                "name": "member write (role)",
+                "requests": 8,
+                "okPct": 100,
+                "p50": 6.5,
+                "p95": 31
+              },
+              {
+                "name": "staff: renewals calendar",
+                "requests": 7,
+                "okPct": 100,
+                "p50": 19.4,
+                "p95": 26.4
+              },
+              {
+                "name": "members list (2,000 company), deep page",
+                "requests": 16,
+                "okPct": 100,
+                "p50": 14.7,
+                "p95": 18.6
+              },
+              {
+                "name": "session refresh",
+                "requests": 198,
+                "okPct": 100,
+                "p50": 6.9,
+                "p95": 15.3
+              },
+              {
+                "name": "company profile",
+                "requests": 460,
+                "okPct": 100,
+                "p50": 5.7,
+                "p95": 11.5
+              },
+              {
+                "name": "seat usage",
+                "requests": 311,
+                "okPct": 100,
+                "p50": 5.5,
+                "p95": 10
+              },
+              {
+                "name": "staff: renewals list",
+                "requests": 14,
+                "okPct": 100,
+                "p50": 7.4,
+                "p95": 9
+              },
+              {
+                "name": "members list (300 company), deep page",
+                "requests": 197,
+                "okPct": 100,
+                "p50": 5.1,
+                "p95": 8.9
+              },
+              {
+                "name": "staff: renewals forecast",
+                "requests": 5,
+                "okPct": 100,
+                "p50": 7,
+                "p95": 8.6
+              },
+              {
+                "name": "company subscriptions + renewal",
+                "requests": 891,
+                "okPct": 100,
+                "p50": 3.9,
+                "p95": 8.1
+              },
+              {
+                "name": "staff: search",
+                "requests": 8,
+                "okPct": 100,
+                "p50": 3.3,
+                "p95": 7.4
+              },
+              {
+                "name": "auth/me",
+                "requests": 361,
+                "okPct": 100,
+                "p50": 3.5,
+                "p95": 6.3
+              },
+              {
+                "name": "members list (300 company), first page",
+                "requests": 375,
+                "okPct": 100,
+                "p50": 3.8,
+                "p95": 6.2
+              },
+              {
+                "name": "members list (2,000 company), first page",
+                "requests": 51,
+                "okPct": 100,
+                "p50": 3.7,
+                "p95": 4.9
+              }
+            ],
+            "dbConnectionsMax": 10,
+            "dbRunningMax": 3,
+            "dbDiskReads": 1932,
+            "dbRowLockWaits": 0,
+            "loopP99MaxMs": 39,
+            "rssMaxMb": 323,
+            "machine": {
+              "totalCores": 0.68,
+              "apiCores": 0.23,
+              "databaseCores": 0.14,
+              "generatorCores": 0.04,
+              "otherCores": 0.26
+            },
+            "extra": {
+              "users": 300,
+              "thinkMs": 3000
+            }
+          },
+          {
+            "label": "600 users",
+            "seconds": 30,
+            "requests": 6047,
+            "rps": 201.6,
+            "okRps": 201.6,
+            "p50": 5.1,
+            "p95": 21.9,
+            "p99": 58.3,
+            "max": 304.6,
+            "busy503Pct": 0,
+            "limited429Pct": 0,
+            "server5xxPct": 0,
+            "timeoutPct": 0,
+            "otherPct": 0,
+            "statuses": {
+              "200": 6047
+            },
+            "kinds": [
+              {
+                "name": "staff: dashboard counts",
+                "requests": 39,
+                "okPct": 100,
+                "p50": 58.6,
+                "p95": 132.5
+              },
+              {
+                "name": "staff: renewals calendar",
+                "requests": 15,
+                "okPct": 100,
+                "p50": 24.4,
+                "p95": 79.1
+              },
+              {
+                "name": "staff: renewals list",
+                "requests": 33,
+                "okPct": 100,
+                "p50": 7.9,
+                "p95": 56.2
+              },
+              {
+                "name": "staff: companies list",
+                "requests": 12,
+                "okPct": 100,
+                "p50": 31.4,
+                "p95": 43.1
+              },
+              {
+                "name": "staff: company profile",
+                "requests": 39,
+                "okPct": 100,
+                "p50": 13.5,
+                "p95": 40
+              },
+              {
+                "name": "members list (2,000 company), deep page",
+                "requests": 51,
+                "okPct": 100,
+                "p50": 16.3,
+                "p95": 39.1
+              },
+              {
+                "name": "staff: renewals forecast",
+                "requests": 13,
+                "okPct": 100,
+                "p50": 8.6,
+                "p95": 29.8
+              },
+              {
+                "name": "session refresh",
+                "requests": 415,
+                "okPct": 100,
+                "p50": 7.5,
+                "p95": 29.1
+              },
+              {
+                "name": "seat usage",
+                "requests": 576,
+                "okPct": 100,
+                "p50": 6.4,
+                "p95": 26
+              },
+              {
+                "name": "members list (300 company), deep page",
+                "requests": 391,
+                "okPct": 100,
+                "p50": 5.3,
+                "p95": 23.9
+              },
+              {
+                "name": "company profile",
+                "requests": 1115,
+                "okPct": 100,
+                "p50": 6,
+                "p95": 23.3
+              },
+              {
+                "name": "staff: search",
+                "requests": 23,
+                "okPct": 100,
+                "p50": 3.7,
+                "p95": 20.5
+              },
+              {
+                "name": "member write (enable, seat check)",
+                "requests": 25,
+                "okPct": 100,
+                "p50": 9,
+                "p95": 20.1
+              },
+              {
+                "name": "members list (2,000 company), first page",
+                "requests": 96,
+                "okPct": 100,
+                "p50": 3.5,
+                "p95": 18
+              },
+              {
+                "name": "members list (300 company), first page",
+                "requests": 734,
+                "okPct": 100,
+                "p50": 3.8,
+                "p95": 14.8
+              },
+              {
+                "name": "auth/me",
+                "requests": 713,
+                "okPct": 100,
+                "p50": 3.6,
+                "p95": 14.5
+              },
+              {
+                "name": "company subscriptions + renewal",
+                "requests": 1746,
+                "okPct": 100,
+                "p50": 4.1,
+                "p95": 14.4
+              },
+              {
+                "name": "member write (role)",
+                "requests": 11,
+                "okPct": 100,
+                "p50": 6.6,
+                "p95": 9.4
+              }
+            ],
+            "dbConnectionsMax": 10,
+            "dbRunningMax": 4,
+            "dbDiskReads": 2166,
+            "dbRowLockWaits": 1,
+            "loopP99MaxMs": 68,
+            "rssMaxMb": 329,
+            "machine": {
+              "totalCores": 1.01,
+              "apiCores": 0.39,
+              "databaseCores": 0.29,
+              "generatorCores": 0.08,
+              "otherCores": 0.26
+            },
+            "extra": {
+              "users": 600,
+              "thinkMs": 3000
+            }
+          },
+          {
+            "label": "1000 users",
+            "seconds": 30,
+            "requests": 9442,
+            "rps": 314.7,
+            "okRps": 314.7,
+            "p50": 59.8,
+            "p95": 643.7,
+            "p99": 1114.4,
+            "max": 1701.5,
+            "busy503Pct": 0,
+            "limited429Pct": 0,
+            "server5xxPct": 0,
+            "timeoutPct": 0,
+            "otherPct": 0,
+            "statuses": {
+              "200": 9442
+            },
+            "kinds": [
+              {
+                "name": "staff: company profile",
+                "requests": 48,
+                "okPct": 100,
+                "p50": 40.9,
+                "p95": 1317
+              },
+              {
+                "name": "company profile",
+                "requests": 1677,
+                "okPct": 100,
+                "p50": 84.8,
+                "p95": 1015.2
+              },
+              {
+                "name": "staff: renewals list",
+                "requests": 37,
+                "okPct": 100,
+                "p50": 46.8,
+                "p95": 987.6
+              },
+              {
+                "name": "session refresh",
+                "requests": 618,
+                "okPct": 100,
+                "p50": 102.5,
+                "p95": 823.9
+              },
+              {
+                "name": "auth/me",
+                "requests": 1104,
+                "okPct": 100,
+                "p50": 62.2,
+                "p95": 711.3
+              },
+              {
+                "name": "company subscriptions + renewal",
+                "requests": 2795,
+                "okPct": 100,
+                "p50": 54,
+                "p95": 669.4
+              },
+              {
+                "name": "staff: companies list",
+                "requests": 24,
+                "okPct": 100,
+                "p50": 112.4,
+                "p95": 639.6
+              },
+              {
+                "name": "staff: dashboard counts",
+                "requests": 53,
+                "okPct": 100,
+                "p50": 169,
+                "p95": 604.3
+              },
+              {
+                "name": "members list (300 company), deep page",
+                "requests": 616,
+                "okPct": 100,
+                "p50": 49.4,
+                "p95": 526
+              },
+              {
+                "name": "members list (2,000 company), first page",
+                "requests": 165,
+                "okPct": 100,
+                "p50": 47.7,
+                "p95": 503
+              },
+              {
+                "name": "seat usage",
+                "requests": 889,
+                "okPct": 100,
+                "p50": 67.4,
+                "p95": 497.6
+              },
+              {
+                "name": "members list (2,000 company), deep page",
+                "requests": 84,
+                "okPct": 100,
+                "p50": 50,
+                "p95": 488.4
+              },
+              {
+                "name": "members list (300 company), first page",
+                "requests": 1207,
+                "okPct": 100,
+                "p50": 41.9,
+                "p95": 466.4
+              },
+              {
+                "name": "staff: renewals calendar",
+                "requests": 26,
+                "okPct": 100,
+                "p50": 47.8,
+                "p95": 297.6
+              },
+              {
+                "name": "member write (enable, seat check)",
+                "requests": 27,
+                "okPct": 100,
+                "p50": 97.4,
+                "p95": 283.5
+              },
+              {
+                "name": "staff: renewals forecast",
+                "requests": 42,
+                "okPct": 100,
+                "p50": 47.1,
+                "p95": 239.7
+              },
+              {
+                "name": "staff: search",
+                "requests": 25,
+                "okPct": 100,
+                "p50": 51.5,
+                "p95": 192.2
+              },
+              {
+                "name": "member write (role)",
+                "requests": 5,
+                "okPct": 100,
+                "p50": 16.9,
+                "p95": 67.7
+              }
+            ],
+            "dbConnectionsMax": 10,
+            "dbRunningMax": 4,
+            "dbDiskReads": 2600,
+            "dbRowLockWaits": 0,
+            "loopP99MaxMs": 69,
+            "rssMaxMb": 399,
+            "machine": {
+              "totalCores": 1.44,
+              "apiCores": 0.51,
+              "databaseCores": 0.41,
+              "generatorCores": 0.09,
+              "otherCores": 0.42
+            },
+            "extra": {
+              "users": 1000,
+              "thinkMs": 3000
+            }
+          }
+        ],
+        [
+          {
+            "label": "100 users",
+            "seconds": 30,
+            "requests": 1034,
+            "rps": 34.5,
+            "okRps": 34.5,
+            "p50": 5.1,
+            "p95": 11.4,
+            "p99": 37.4,
+            "max": 116.9,
+            "busy503Pct": 0,
+            "limited429Pct": 0,
+            "server5xxPct": 0,
+            "timeoutPct": 0,
+            "otherPct": 0,
+            "statuses": {
+              "200": 1034
+            },
+            "kinds": [
+              {
+                "name": "staff: dashboard counts",
+                "requests": 10,
+                "okPct": 100,
+                "p50": 57.4,
+                "p95": 116.9
+              },
+              {
+                "name": "staff: companies list",
+                "requests": 4,
+                "okPct": 100,
+                "p50": 26.5,
+                "p95": 50.2
+              },
+              {
+                "name": "staff: company profile",
+                "requests": 6,
+                "okPct": 100,
+                "p50": 17.1,
+                "p95": 37.4
+              },
+              {
+                "name": "staff: renewals calendar",
+                "requests": 1,
+                "okPct": 100,
+                "p50": 20.5,
+                "p95": 20.5
+              },
+              {
+                "name": "member write (enable, seat check)",
+                "requests": 18,
+                "okPct": 100,
+                "p50": 5.7,
+                "p95": 18.8
+              },
+              {
+                "name": "members list (2,000 company), deep page",
+                "requests": 7,
+                "okPct": 100,
+                "p50": 16.2,
+                "p95": 17.9
+              },
+              {
+                "name": "session refresh",
+                "requests": 77,
+                "okPct": 100,
+                "p50": 7.4,
+                "p95": 14.6
+              },
+              {
+                "name": "members list (300 company), deep page",
+                "requests": 78,
+                "okPct": 100,
+                "p50": 5.8,
+                "p95": 13.2
+              },
+              {
+                "name": "staff: search",
+                "requests": 4,
+                "okPct": 100,
+                "p50": 4.7,
+                "p95": 10.2
+              },
+              {
+                "name": "staff: renewals list",
+                "requests": 6,
+                "okPct": 100,
+                "p50": 8.4,
+                "p95": 10.1
+              },
+              {
+                "name": "company profile",
+                "requests": 178,
+                "okPct": 100,
+                "p50": 6,
+                "p95": 9.8
+              },
+              {
+                "name": "seat usage",
+                "requests": 90,
+                "okPct": 100,
+                "p50": 5.8,
+                "p95": 9.6
+              },
+              {
+                "name": "member write (role)",
+                "requests": 7,
+                "okPct": 100,
+                "p50": 7.2,
+                "p95": 9.6
+              },
+              {
+                "name": "staff: renewals forecast",
+                "requests": 3,
+                "okPct": 100,
+                "p50": 8.1,
+                "p95": 8.8
+              },
+              {
+                "name": "members list (2,000 company), first page",
+                "requests": 18,
+                "okPct": 100,
+                "p50": 4,
+                "p95": 8.1
+              },
+              {
+                "name": "members list (300 company), first page",
+                "requests": 124,
+                "okPct": 100,
+                "p50": 4.3,
+                "p95": 6.6
+              },
+              {
+                "name": "company subscriptions + renewal",
+                "requests": 287,
+                "okPct": 100,
+                "p50": 4.3,
+                "p95": 6.4
+              },
+              {
+                "name": "auth/me",
+                "requests": 116,
+                "okPct": 100,
+                "p50": 3.7,
+                "p95": 5.5
+              }
+            ],
+            "dbConnectionsMax": 5,
+            "dbRunningMax": 1,
+            "dbDiskReads": 1766,
+            "dbRowLockWaits": 0,
+            "loopP99MaxMs": 40,
+            "rssMaxMb": 316,
+            "machine": {
+              "totalCores": 0.47,
+              "apiCores": 0.12,
+              "databaseCores": 0.07,
+              "generatorCores": 0.02,
+              "otherCores": 0.27
+            },
+            "extra": {
+              "users": 100,
+              "thinkMs": 3000
+            }
+          },
+          {
+            "label": "300 users",
+            "seconds": 30,
+            "requests": 2970,
+            "rps": 99,
+            "okRps": 99,
+            "p50": 4.7,
+            "p95": 13.2,
+            "p99": 30.5,
+            "max": 125.9,
+            "busy503Pct": 0,
+            "limited429Pct": 0,
+            "server5xxPct": 0,
+            "timeoutPct": 0,
+            "otherPct": 0,
+            "statuses": {
+              "200": 2970
+            },
+            "kinds": [
+              {
+                "name": "staff: dashboard counts",
+                "requests": 16,
+                "okPct": 100,
+                "p50": 62.8,
+                "p95": 125.9
+              },
+              {
+                "name": "staff: companies list",
+                "requests": 11,
+                "okPct": 100,
+                "p50": 30.5,
+                "p95": 110.5
+              },
+              {
+                "name": "staff: renewals calendar",
+                "requests": 8,
+                "okPct": 100,
+                "p50": 21.1,
+                "p95": 40
+              },
+              {
+                "name": "staff: renewals forecast",
+                "requests": 3,
+                "okPct": 100,
+                "p50": 8,
+                "p95": 30.5
+              },
+              {
+                "name": "staff: company profile",
+                "requests": 19,
+                "okPct": 100,
+                "p50": 14.2,
+                "p95": 28.8
+              },
+              {
+                "name": "members list (2,000 company), deep page",
+                "requests": 24,
+                "okPct": 100,
+                "p50": 15.1,
+                "p95": 21.8
+              },
+              {
+                "name": "staff: renewals list",
+                "requests": 23,
+                "okPct": 100,
+                "p50": 7.6,
+                "p95": 17.7
+              },
+              {
+                "name": "session refresh",
+                "requests": 206,
+                "okPct": 100,
+                "p50": 6.8,
+                "p95": 15.1
+              },
+              {
+                "name": "member write (role)",
+                "requests": 8,
+                "okPct": 100,
+                "p50": 7,
+                "p95": 15.1
+              },
+              {
+                "name": "company profile",
+                "requests": 537,
+                "okPct": 100,
+                "p50": 5.6,
+                "p95": 12.1
+              },
+              {
+                "name": "staff: search",
+                "requests": 6,
+                "okPct": 100,
+                "p50": 3.3,
+                "p95": 10.7
+              },
+              {
+                "name": "seat usage",
+                "requests": 271,
+                "okPct": 100,
+                "p50": 5.5,
+                "p95": 10
+              },
+              {
+                "name": "company subscriptions + renewal",
+                "requests": 880,
+                "okPct": 100,
+                "p50": 3.9,
+                "p95": 9.7
+              },
+              {
+                "name": "members list (300 company), deep page",
+                "requests": 174,
+                "okPct": 100,
+                "p50": 4.9,
+                "p95": 8.7
+              },
+              {
+                "name": "auth/me",
+                "requests": 335,
+                "okPct": 100,
+                "p50": 3.4,
+                "p95": 7.4
+              },
+              {
+                "name": "members list (300 company), first page",
+                "requests": 372,
+                "okPct": 100,
+                "p50": 3.8,
+                "p95": 7.1
+              },
+              {
+                "name": "member write (enable, seat check)",
+                "requests": 23,
+                "okPct": 100,
+                "p50": 4.7,
+                "p95": 6.7
+              },
+              {
+                "name": "members list (2,000 company), first page",
+                "requests": 54,
+                "okPct": 100,
+                "p50": 3.7,
+                "p95": 6.3
+              }
+            ],
+            "dbConnectionsMax": 10,
+            "dbRunningMax": 2,
+            "dbDiskReads": 1507,
+            "dbRowLockWaits": 0,
+            "loopP99MaxMs": 52,
+            "rssMaxMb": 339,
+            "machine": {
+              "totalCores": 0.71,
+              "apiCores": 0.23,
+              "databaseCores": 0.15,
+              "generatorCores": 0.04,
+              "otherCores": 0.29
+            },
+            "extra": {
+              "users": 300,
+              "thinkMs": 3000
+            }
+          },
+          {
+            "label": "600 users",
+            "seconds": 30,
+            "requests": 6030,
+            "rps": 201,
+            "okRps": 201,
+            "p50": 4.8,
+            "p95": 16,
+            "p99": 34.6,
+            "max": 122.8,
+            "busy503Pct": 0,
+            "limited429Pct": 0,
+            "server5xxPct": 0,
+            "timeoutPct": 0,
+            "otherPct": 0,
+            "statuses": {
+              "200": 6030
+            },
+            "kinds": [
+              {
+                "name": "staff: companies list",
+                "requests": 11,
+                "okPct": 100,
+                "p50": 34.6,
+                "p95": 122.8
+              },
+              {
+                "name": "staff: dashboard counts",
+                "requests": 44,
+                "okPct": 100,
+                "p50": 56,
+                "p95": 98
+              },
+              {
+                "name": "staff: company profile",
+                "requests": 36,
+                "okPct": 100,
+                "p50": 11,
+                "p95": 33
+              },
+              {
+                "name": "members list (2,000 company), deep page",
+                "requests": 48,
+                "okPct": 100,
+                "p50": 16.1,
+                "p95": 31.7
+              },
+              {
+                "name": "staff: renewals calendar",
+                "requests": 21,
+                "okPct": 100,
+                "p50": 20,
+                "p95": 30.6
+              },
+              {
+                "name": "member write (role)",
+                "requests": 7,
+                "okPct": 100,
+                "p50": 6.8,
+                "p95": 22.2
+              },
+              {
+                "name": "session refresh",
+                "requests": 438,
+                "okPct": 100,
+                "p50": 7,
+                "p95": 20.1
+              },
+              {
+                "name": "seat usage",
+                "requests": 562,
+                "okPct": 100,
+                "p50": 5.8,
+                "p95": 17.1
+              },
+              {
+                "name": "company profile",
+                "requests": 1024,
+                "okPct": 100,
+                "p50": 6,
+                "p95": 16.8
+              },
+              {
+                "name": "staff: renewals list",
+                "requests": 38,
+                "okPct": 100,
+                "p50": 7.6,
+                "p95": 16.4
+              },
+              {
+                "name": "staff: search",
+                "requests": 14,
+                "okPct": 100,
+                "p50": 3.6,
+                "p95": 16.3
+              },
+              {
+                "name": "staff: renewals forecast",
+                "requests": 21,
+                "okPct": 100,
+                "p50": 7,
+                "p95": 15.8
+              },
+              {
+                "name": "auth/me",
+                "requests": 736,
+                "okPct": 100,
+                "p50": 3.5,
+                "p95": 12.5
+              },
+              {
+                "name": "members list (300 company), deep page",
+                "requests": 383,
+                "okPct": 100,
+                "p50": 5.1,
+                "p95": 12.2
+              },
+              {
+                "name": "company subscriptions + renewal",
+                "requests": 1772,
+                "okPct": 100,
+                "p50": 3.9,
+                "p95": 10.8
+              },
+              {
+                "name": "members list (300 company), first page",
+                "requests": 738,
+                "okPct": 100,
+                "p50": 3.7,
+                "p95": 9.5
+              },
+              {
+                "name": "members list (2,000 company), first page",
+                "requests": 113,
+                "okPct": 100,
+                "p50": 3.7,
+                "p95": 9.1
+              },
+              {
+                "name": "member write (enable, seat check)",
+                "requests": 24,
+                "okPct": 100,
+                "p50": 4.8,
+                "p95": 8.3
+              }
+            ],
+            "dbConnectionsMax": 10,
+            "dbRunningMax": 2,
+            "dbDiskReads": 1664,
+            "dbRowLockWaits": 0,
+            "loopP99MaxMs": 46,
+            "rssMaxMb": 332,
+            "machine": {
+              "totalCores": 0.97,
+              "apiCores": 0.37,
+              "databaseCores": 0.28,
+              "generatorCores": 0.06,
+              "otherCores": 0.26
+            },
+            "extra": {
+              "users": 600,
+              "thinkMs": 3000
+            }
+          },
+          {
+            "label": "1000 users",
+            "seconds": 30,
+            "requests": 9884,
+            "rps": 329.5,
+            "okRps": 329.5,
+            "p50": 32.8,
+            "p95": 419.2,
+            "p99": 815.3,
+            "max": 1230.7,
+            "busy503Pct": 0,
+            "limited429Pct": 0,
+            "server5xxPct": 0,
+            "timeoutPct": 0,
+            "otherPct": 0,
+            "statuses": {
+              "200": 9884
+            },
+            "kinds": [
+              {
+                "name": "staff: companies list",
+                "requests": 27,
+                "okPct": 100,
+                "p50": 88.8,
+                "p95": 901.8
+              },
+              {
+                "name": "company profile",
+                "requests": 1763,
+                "okPct": 100,
+                "p50": 41.1,
+                "p95": 794.1
+              },
+              {
+                "name": "session refresh",
+                "requests": 643,
+                "okPct": 100,
+                "p50": 58.5,
+                "p95": 567.2
+              },
+              {
+                "name": "company subscriptions + renewal",
+                "requests": 2898,
+                "okPct": 100,
+                "p50": 30.9,
+                "p95": 515.2
+              },
+              {
+                "name": "staff: renewals list",
+                "requests": 45,
+                "okPct": 100,
+                "p50": 23.8,
+                "p95": 421.6
+              },
+              {
+                "name": "staff: company profile",
+                "requests": 48,
+                "okPct": 100,
+                "p50": 50.5,
+                "p95": 410.3
+              },
+              {
+                "name": "auth/me",
+                "requests": 1157,
+                "okPct": 100,
+                "p50": 27.3,
+                "p95": 402.1
+              },
+              {
+                "name": "member write (enable, seat check)",
+                "requests": 29,
+                "okPct": 100,
+                "p50": 29.2,
+                "p95": 386.6
+              },
+              {
+                "name": "members list (2,000 company), first page",
+                "requests": 181,
+                "okPct": 100,
+                "p50": 19.4,
+                "p95": 342.1
+              },
+              {
+                "name": "staff: renewals calendar",
+                "requests": 31,
+                "okPct": 100,
+                "p50": 57.5,
+                "p95": 335
+              },
+              {
+                "name": "staff: dashboard counts",
+                "requests": 49,
+                "okPct": 100,
+                "p50": 108.4,
+                "p95": 320.2
+              },
+              {
+                "name": "seat usage",
+                "requests": 1004,
+                "okPct": 100,
+                "p50": 42.2,
+                "p95": 308.9
+              },
+              {
+                "name": "members list (300 company), deep page",
+                "requests": 635,
+                "okPct": 100,
+                "p50": 24.9,
+                "p95": 275.1
+              },
+              {
+                "name": "members list (2,000 company), deep page",
+                "requests": 80,
+                "okPct": 100,
+                "p50": 36.4,
+                "p95": 266.1
+              },
+              {
+                "name": "members list (300 company), first page",
+                "requests": 1247,
+                "okPct": 100,
+                "p50": 25.4,
+                "p95": 250.6
+              },
+              {
+                "name": "staff: renewals forecast",
+                "requests": 19,
+                "okPct": 100,
+                "p50": 17.2,
+                "p95": 193.6
+              },
+              {
+                "name": "member write (role)",
+                "requests": 5,
+                "okPct": 100,
+                "p50": 80,
+                "p95": 193.1
+              },
+              {
+                "name": "staff: search",
+                "requests": 23,
+                "okPct": 100,
+                "p50": 21.5,
+                "p95": 143.7
+              }
+            ],
+            "dbConnectionsMax": 10,
+            "dbRunningMax": 7,
+            "dbDiskReads": 2458,
+            "dbRowLockWaits": 0,
+            "loopP99MaxMs": 74,
+            "rssMaxMb": 340,
+            "machine": {
+              "totalCores": 1.33,
+              "apiCores": 0.51,
+              "databaseCores": 0.42,
+              "generatorCores": 0.08,
+              "otherCores": 0.32
+            },
+            "extra": {
+              "users": 1000,
+              "thinkMs": 3000
+            }
+          }
+        ]
+      ]
+    },
+    {
+      "name": "login-rush",
+      "what": "Morning sign-ins at a fixed arrival rate (open loop: they keep arriving whether or not the server keeps up), every one a different person of 60 companies from a different address, correct password (Argon2id verify + session row + audit row)",
+      "runs": [
+        [
+          {
+            "label": "10 sign-ins/s offered",
+            "seconds": 29.9,
+            "requests": 300,
+            "rps": 10,
+            "okRps": 10,
+            "p50": 26.3,
+            "p95": 59.2,
+            "p99": 107.1,
+            "max": 124.3,
+            "busy503Pct": 0,
+            "limited429Pct": 0,
+            "server5xxPct": 0,
+            "timeoutPct": 0,
+            "otherPct": 0,
+            "statuses": {
+              "200": 300
+            },
+            "kinds": [
+              {
+                "name": "sign-in",
+                "requests": 300,
+                "okPct": 100,
+                "p50": 26.3,
+                "p95": 59.2
+              }
+            ],
+            "dbConnectionsMax": 5,
+            "dbRunningMax": 1,
+            "dbDiskReads": 1189,
+            "dbRowLockWaits": 0,
+            "loopP99MaxMs": 10,
+            "rssMaxMb": 253,
+            "machine": {
+              "totalCores": 0.59,
+              "apiCores": 0.26,
+              "databaseCores": 0.03,
+              "generatorCores": 0.01,
+              "otherCores": 0.29
+            },
+            "extra": {
+              "offeredPerSecond": 10,
+              "offered": 300
+            }
+          },
+          {
+            "label": "20 sign-ins/s offered",
+            "seconds": 30,
+            "requests": 600,
+            "rps": 20,
+            "okRps": 20,
+            "p50": 24.2,
+            "p95": 35,
+            "p99": 51.2,
+            "max": 72.3,
+            "busy503Pct": 0,
+            "limited429Pct": 0,
+            "server5xxPct": 0,
+            "timeoutPct": 0,
+            "otherPct": 0,
+            "statuses": {
+              "200": 600
+            },
+            "kinds": [
+              {
+                "name": "sign-in",
+                "requests": 600,
+                "okPct": 100,
+                "p50": 24.2,
+                "p95": 35
+              }
+            ],
+            "dbConnectionsMax": 5,
+            "dbRunningMax": 1,
+            "dbDiskReads": 1449,
+            "dbRowLockWaits": 0,
+            "loopP99MaxMs": 7,
+            "rssMaxMb": 248,
+            "machine": {
+              "totalCores": 0.75,
+              "apiCores": 0.44,
+              "databaseCores": 0.06,
+              "generatorCores": 0.02,
+              "otherCores": 0.23
+            },
+            "extra": {
+              "offeredPerSecond": 20,
+              "offered": 600
+            }
+          },
+          {
+            "label": "40 sign-ins/s offered",
+            "seconds": 30,
+            "requests": 1200,
+            "rps": 40,
+            "okRps": 40,
+            "p50": 23.1,
+            "p95": 203.2,
+            "p99": 392.7,
+            "max": 628.4,
+            "busy503Pct": 0,
+            "limited429Pct": 0,
+            "server5xxPct": 0,
+            "timeoutPct": 0,
+            "otherPct": 0,
+            "statuses": {
+              "200": 1200
+            },
+            "kinds": [
+              {
+                "name": "sign-in",
+                "requests": 1200,
+                "okPct": 100,
+                "p50": 23.1,
+                "p95": 203.2
+              }
+            ],
+            "dbConnectionsMax": 10,
+            "dbRunningMax": 8,
+            "dbDiskReads": 1860,
+            "dbRowLockWaits": 0,
+            "loopP99MaxMs": 62,
+            "rssMaxMb": 326,
+            "machine": {
+              "totalCores": 1.38,
+              "apiCores": 0.86,
+              "databaseCores": 0.14,
+              "generatorCores": 0.04,
+              "otherCores": 0.35
+            },
+            "extra": {
+              "offeredPerSecond": 40,
+              "offered": 1200
+            }
+          },
+          {
+            "label": "80 sign-ins/s offered",
+            "seconds": 31.1,
+            "requests": 2400,
+            "rps": 80,
+            "okRps": 50.5,
+            "p50": 1296.3,
+            "p95": 2025.6,
+            "p99": 2375.9,
+            "max": 2605.8,
+            "busy503Pct": 36.9,
+            "limited429Pct": 0,
+            "server5xxPct": 0,
+            "timeoutPct": 0,
+            "otherPct": 0,
+            "statuses": {
+              "200": 1514,
+              "503": 886
+            },
+            "kinds": [
+              {
+                "name": "sign-in",
+                "requests": 2400,
+                "okPct": 63.1,
+                "p50": 1296.3,
+                "p95": 2025.6
+              }
+            ],
+            "dbConnectionsMax": 10,
+            "dbRunningMax": 7,
+            "dbDiskReads": 1727,
+            "dbRowLockWaits": 3,
+            "loopP99MaxMs": 100,
+            "rssMaxMb": 353,
+            "machine": {
+              "totalCores": 1.75,
+              "apiCores": 1.2,
+              "databaseCores": 0.22,
+              "generatorCores": 0.06,
+              "otherCores": 0.27
+            },
+            "extra": {
+              "offeredPerSecond": 80,
+              "offered": 2400
+            }
+          }
+        ],
+        [
+          {
+            "label": "10 sign-ins/s offered",
+            "seconds": 29.9,
+            "requests": 300,
+            "rps": 10,
+            "okRps": 10,
+            "p50": 25,
+            "p95": 52,
+            "p99": 114.8,
+            "max": 178,
+            "busy503Pct": 0,
+            "limited429Pct": 0,
+            "server5xxPct": 0,
+            "timeoutPct": 0,
+            "otherPct": 0,
+            "statuses": {
+              "200": 300
+            },
+            "kinds": [
+              {
+                "name": "sign-in",
+                "requests": 300,
+                "okPct": 100,
+                "p50": 25,
+                "p95": 52
+              }
+            ],
+            "dbConnectionsMax": 5,
+            "dbRunningMax": 1,
+            "dbDiskReads": 513,
+            "dbRowLockWaits": 0,
+            "loopP99MaxMs": 8,
+            "rssMaxMb": 267,
+            "machine": {
+              "totalCores": 0.55,
+              "apiCores": 0.26,
+              "databaseCores": 0.03,
+              "generatorCores": 0.01,
+              "otherCores": 0.25
+            },
+            "extra": {
+              "offeredPerSecond": 10,
+              "offered": 300
+            }
+          },
+          {
+            "label": "20 sign-ins/s offered",
+            "seconds": 30,
+            "requests": 600,
+            "rps": 20,
+            "okRps": 20,
+            "p50": 23.6,
+            "p95": 37.3,
+            "p99": 55,
+            "max": 120.8,
+            "busy503Pct": 0,
+            "limited429Pct": 0,
+            "server5xxPct": 0,
+            "timeoutPct": 0,
+            "otherPct": 0,
+            "statuses": {
+              "200": 600
+            },
+            "kinds": [
+              {
+                "name": "sign-in",
+                "requests": 600,
+                "okPct": 100,
+                "p50": 23.6,
+                "p95": 37.3
+              }
+            ],
+            "dbConnectionsMax": 5,
+            "dbRunningMax": 1,
+            "dbDiskReads": 746,
+            "dbRowLockWaits": 0,
+            "loopP99MaxMs": 7,
+            "rssMaxMb": 278,
+            "machine": {
+              "totalCores": 0.77,
+              "apiCores": 0.44,
+              "databaseCores": 0.07,
+              "generatorCores": 0.02,
+              "otherCores": 0.24
+            },
+            "extra": {
+              "offeredPerSecond": 20,
+              "offered": 600
+            }
+          },
+          {
+            "label": "40 sign-ins/s offered",
+            "seconds": 30,
+            "requests": 1200,
+            "rps": 40,
+            "okRps": 40,
+            "p50": 22.7,
+            "p95": 125.1,
+            "p99": 294.6,
+            "max": 461.6,
+            "busy503Pct": 0,
+            "limited429Pct": 0,
+            "server5xxPct": 0,
+            "timeoutPct": 0,
+            "otherPct": 0,
+            "statuses": {
+              "200": 1200
+            },
+            "kinds": [
+              {
+                "name": "sign-in",
+                "requests": 1200,
+                "okPct": 100,
+                "p50": 22.7,
+                "p95": 125.1
+              }
+            ],
+            "dbConnectionsMax": 8,
+            "dbRunningMax": 5,
+            "dbDiskReads": 1015,
+            "dbRowLockWaits": 0,
+            "loopP99MaxMs": 69,
+            "rssMaxMb": 335,
+            "machine": {
+              "totalCores": 1.33,
+              "apiCores": 0.86,
+              "databaseCores": 0.12,
+              "generatorCores": 0.04,
+              "otherCores": 0.32
+            },
+            "extra": {
+              "offeredPerSecond": 40,
+              "offered": 1200
+            }
+          },
+          {
+            "label": "80 sign-ins/s offered",
+            "seconds": 31.1,
+            "requests": 2400,
+            "rps": 80,
+            "okRps": 50.1,
+            "p50": 1243.9,
+            "p95": 1992.7,
+            "p99": 2194.7,
+            "max": 2425.8,
+            "busy503Pct": 37.4,
+            "limited429Pct": 0,
+            "server5xxPct": 0,
+            "timeoutPct": 0,
+            "otherPct": 0,
+            "statuses": {
+              "200": 1503,
+              "503": 897
+            },
+            "kinds": [
+              {
+                "name": "sign-in",
+                "requests": 2400,
+                "okPct": 62.6,
+                "p50": 1243.9,
+                "p95": 1992.7
+              }
+            ],
+            "dbConnectionsMax": 10,
+            "dbRunningMax": 10,
+            "dbDiskReads": 1187,
+            "dbRowLockWaits": 2,
+            "loopP99MaxMs": 86,
+            "rssMaxMb": 366,
+            "machine": {
+              "totalCores": 1.77,
+              "apiCores": 1.21,
+              "databaseCores": 0.21,
+              "generatorCores": 0.06,
+              "otherCores": 0.29
+            },
+            "extra": {
+              "offeredPerSecond": 80,
+              "offered": 2400
+            }
+          }
+        ]
+      ]
+    },
+    {
+      "name": "login-clear",
+      "what": "A rush of N different people who all want in within a short window and do not give up: a refused sign-in (503 busy or 429) is tried again after the Retry-After the server sent plus up to one second. Measures how long until the last one is in",
+      "runs": [
+        [
+          {
+            "label": "300 people within 10 s",
+            "seconds": 10,
+            "requests": 300,
+            "rps": 30,
+            "okRps": 30,
+            "p50": 24.6,
+            "p95": 46.1,
+            "p99": 82.1,
+            "max": 90,
+            "busy503Pct": 0,
+            "limited429Pct": 0,
+            "server5xxPct": 0,
+            "timeoutPct": 0,
+            "otherPct": 0,
+            "statuses": {
+              "200": 300
+            },
+            "kinds": [
+              {
+                "name": "sign-in",
+                "requests": 300,
+                "okPct": 100,
+                "p50": 24.6,
+                "p95": 46.1
+              }
+            ],
+            "dbConnectionsMax": 6,
+            "dbRunningMax": 1,
+            "dbDiskReads": 667,
+            "dbRowLockWaits": 0,
+            "loopP99MaxMs": 24,
+            "rssMaxMb": 279,
+            "machine": {
+              "totalCores": 1.15,
+              "apiCores": 0.7,
+              "databaseCores": 0.12,
+              "generatorCores": 0.03,
+              "otherCores": 0.3
+            },
+            "extra": {
+              "people": 300,
+              "withinSeconds": 10,
+              "secondsUntilEveryoneIsIn": 10,
+              "waitP50Ms": 25,
+              "waitP95Ms": 46,
+              "waitMaxMs": 90,
+              "attemptsPerPerson": 1,
+              "gaveUp": 0
+            }
+          },
+          {
+            "label": "1000 people within 30 s",
+            "seconds": 30,
+            "requests": 1000,
+            "rps": 33.3,
+            "okRps": 33.3,
+            "p50": 23.1,
+            "p95": 67,
+            "p99": 217.9,
+            "max": 487.9,
+            "busy503Pct": 0,
+            "limited429Pct": 0,
+            "server5xxPct": 0,
+            "timeoutPct": 0,
+            "otherPct": 0,
+            "statuses": {
+              "200": 1000
+            },
+            "kinds": [
+              {
+                "name": "sign-in",
+                "requests": 1000,
+                "okPct": 100,
+                "p50": 23.1,
+                "p95": 67
+              }
+            ],
+            "dbConnectionsMax": 10,
+            "dbRunningMax": 4,
+            "dbDiskReads": 1330,
+            "dbRowLockWaits": 0,
+            "loopP99MaxMs": 52,
+            "rssMaxMb": 294,
+            "machine": {
+              "totalCores": 1.2,
+              "apiCores": 0.72,
+              "databaseCores": 0.11,
+              "generatorCores": 0.03,
+              "otherCores": 0.35
+            },
+            "extra": {
+              "people": 1000,
+              "withinSeconds": 30,
+              "secondsUntilEveryoneIsIn": 30,
+              "waitP50Ms": 23,
+              "waitP95Ms": 67,
+              "waitMaxMs": 487,
+              "attemptsPerPerson": 1,
+              "gaveUp": 0
+            }
+          },
+          {
+            "label": "1000 people within 10 s",
+            "seconds": 23.6,
+            "requests": 2396,
+            "rps": 101.5,
+            "okRps": 42.4,
+            "p50": 1689.8,
+            "p95": 5700,
+            "p99": 6179.8,
+            "max": 6307.2,
+            "busy503Pct": 58.3,
+            "limited429Pct": 0,
+            "server5xxPct": 0,
+            "timeoutPct": 0,
+            "otherPct": 0,
+            "statuses": {
+              "200": 1000,
+              "503": 1396
+            },
+            "kinds": [
+              {
+                "name": "sign-in",
+                "requests": 2396,
+                "okPct": 41.7,
+                "p50": 1689.8,
+                "p95": 5700
+              }
+            ],
+            "dbConnectionsMax": 10,
+            "dbRunningMax": 3,
+            "dbDiskReads": 987,
+            "dbRowLockWaits": 0,
+            "loopP99MaxMs": 112,
+            "rssMaxMb": 358,
+            "machine": {
+              "totalCores": 1.94,
+              "apiCores": 1.17,
+              "databaseCores": 0.2,
+              "generatorCores": 0.08,
+              "otherCores": 0.5
+            },
+            "extra": {
+              "people": 1000,
+              "withinSeconds": 10,
+              "secondsUntilEveryoneIsIn": 23.6,
+              "waitP50Ms": 7524,
+              "waitP95Ms": 17806,
+              "waitMaxMs": 22417,
+              "attemptsPerPerson": 2.4,
+              "gaveUp": 0
+            }
+          }
+        ],
+        [
+          {
+            "label": "300 people within 10 s",
+            "seconds": 10,
+            "requests": 300,
+            "rps": 30,
+            "okRps": 30,
+            "p50": 24.3,
+            "p95": 55.1,
+            "p99": 100.9,
+            "max": 142.3,
+            "busy503Pct": 0,
+            "limited429Pct": 0,
+            "server5xxPct": 0,
+            "timeoutPct": 0,
+            "otherPct": 0,
+            "statuses": {
+              "200": 300
+            },
+            "kinds": [
+              {
+                "name": "sign-in",
+                "requests": 300,
+                "okPct": 100,
+                "p50": 24.3,
+                "p95": 55.1
+              }
+            ],
+            "dbConnectionsMax": 6,
+            "dbRunningMax": 1,
+            "dbDiskReads": 579,
+            "dbRowLockWaits": 0,
+            "loopP99MaxMs": 50,
+            "rssMaxMb": 273,
+            "machine": {
+              "totalCores": 1.26,
+              "apiCores": 0.69,
+              "databaseCores": 0.11,
+              "generatorCores": 0.03,
+              "otherCores": 0.43
+            },
+            "extra": {
+              "people": 300,
+              "withinSeconds": 10,
+              "secondsUntilEveryoneIsIn": 10,
+              "waitP50Ms": 24,
+              "waitP95Ms": 55,
+              "waitMaxMs": 142,
+              "attemptsPerPerson": 1,
+              "gaveUp": 0
+            }
+          },
+          {
+            "label": "1000 people within 30 s",
+            "seconds": 30,
+            "requests": 1000,
+            "rps": 33.3,
+            "okRps": 33.3,
+            "p50": 22.6,
+            "p95": 35.3,
+            "p99": 61.9,
+            "max": 161,
+            "busy503Pct": 0,
+            "limited429Pct": 0,
+            "server5xxPct": 0,
+            "timeoutPct": 0,
+            "otherPct": 0,
+            "statuses": {
+              "200": 1000
+            },
+            "kinds": [
+              {
+                "name": "sign-in",
+                "requests": 1000,
+                "okPct": 100,
+                "p50": 22.6,
+                "p95": 35.3
+              }
+            ],
+            "dbConnectionsMax": 6,
+            "dbRunningMax": 1,
+            "dbDiskReads": 1099,
+            "dbRowLockWaits": 0,
+            "loopP99MaxMs": 11,
+            "rssMaxMb": 313,
+            "machine": {
+              "totalCores": 1.11,
+              "apiCores": 0.7,
+              "databaseCores": 0.09,
+              "generatorCores": 0.03,
+              "otherCores": 0.29
+            },
+            "extra": {
+              "people": 1000,
+              "withinSeconds": 30,
+              "secondsUntilEveryoneIsIn": 30,
+              "waitP50Ms": 23,
+              "waitP95Ms": 35,
+              "waitMaxMs": 161,
+              "attemptsPerPerson": 1,
+              "gaveUp": 0
+            }
+          },
+          {
+            "label": "1000 people within 10 s",
+            "seconds": 22.3,
+            "requests": 2487,
+            "rps": 111.4,
+            "okRps": 44.8,
+            "p50": 1214.6,
+            "p95": 3808.4,
+            "p99": 4196.3,
+            "max": 4301.3,
+            "busy503Pct": 59.8,
+            "limited429Pct": 0,
+            "server5xxPct": 0,
+            "timeoutPct": 0,
+            "otherPct": 0,
+            "statuses": {
+              "200": 1000,
+              "503": 1487
+            },
+            "kinds": [
+              {
+                "name": "sign-in",
+                "requests": 2487,
+                "okPct": 40.2,
+                "p50": 1214.6,
+                "p95": 3808.4
+              }
+            ],
+            "dbConnectionsMax": 10,
+            "dbRunningMax": 10,
+            "dbDiskReads": 585,
+            "dbRowLockWaits": 0,
+            "loopP99MaxMs": 88,
+            "rssMaxMb": 395,
+            "machine": {
+              "totalCores": 1.74,
+              "apiCores": 1.19,
+              "databaseCores": 0.21,
+              "generatorCores": 0.07,
+              "otherCores": 0.28
+            },
+            "extra": {
+              "people": 1000,
+              "withinSeconds": 10,
+              "secondsUntilEveryoneIsIn": 22.3,
+              "waitP50Ms": 6415,
+              "waitP95Ms": 16002,
+              "waitMaxMs": 20021,
+              "attemptsPerPerson": 2.49,
+              "gaveUp": 0
+            }
+          }
+        ]
+      ]
+    },
+    {
+      "name": "staff-desk",
+      "what": "Platform staff only, 20 of them with a request every half second each (far more than a real team): dashboard counts, renewals list, calendar, forecast, company profile, search, companies list. Used to compare DASHBOARD_CACHE_TTL_MS=0 with the default",
+      "runs": [
+        [
+          {
+            "label": "20 staff, a request every 0.5 s each",
+            "seconds": 30,
+            "requests": 1130,
+            "rps": 37.7,
+            "okRps": 37.7,
+            "p50": 7.6,
+            "p95": 29.7,
+            "p99": 60.4,
+            "max": 145.3,
+            "busy503Pct": 0,
+            "limited429Pct": 0,
+            "server5xxPct": 0,
+            "timeoutPct": 0,
+            "otherPct": 0,
+            "statuses": {
+              "200": 1130
+            },
+            "kinds": [
+              {
+                "name": "staff: dashboard counts",
+                "requests": 230,
+                "okPct": 100,
+                "p50": 3.1,
+                "p95": 60.4
+              },
+              {
+                "name": "staff: companies list",
+                "requests": 106,
+                "okPct": 100,
+                "p50": 28.6,
+                "p95": 43.2
+              },
+              {
+                "name": "staff: renewals calendar",
+                "requests": 115,
+                "okPct": 100,
+                "p50": 4.2,
+                "p95": 22.2
+              },
+              {
+                "name": "staff: company profile",
+                "requests": 208,
+                "okPct": 100,
+                "p50": 11.2,
+                "p95": 20.1
+              },
+              {
+                "name": "staff: renewals list",
+                "requests": 236,
+                "okPct": 100,
+                "p50": 8.3,
+                "p95": 13.1
+              },
+              {
+                "name": "staff: renewals forecast",
+                "requests": 131,
+                "okPct": 100,
+                "p50": 3.2,
+                "p95": 9
+              },
+              {
+                "name": "staff: search",
+                "requests": 104,
+                "okPct": 100,
+                "p50": 4.4,
+                "p95": 6.6
+              }
+            ],
+            "dbConnectionsMax": 10,
+            "dbRunningMax": 6,
+            "dbDiskReads": 4426,
+            "dbRowLockWaits": 0,
+            "loopP99MaxMs": 49,
+            "rssMaxMb": 324,
+            "machine": {
+              "totalCores": 0.7,
+              "apiCores": 0.19,
+              "databaseCores": 0.22,
+              "generatorCores": 0.03,
+              "otherCores": 0.26
+            },
+            "extra": {
+              "users": 20,
+              "thinkMs": 500
+            }
+          }
+        ],
+        [
+          {
+            "label": "20 staff, a request every 0.5 s each",
+            "seconds": 30,
+            "requests": 1191,
+            "rps": 39.7,
+            "okRps": 39.7,
+            "p50": 7.4,
+            "p95": 30.9,
+            "p99": 59.5,
+            "max": 81.9,
+            "busy503Pct": 0,
+            "limited429Pct": 0,
+            "server5xxPct": 0,
+            "timeoutPct": 0,
+            "otherPct": 0,
+            "statuses": {
+              "200": 1191
+            },
+            "kinds": [
+              {
+                "name": "staff: dashboard counts",
+                "requests": 225,
+                "okPct": 100,
+                "p50": 3,
+                "p95": 58
+              },
+              {
+                "name": "staff: companies list",
+                "requests": 132,
+                "okPct": 100,
+                "p50": 29.3,
+                "p95": 43.3
+              },
+              {
+                "name": "staff: renewals calendar",
+                "requests": 126,
+                "okPct": 100,
+                "p50": 4.1,
+                "p95": 22.8
+              },
+              {
+                "name": "staff: company profile",
+                "requests": 235,
+                "okPct": 100,
+                "p50": 10.5,
+                "p95": 18.2
+              },
+              {
+                "name": "staff: renewals list",
+                "requests": 226,
+                "okPct": 100,
+                "p50": 7.9,
+                "p95": 11.2
+              },
+              {
+                "name": "staff: renewals forecast",
+                "requests": 124,
+                "okPct": 100,
+                "p50": 2.9,
+                "p95": 10.7
+              },
+              {
+                "name": "staff: search",
+                "requests": 123,
+                "okPct": 100,
+                "p50": 4.2,
+                "p95": 8
+              }
+            ],
+            "dbConnectionsMax": 7,
+            "dbRunningMax": 1,
+            "dbDiskReads": 452,
+            "dbRowLockWaits": 0,
+            "loopP99MaxMs": 63,
+            "rssMaxMb": 323,
+            "machine": {
+              "totalCores": 0.72,
+              "apiCores": 0.2,
+              "databaseCores": 0.23,
+              "generatorCores": 0.03,
+              "otherCores": 0.26
+            },
+            "extra": {
+              "users": 20,
+              "thinkMs": 500
+            }
+          }
+        ]
+      ]
+    },
+    {
+      "name": "busy-company",
+      "what": "Everyone of the 300-person company who may open the member list is online at once, each from their own address (people working from different places): company screens, member lists, refreshes, managers enabling and disabling accounts (seat check)",
+      "runs": [
+        [
+          {
+            "label": "all of one company, a request every 3 s each",
+            "seconds": 30,
+            "requests": 2516,
+            "rps": 83.9,
+            "okRps": 83.9,
+            "p50": 4.7,
+            "p95": 9.4,
+            "p99": 18.2,
+            "max": 66.5,
+            "busy503Pct": 0,
+            "limited429Pct": 0,
+            "server5xxPct": 0,
+            "timeoutPct": 0,
+            "otherPct": 0,
+            "statuses": {
+              "200": 2516
+            },
+            "kinds": [
+              {
+                "name": "member write (enable, seat check)",
+                "requests": 4,
+                "okPct": 100,
+                "p50": 9.9,
+                "p95": 21.3
+              },
+              {
+                "name": "session refresh",
+                "requests": 166,
+                "okPct": 100,
+                "p50": 7.2,
+                "p95": 14.5
+              },
+              {
+                "name": "member write (role)",
+                "requests": 1,
+                "okPct": 100,
+                "p50": 11.4,
+                "p95": 11.4
+              },
+              {
+                "name": "company profile",
+                "requests": 481,
+                "okPct": 100,
+                "p50": 5.5,
+                "p95": 10.5
+              },
+              {
+                "name": "seat usage",
+                "requests": 241,
+                "okPct": 100,
+                "p50": 5.3,
+                "p95": 10.2
+              },
+              {
+                "name": "members list (300 company), deep page",
+                "requests": 191,
+                "okPct": 100,
+                "p50": 5.4,
+                "p95": 9.4
+              },
+              {
+                "name": "company subscriptions + renewal",
+                "requests": 766,
+                "okPct": 100,
+                "p50": 3.9,
+                "p95": 8
+              },
+              {
+                "name": "auth/me",
+                "requests": 317,
+                "okPct": 100,
+                "p50": 3.5,
+                "p95": 7.7
+              },
+              {
+                "name": "members list (300 company), first page",
+                "requests": 349,
+                "okPct": 100,
+                "p50": 3.8,
+                "p95": 6.3
+              }
+            ],
+            "dbConnectionsMax": 6,
+            "dbRunningMax": 1,
+            "dbDiskReads": 426,
+            "dbRowLockWaits": 0,
+            "loopP99MaxMs": 13,
+            "rssMaxMb": 330,
+            "machine": {
+              "totalCores": 0.6,
+              "apiCores": 0.21,
+              "databaseCores": 0.09,
+              "generatorCores": 0.03,
+              "otherCores": 0.27
+            },
+            "extra": {
+              "users": 245,
+              "thinkMs": 3000
+            }
+          },
+          {
+            "label": "all of one company, a request every 1 s each",
+            "seconds": 30,
+            "requests": 7420,
+            "rps": 247.3,
+            "okRps": 247.3,
+            "p50": 4.8,
+            "p95": 14.2,
+            "p99": 33.5,
+            "max": 109.2,
+            "busy503Pct": 0,
+            "limited429Pct": 0,
+            "server5xxPct": 0,
+            "timeoutPct": 0,
+            "otherPct": 0,
+            "statuses": {
+              "200": 7420
+            },
+            "kinds": [
+              {
+                "name": "session refresh",
+                "requests": 542,
+                "okPct": 100,
+                "p50": 7.5,
+                "p95": 20
+              },
+              {
+                "name": "seat usage",
+                "requests": 759,
+                "okPct": 100,
+                "p50": 5.7,
+                "p95": 16.2
+              },
+              {
+                "name": "company profile",
+                "requests": 1294,
+                "okPct": 100,
+                "p50": 5.7,
+                "p95": 15.9
+              },
+              {
+                "name": "members list (300 company), deep page",
+                "requests": 570,
+                "okPct": 100,
+                "p50": 5.4,
+                "p95": 13.9
+              },
+              {
+                "name": "company subscriptions + renewal",
+                "requests": 2271,
+                "okPct": 100,
+                "p50": 4,
+                "p95": 12
+              },
+              {
+                "name": "member write (role)",
+                "requests": 7,
+                "okPct": 100,
+                "p50": 8.3,
+                "p95": 11.4
+              },
+              {
+                "name": "auth/me",
+                "requests": 923,
+                "okPct": 100,
+                "p50": 3.5,
+                "p95": 11.3
+              },
+              {
+                "name": "members list (300 company), first page",
+                "requests": 1052,
+                "okPct": 100,
+                "p50": 3.8,
+                "p95": 10.5
+              },
+              {
+                "name": "member write (enable, seat check)",
+                "requests": 2,
+                "okPct": 100,
+                "p50": 6.5,
+                "p95": 7.3
+              }
+            ],
+            "dbConnectionsMax": 10,
+            "dbRunningMax": 2,
+            "dbDiskReads": 463,
+            "dbRowLockWaits": 0,
+            "loopP99MaxMs": 55,
+            "rssMaxMb": 359,
+            "machine": {
+              "totalCores": 1.23,
+              "apiCores": 0.54,
+              "databaseCores": 0.29,
+              "generatorCores": 0.09,
+              "otherCores": 0.31
+            },
+            "extra": {
+              "users": 245,
+              "thinkMs": 1000
+            }
+          }
+        ],
+        [
+          {
+            "label": "all of one company, a request every 3 s each",
+            "seconds": 30,
+            "requests": 2423,
+            "rps": 80.8,
+            "okRps": 80.8,
+            "p50": 5,
+            "p95": 10.2,
+            "p99": 17.9,
+            "max": 48.2,
+            "busy503Pct": 0,
+            "limited429Pct": 0,
+            "server5xxPct": 0,
+            "timeoutPct": 0,
+            "otherPct": 0,
+            "statuses": {
+              "200": 2423
+            },
+            "kinds": [
+              {
+                "name": "member write (enable, seat check)",
+                "requests": 3,
+                "okPct": 100,
+                "p50": 6.9,
+                "p95": 47.7
+              },
+              {
+                "name": "session refresh",
+                "requests": 162,
+                "okPct": 100,
+                "p50": 7.6,
+                "p95": 15.6
+              },
+              {
+                "name": "member write (role)",
+                "requests": 2,
+                "okPct": 100,
+                "p50": 6.3,
+                "p95": 13.8
+              },
+              {
+                "name": "company profile",
+                "requests": 454,
+                "okPct": 100,
+                "p50": 5.8,
+                "p95": 11.5
+              },
+              {
+                "name": "seat usage",
+                "requests": 254,
+                "okPct": 100,
+                "p50": 5.7,
+                "p95": 10.5
+              },
+              {
+                "name": "company subscriptions + renewal",
+                "requests": 731,
+                "okPct": 100,
+                "p50": 4.1,
+                "p95": 8.7
+              },
+              {
+                "name": "members list (300 company), first page",
+                "requests": 348,
+                "okPct": 100,
+                "p50": 4.1,
+                "p95": 8.6
+              },
+              {
+                "name": "members list (300 company), deep page",
+                "requests": 191,
+                "okPct": 100,
+                "p50": 5.7,
+                "p95": 8.6
+              },
+              {
+                "name": "auth/me",
+                "requests": 278,
+                "okPct": 100,
+                "p50": 3.8,
+                "p95": 8
+              }
+            ],
+            "dbConnectionsMax": 6,
+            "dbRunningMax": 1,
+            "dbDiskReads": 125,
+            "dbRowLockWaits": 0,
+            "loopP99MaxMs": 12,
+            "rssMaxMb": 292,
+            "machine": {
+              "totalCores": 0.68,
+              "apiCores": 0.22,
+              "databaseCores": 0.09,
+              "generatorCores": 0.03,
+              "otherCores": 0.34
+            },
+            "extra": {
+              "users": 245,
+              "thinkMs": 3000
+            }
+          },
+          {
+            "label": "all of one company, a request every 1 s each",
+            "seconds": 30,
+            "requests": 7306,
+            "rps": 243.5,
+            "okRps": 243.5,
+            "p50": 5.3,
+            "p95": 28.1,
+            "p99": 129.9,
+            "max": 233.5,
+            "busy503Pct": 0,
+            "limited429Pct": 0,
+            "server5xxPct": 0,
+            "timeoutPct": 0,
+            "otherPct": 0,
+            "statuses": {
+              "200": 7306
+            },
+            "kinds": [
+              {
+                "name": "member write (disable)",
+                "requests": 1,
+                "okPct": 100,
+                "p50": 115.4,
+                "p95": 115.4
+              },
+              {
+                "name": "session refresh",
+                "requests": 531,
+                "okPct": 100,
+                "p50": 8.1,
+                "p95": 44.5
+              },
+              {
+                "name": "company profile",
+                "requests": 1336,
+                "okPct": 100,
+                "p50": 6.2,
+                "p95": 41.1
+              },
+              {
+                "name": "seat usage",
+                "requests": 703,
+                "okPct": 100,
+                "p50": 6.4,
+                "p95": 36.8
+              },
+              {
+                "name": "members list (300 company), deep page",
+                "requests": 519,
+                "okPct": 100,
+                "p50": 5.9,
+                "p95": 24.7
+              },
+              {
+                "name": "member write (role)",
+                "requests": 7,
+                "okPct": 100,
+                "p50": 7.5,
+                "p95": 23.9
+              },
+              {
+                "name": "company subscriptions + renewal",
+                "requests": 2255,
+                "okPct": 100,
+                "p50": 4.4,
+                "p95": 22.7
+              },
+              {
+                "name": "auth/me",
+                "requests": 853,
+                "okPct": 100,
+                "p50": 3.9,
+                "p95": 19
+              },
+              {
+                "name": "members list (300 company), first page",
+                "requests": 1096,
+                "okPct": 100,
+                "p50": 4.2,
+                "p95": 17.8
+              },
+              {
+                "name": "member write (enable, seat check)",
+                "requests": 5,
+                "okPct": 100,
+                "p50": 8.9,
+                "p95": 13.4
+              }
+            ],
+            "dbConnectionsMax": 10,
+            "dbRunningMax": 2,
+            "dbDiskReads": 286,
+            "dbRowLockWaits": 0,
+            "loopP99MaxMs": 50,
+            "rssMaxMb": 318,
+            "machine": {
+              "totalCores": 1.35,
+              "apiCores": 0.54,
+              "databaseCores": 0.3,
+              "generatorCores": 0.09,
+              "otherCores": 0.42
+            },
+            "extra": {
+              "users": 245,
+              "thinkMs": 1000
+            }
+          }
+        ]
+      ]
+    },
+    {
+      "name": "busy-company-one-address",
+      "what": "The same company, but everyone behind ONE public address (an office network): the per-address rate limits (60 a minute for members, subscriptions and the company profile, 30 a minute for the session endpoints) now count the whole office together",
+      "runs": [
+        [
+          {
+            "label": "all of one company behind one address, a request every 3 s each",
+            "seconds": 30,
+            "requests": 2551,
+            "rps": 85,
+            "okRps": 0,
+            "p50": 0.9,
+            "p95": 2.8,
+            "p99": 3.5,
+            "max": 18.4,
+            "busy503Pct": 0,
+            "limited429Pct": 100,
+            "server5xxPct": 0,
+            "timeoutPct": 0,
+            "otherPct": 0,
+            "statuses": {
+              "429": 2551
+            },
+            "kinds": [
+              {
+                "name": "session refresh",
+                "requests": 120,
+                "okPct": 0,
+                "p50": 2.5,
+                "p95": 3.5
+              },
+              {
+                "name": "auth/me",
+                "requests": 310,
+                "okPct": 0,
+                "p50": 2.4,
+                "p95": 3.5
+              },
+              {
+                "name": "members list (300 company), deep page",
+                "requests": 212,
+                "okPct": 0,
+                "p50": 0.9,
+                "p95": 1.6
+              },
+              {
+                "name": "seat usage",
+                "requests": 247,
+                "okPct": 0,
+                "p50": 0.8,
+                "p95": 1.4
+              },
+              {
+                "name": "members list (300 company), first page",
+                "requests": 358,
+                "okPct": 0,
+                "p50": 0.9,
+                "p95": 1.4
+              },
+              {
+                "name": "company subscriptions + renewal",
+                "requests": 852,
+                "okPct": 0,
+                "p50": 0.8,
+                "p95": 1.3
+              },
+              {
+                "name": "company profile",
+                "requests": 447,
+                "okPct": 0,
+                "p50": 0.8,
+                "p95": 1.3
+              },
+              {
+                "name": "member write (enable, seat check)",
+                "requests": 3,
+                "okPct": 0,
+                "p50": 1,
+                "p95": 1.3
+              },
+              {
+                "name": "member write (role)",
+                "requests": 2,
+                "okPct": 0,
+                "p50": 0.7,
+                "p95": 1.3
+              }
+            ],
+            "dbConnectionsMax": 6,
+            "dbRunningMax": 1,
+            "dbDiskReads": 9,
+            "dbRowLockWaits": 2,
+            "loopP99MaxMs": 5,
+            "rssMaxMb": 262,
+            "machine": {
+              "totalCores": 0.37,
+              "apiCores": 0.08,
+              "databaseCores": 0.02,
+              "generatorCores": 0.03,
+              "otherCores": 0.24
+            },
+            "extra": {
+              "users": 245,
+              "thinkMs": 3000
+            }
+          }
+        ],
+        [
+          {
+            "label": "all of one company behind one address, a request every 3 s each",
+            "seconds": 30,
+            "requests": 2465,
+            "rps": 82.2,
+            "okRps": 0,
+            "p50": 1,
+            "p95": 2.9,
+            "p99": 4.9,
+            "max": 14.8,
+            "busy503Pct": 0,
+            "limited429Pct": 100,
+            "server5xxPct": 0,
+            "timeoutPct": 0,
+            "otherPct": 0,
+            "statuses": {
+              "429": 2465
+            },
+            "kinds": [
+              {
+                "name": "auth/me",
+                "requests": 306,
+                "okPct": 0,
+                "p50": 2.5,
+                "p95": 4.3
+              },
+              {
+                "name": "session refresh",
+                "requests": 119,
+                "okPct": 0,
+                "p50": 2.5,
+                "p95": 4
+              },
+              {
+                "name": "company profile",
+                "requests": 453,
+                "okPct": 0,
+                "p50": 0.9,
+                "p95": 1.6
+              },
+              {
+                "name": "members list (300 company), first page",
+                "requests": 380,
+                "okPct": 0,
+                "p50": 0.9,
+                "p95": 1.5
+              },
+              {
+                "name": "members list (300 company), deep page",
+                "requests": 184,
+                "okPct": 0,
+                "p50": 0.9,
+                "p95": 1.5
+              },
+              {
+                "name": "company subscriptions + renewal",
+                "requests": 784,
+                "okPct": 0,
+                "p50": 0.9,
+                "p95": 1.5
+              },
+              {
+                "name": "seat usage",
+                "requests": 237,
+                "okPct": 0,
+                "p50": 0.9,
+                "p95": 1.4
+              },
+              {
+                "name": "member write (role)",
+                "requests": 2,
+                "okPct": 0,
+                "p50": 1,
+                "p95": 1.2
+              }
+            ],
+            "dbConnectionsMax": 6,
+            "dbRunningMax": 1,
+            "dbDiskReads": 4,
+            "dbRowLockWaits": 0,
+            "loopP99MaxMs": 8,
+            "rssMaxMb": 260,
+            "machine": {
+              "totalCores": 0.36,
+              "apiCores": 0.07,
+              "databaseCores": 0.02,
+              "generatorCores": 0.03,
+              "otherCores": 0.24
+            },
+            "extra": {
+              "users": 245,
+              "thinkMs": 3000
+            }
+          }
+        ]
+      ]
+    }
+  ]
+}

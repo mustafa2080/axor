@@ -1,0 +1,528 @@
+/*
+ * نظام تصميم AXOR، اتجاه «AI Navy» (ADR-0057، والمرجع docs/design/ai-navy-direction.md).
+ * كحلي داكن هو الوضع الأساسي لكل زائر، سماوي كهربي واحد للإبراز والتوهّج، ألواح «هولوجرام» بحد شعري، أزرار
+ * كبسولة، وأيقونات خطية (Lucide). الفاتح وضع تاني مصمم لوحده. الترتيب: tokens، ثم أساسيات الصفحة. المكوّنات في
+ * components.css، الزخارف والظهور في motifs.css، وهيكل اللوحة والصفحات العامة في shell.css.
+ * الاختبار `src/lib/design-rules.test.ts` بيقرا ملفات الـ CSS وبيفشل لو قيمة خرجت عن القواعد دي.
+ * عربي RTL: كله logical properties. الاستثناء الوحيد: الأرقام في الجداول (شوف `.num`).
+ */
+
+:root {
+  /* ---------- الخط: عيلة واحدة. --font-numeral للأرقام اللي هي بيانات بس ---------- */
+  --font: 'IBM Plex Sans Arabic', system-ui, sans-serif;
+  --font-numeral: 'IBM Plex Sans Condensed', 'IBM Plex Sans Arabic', system-ui, sans-serif;
+
+  /* ---------- الطبقة الأولى: ألوان خام. دي كل ألوان المنتج، وما تتستخدمش في المكوّنات مباشرة ---------- */
+  /* الكحلي المقاس من الصورة المرجعية */
+  --core-navy-950: #01040d;
+  --core-navy-900: #010d20;
+  --core-navy-850: #021229;
+  --core-navy-800: #051c3c;
+  --core-navy-700: #0d284b;
+  --core-navy-600: #0e3f75;
+  --core-steel: #4d7fb4;
+  --core-ice: #9bc1e2;
+  --core-cyan: #20b1fa;
+  --core-cyan-lifted: #6fd0ff;
+  --core-blue: #0e6fc4;
+  --core-blue-deep: #0b63b8;
+  --core-blue-deeper: #084e94;
+  --core-white: #ffffff;
+  --core-coral: #ff6b7a;
+  --core-mint: #3ddc97;
+  --core-amber: #ffc857;
+  /* الوضع الفاتح: ورق مثلّج وحبر كحلي */
+  --core-paper: #f4f8fc;
+  --core-mist: #e6eef7;
+  --core-mist-2: #d6e4f2;
+  --core-ink-muted: #3d5878;
+  --core-line: #c3d5e8;
+  --core-line-soft: #dce7f2;
+  --core-steel-ink: #5b7a9e;
+  --core-crimson: #b3122e;
+  --core-green: #0b7a4b;
+  --core-ochre: #8a5a00;
+
+  /* العلامة «القمة»: نفس الألوان في الوضعين (بلاطة كحلي، حرف أبيض، نقطة سماوي). */
+  --brand-tile: var(--core-navy-800);
+  --brand-edge: var(--core-navy-600);
+  --brand-ink: var(--core-white);
+  --brand-dot: var(--core-cyan);
+
+  /* ---------- سلّم الخط (Tailwind + 7xl و8xl و9xl للعناوين والأرقام الكبيرة) ---------- */
+  --text-xs: 0.75rem;
+  --leading-xs: 1rem;
+  --text-sm: 0.875rem;
+  --leading-sm: 1.25rem;
+  --text-base: 1rem;
+  --leading-base: 1.5rem;
+  --text-lg: 1.125rem;
+  --leading-lg: 1.75rem;
+  --text-xl: 1.25rem;
+  --leading-xl: 1.75rem;
+  --text-2xl: 1.5rem;
+  --leading-2xl: 2rem;
+  --text-3xl: 1.875rem;
+  --leading-3xl: 2.5rem;
+  /* العربي: مسافة السطر في المقاسات الكبيرة ما تقلش عن 1.2 عشان التشكيل والهمزات ما يلمسوش السطر اللي فوق. */
+  --text-4xl: 2.25rem;
+  --leading-4xl: 3rem;
+  --text-5xl: 3rem;
+  --leading-5xl: 3.75rem;
+  --text-6xl: 3.75rem;
+  --leading-6xl: 4.75rem;
+  --text-7xl: 4.5rem;
+  --leading-7xl: 5.5rem;
+  --text-8xl: 6rem;
+  --leading-8xl: 7.25rem;
+  --text-9xl: 8rem;
+  --leading-9xl: 9.75rem;
+  /* الأرقام الصِرفة (من غير حروف عربي) ممكن تاخد مسافة سطر 1. */
+  --leading-none: 1;
+  /* عنوان عربي بمقاس متغيّر (clamp): نسبة بدل قيمة ثابتة، وما تقلش عن 1.2. */
+  --leading-tight: 1.25;
+
+  --weight-regular: 400;
+  --weight-medium: 500;
+  --weight-semibold: 600;
+  --weight-bold: 700; /* عناوين العرض بس (display والعناوين الكبيرة) */
+
+  /* ---------- أنماط النص بالاسم. الاستخدام: `font: var(--body-3)` أو الـ class بنفس الاسم ---------- */
+  --display-1: var(--weight-bold) var(--text-8xl) / var(--leading-8xl) var(--font);
+  --display-2: var(--weight-bold) var(--text-7xl) / var(--leading-7xl) var(--font);
+  --heading-1: var(--weight-bold) var(--text-6xl) / var(--leading-6xl) var(--font);
+  --heading-2: var(--weight-bold) var(--text-5xl) / var(--leading-5xl) var(--font);
+  --heading-3: var(--weight-bold) var(--text-4xl) / var(--leading-4xl) var(--font);
+  --heading-4: var(--weight-semibold) var(--text-3xl) / var(--leading-3xl) var(--font);
+  --heading-5: var(--weight-semibold) var(--text-2xl) / var(--leading-2xl) var(--font);
+  --heading-6: var(--weight-semibold) var(--text-xl) / var(--leading-xl) var(--font);
+  --title-1: var(--weight-medium) var(--text-xl) / var(--leading-xl) var(--font);
+  --title-2: var(--weight-medium) var(--text-lg) / var(--leading-lg) var(--font);
+  --title-3: var(--weight-medium) var(--text-base) / var(--leading-base) var(--font);
+  --title-4: var(--weight-medium) var(--text-sm) / var(--leading-sm) var(--font);
+  --title-5: var(--weight-medium) var(--text-xs) / var(--leading-xs) var(--font);
+  --body-1: var(--weight-semibold) var(--text-base) / var(--leading-base) var(--font);
+  --body-2: var(--weight-medium) var(--text-base) / var(--leading-base) var(--font);
+  --body-3: var(--weight-regular) var(--text-base) / var(--leading-base) var(--font);
+  --body-4: var(--weight-semibold) var(--text-sm) / var(--leading-sm) var(--font);
+  --body-5: var(--weight-medium) var(--text-sm) / var(--leading-sm) var(--font);
+  --body-6: var(--weight-regular) var(--text-sm) / var(--leading-sm) var(--font);
+  --lead-1: var(--weight-regular) var(--text-xl) / var(--leading-2xl) var(--font);
+  --lead-2: var(--weight-regular) var(--text-lg) / var(--leading-lg) var(--font);
+  /* الأزرار وزن 500 (المرجع 5.1). */
+  --button-lg: var(--weight-medium) var(--text-lg) / var(--leading-lg) var(--font);
+  --button-md: var(--weight-medium) var(--text-base) / var(--leading-base) var(--font);
+  --button-sm: var(--weight-medium) var(--text-sm) / var(--leading-sm) var(--font);
+  --button-xsm: var(--weight-medium) var(--text-xs) / var(--leading-xs) var(--font);
+  --caption-1: var(--weight-medium) var(--text-sm) / var(--leading-sm) var(--font);
+  --caption-2: var(--weight-regular) var(--text-sm) / var(--leading-sm) var(--font);
+  --caption-3: var(--weight-semibold) var(--text-xs) / var(--leading-xs) var(--font);
+  --caption-4: var(--weight-medium) var(--text-xs) / var(--leading-xs) var(--font);
+  --caption-5: var(--weight-regular) var(--text-xs) / var(--leading-xs) var(--font);
+  /* الأرقام اللي هي بيانات: الخط المضغوط. figure للأرقام الكبيرة (سطر 1)، numeral للأرقام وسط النص والجداول. */
+  --figure-1: var(--weight-semibold) var(--text-9xl) / var(--leading-none) var(--font-numeral);
+  --figure-2: var(--weight-semibold) var(--text-7xl) / var(--leading-none) var(--font-numeral);
+  --figure-3: var(--weight-semibold) var(--text-5xl) / var(--leading-none) var(--font-numeral);
+  --figure-4: var(--weight-semibold) var(--text-3xl) / var(--leading-none) var(--font-numeral);
+  --figure-5: var(--weight-semibold) var(--text-xl) / var(--leading-xl) var(--font-numeral);
+  --numeral-1: var(--weight-medium) var(--text-base) / var(--leading-base) var(--font-numeral);
+  --numeral-2: var(--weight-medium) var(--text-sm) / var(--leading-sm) var(--font-numeral);
+  --numeral-3: var(--weight-medium) var(--text-xs) / var(--leading-xs) var(--font-numeral);
+
+  /* ---------- المسافات: القيم دي بس ---------- */
+  --space-0: 0;
+  --space-25: 2px;
+  --space-50: 4px;
+  --space-75: 8px;
+  --space-100: 12px;
+  --space-200: 16px;
+  --space-300: 24px;
+  --space-400: 32px;
+  --space-500: 40px;
+  --space-600: 48px;
+  --space-700: 64px;
+  --space-800: 80px;
+  --space-900: 96px;
+
+  /* ---------- الشكل: تلات أنصاف أقطار بس ---------- */
+  --radius-sm: 8px; /* الحقول، العناصر الصغيرة، حاوية الجدول */
+  --radius-md: 14px; /* الألواح، البطاقات، النوافذ */
+  --radius-pill: 999px; /* الأزرار، الشرايح، علامة الحالة */
+
+  /* ---------- الشبكة: 12 عمود، أقصى عرض 1280px، فاصل 24px (16px على الموبايل)، والشريط الجانبي 3 أعمدة ---------- */
+  --page-max: 80rem;
+  --gutter: var(--space-200);
+  --page-pad: var(--space-200);
+  --rail-span: span 3;
+  --body-span: span 9;
+  --prose-max: 42.5rem;
+  --page-header-row: 4.5rem; /* ارتفاع صف العنوان في رأس الصفحة = ارتفاع رقم الصفحة باسمه */
+  --figure-col: 20rem; /* عمود الرقم الكبير جنب قائمة حقائقه */
+  --page-table: 75rem; /* سقف عرض الجدول: فوقه الأعمدة بتتباعد زيادة */
+  --page-table-medium: 56rem; /* جدول من 3-4 أعمدة قصيرة */
+  --page-table-narrow: 40rem; /* جدول من عمودين */
+  --field-max: 32rem;
+
+  /* ---------- مقاسات ثابتة ---------- */
+  --control: 2.75rem; /* 44px: الأزرار والحقول ومساحة اللمس */
+  --control-sm: 2.25rem; /* 36px */
+  --row: 3rem; /* 48px: صف الجدول */
+  --marker: 8px; /* علامة الحالة (دايرة) */
+  --hairline: 1px;
+  --line-glow: 1.5px; /* حد زرار التوهّج (btn-glow) بس */
+  --bar: 2px; /* علامة «الصفحة الحالية» (القائمة الجانبية وتابات المحرر) وركن لوح الهولوجرام. كل الخطوط التانية 1px */
+  --chip: 1.75rem; /* 28px: ارتفاع الشريحة */
+  --grid-cell: 3rem; /* خانة شبكة الخلفية (GridBackdrop) */
+  --blur: 12px; /* شريط الموقع العام وخلفية النوافذ بس */
+
+  /* ---------- الحركة: تلات مدد للانتقالات + مدتين للحركات المتكررة، ومنحنيين ---------- */
+  --dur-1: 150ms; /* لون وحد */
+  --dur-2: 300ms; /* توهّج وتحريك صغير */
+  --dur-3: 600ms; /* ظهور، ونبضة «شغّال» */
+  --dur-4: 1200ms; /* رسم خط الدايرة الكهربية */
+  --dur-loop: 6s; /* الطفو وتنفّس التوهّج (حلقة هادية) */
+  --ease-out: cubic-bezier(0.2, 0, 0, 1);
+  --ease-in-out: cubic-bezier(0.65, 0, 0.35, 1);
+}
+
+/*
+ * ---------- الطبقة الثانية: ألوان بالدور (دي اللي المكوّنات بتستخدمها) ----------
+ * الداكن هو الأساس لكل زائر مهما كان إعداد جهازه. `.band-dark` بيرجّع أدوار الداكن جوه أي شريط (الهيرو، رأس
+ * الصفحات العامة، الـ footer) حتى في الوضع الفاتح، فالصور والتوهّج يفضلوا شغّالين.
+ */
+:root,
+:root[data-theme='dark'],
+.band-dark {
+  color-scheme: dark;
+  --bg: var(--core-navy-900);
+  --bg-deep: var(--core-navy-950);
+  --surface: var(--core-navy-850);
+  --surface-2: var(--core-navy-800);
+  --surface-3: var(--core-navy-700);
+  --text: var(--core-white);
+  --muted: var(--core-ice);
+  --rule: var(--core-navy-600);
+  --rule-soft: var(--core-navy-700);
+  --field-border: var(--core-steel);
+  --accent: var(--core-cyan);
+  --accent-hover: var(--core-cyan-lifted);
+  --accent-fill: var(--core-blue);
+  --accent-fill-hover: var(--core-blue-deep);
+  --accent-text: var(--core-white);
+  --danger: var(--core-coral);
+  --danger-text: var(--core-navy-950);
+  --ok: var(--core-mint);
+  --warn: var(--core-amber);
+  --overlay: rgb(1 4 13 / 0.72);
+  --header-veil: rgb(1 13 32 / 0.82);
+  /* التوهّج والعمق والتدرّجات: tokens بس، مفيش ظل ولا تدرّج خام في أي مكوّن */
+  --glow-sm: 0 0 12px rgb(32 177 250 / 0.35);
+  --glow-md: 0 0 28px rgb(32 177 250 / 0.45);
+  --glow-text: 0 0 18px rgb(32 177 250 / 0.55);
+  --elev-1: 0 8px 24px rgb(1 4 13 / 0.45);
+  --grad-page: radial-gradient(120% 32rem at 50% 0%, rgb(32 177 250 / 0.1), rgb(32 177 250 / 0) 70%);
+  --grad-panel: linear-gradient(180deg, rgb(13 40 75 / 0.55), rgb(2 18 41 / 0.55));
+  --grad-hairline: linear-gradient(90deg, rgb(32 177 250 / 0), rgb(32 177 250 / 0.7), rgb(32 177 250 / 0));
+  --grad-scrim: linear-gradient(180deg, rgb(1 13 32 / 0.55), rgb(1 13 32 / 0.92));
+  --grad-grid: linear-gradient(rgb(77 127 180 / 0.22) 1px, rgb(77 127 180 / 0) 1px), linear-gradient(90deg, rgb(77 127 180 / 0.22) 1px, rgb(77 127 180 / 0) 1px);
+  --grad-mask: radial-gradient(ellipse 80% 90% at 50% 0%, rgb(0 0 0 / 1), rgb(0 0 0 / 0) 75%);
+  --grad-fade: radial-gradient(ellipse 50% 50% at 50% 50%, rgb(0 0 0 / 1) 25%, rgb(0 0 0 / 0) 100%);
+  --grad-halo: radial-gradient(ellipse 50% 50% at 50% 50%, rgb(32 177 250 / 0.12), rgb(32 177 250 / 0) 100%);
+}
+/* الوضع الفاتح: مصمم لوحده (مش عكس الداكن). ورق مثلّج، حبر كحلي، والتوهّج بيبقى ظل أزرق خفيف. */
+:root[data-theme='light'] {
+  color-scheme: light;
+  --bg: var(--core-paper);
+  --bg-deep: var(--core-mist);
+  --surface: var(--core-white);
+  --surface-2: var(--core-mist);
+  --surface-3: var(--core-mist-2);
+  --text: var(--core-navy-850);
+  --muted: var(--core-ink-muted);
+  --rule: var(--core-line);
+  --rule-soft: var(--core-line-soft);
+  --field-border: var(--core-steel-ink);
+  --accent: var(--core-blue-deep);
+  --accent-hover: var(--core-blue-deeper);
+  --accent-fill: var(--core-blue-deep);
+  --accent-fill-hover: var(--core-blue-deeper);
+  --accent-text: var(--core-white);
+  --danger: var(--core-crimson);
+  --danger-text: var(--core-white);
+  --ok: var(--core-green);
+  --warn: var(--core-ochre);
+  --overlay: rgb(2 18 41 / 0.5);
+  --header-veil: rgb(244 248 252 / 0.86);
+  --glow-sm: 0 6px 20px rgb(11 99 184 / 0.14);
+  --glow-md: 0 6px 20px rgb(11 99 184 / 0.14);
+  --glow-text: none;
+  --elev-1: 0 8px 24px rgb(2 18 41 / 0.18);
+  --grad-page: radial-gradient(120% 32rem at 50% 0%, rgb(11 99 184 / 0.07), rgb(11 99 184 / 0) 70%);
+  --grad-panel: linear-gradient(180deg, rgb(255 255 255 / 1), rgb(244 248 252 / 1));
+  --grad-hairline: linear-gradient(90deg, rgb(11 99 184 / 0), rgb(11 99 184 / 0.5), rgb(11 99 184 / 0));
+  --grad-grid: linear-gradient(rgb(91 122 158 / 0.2) 1px, rgb(91 122 158 / 0) 1px), linear-gradient(90deg, rgb(91 122 158 / 0.2) 1px, rgb(91 122 158 / 0) 1px);
+  --grad-halo: radial-gradient(ellipse 50% 50% at 50% 50%, rgb(11 99 184 / 0.08), rgb(11 99 184 / 0) 100%);
+}
+/* الشريط الداكن: سطحه ونصه من أدوار الداكن اللي رجّعها فوق. */
+.band-dark {
+  color: var(--text);
+  background-color: var(--bg);
+}
+
+@media (min-width: 768px) {
+  :root {
+    --gutter: var(--space-300);
+    --page-pad: var(--space-300);
+  }
+}
+
+/* ---------- أنماط النص كـ classes (نفس الأسماء) ---------- */
+.display-1 {
+  font: var(--display-1);
+}
+.display-2 {
+  font: var(--display-2);
+}
+.heading-1 {
+  font: var(--heading-1);
+}
+.heading-2 {
+  font: var(--heading-2);
+}
+.heading-3 {
+  font: var(--heading-3);
+}
+.heading-4 {
+  font: var(--heading-4);
+}
+.heading-5 {
+  font: var(--heading-5);
+}
+.heading-6 {
+  font: var(--heading-6);
+}
+.title-1 {
+  font: var(--title-1);
+}
+.title-2 {
+  font: var(--title-2);
+}
+.title-3 {
+  font: var(--title-3);
+}
+.title-4 {
+  font: var(--title-4);
+}
+.title-5 {
+  font: var(--title-5);
+}
+.body-1 {
+  font: var(--body-1);
+}
+.body-2 {
+  font: var(--body-2);
+}
+.body-3 {
+  font: var(--body-3);
+}
+.body-4 {
+  font: var(--body-4);
+}
+.body-5 {
+  font: var(--body-5);
+}
+.body-6 {
+  font: var(--body-6);
+}
+.lead-1 {
+  font: var(--lead-1);
+}
+.lead-2 {
+  font: var(--lead-2);
+}
+.caption-1 {
+  font: var(--caption-1);
+}
+.caption-2 {
+  font: var(--caption-2);
+}
+.caption-3 {
+  font: var(--caption-3);
+}
+.caption-4 {
+  font: var(--caption-4);
+}
+.caption-5 {
+  font: var(--caption-5);
+}
+
+/* ---------- أساسيات الصفحة ---------- */
+* {
+  box-sizing: border-box;
+}
+html {
+  -webkit-text-size-adjust: 100%;
+  scrollbar-color: var(--field-border) transparent;
+}
+/* قائمة الموبايل مفتوحة: الصفحة اللي وراها ما تتحركش. */
+html.menu-open {
+  overflow: hidden;
+}
+body {
+  margin: 0;
+  min-height: 100vh;
+  font: var(--body-3);
+  /* أرقام لاتيني بعرض ثابت في كل مكان. الحروف العربي من غير أي letter-spacing. */
+  font-variant-numeric: tabular-nums lining-nums;
+  color: var(--text);
+  background-color: var(--bg);
+  /* غسلة سماوي باهتة في أعلى الصفحة (مرة واحدة، مش بتتكرر ولا بتتحرك مع التمرير). */
+  background-image: var(--grad-page);
+  background-repeat: no-repeat;
+  caret-color: var(--accent);
+  -webkit-font-smoothing: antialiased;
+  text-rendering: optimizeLegibility;
+  font-synthesis: none;
+}
+::selection {
+  background: var(--accent-fill);
+  color: var(--accent-text);
+}
+h1,
+h2,
+h3,
+h4 {
+  margin: 0;
+  text-wrap: balance;
+}
+h1 {
+  font: var(--heading-3);
+  /* بالحجم الكبير مسافة الكلمة في الخط بتبان ضيقة بعد الحروف اللي ما بتتوصلش («اختار كلمة»). */
+  word-spacing: 0.12em;
+}
+h2 {
+  font: var(--heading-5);
+}
+h3 {
+  font: var(--heading-6);
+}
+h4 {
+  font: var(--body-1);
+}
+p,
+li {
+  text-wrap: pretty;
+}
+/* الروابط: بلون الإبراز وتحتها خط دايماً، فالرابط جوه الكلام بيتعرف من غير اللون لوحده. */
+a {
+  color: var(--accent);
+  text-decoration-line: underline;
+  text-decoration-thickness: 1px;
+  text-underline-offset: 3px;
+  transition: color var(--dur-1) var(--ease-out);
+}
+a:hover {
+  color: var(--accent-hover);
+}
+/*
+ * مساحة الضغط (WCAG 2.5.8): الرابط اللي واقف لوحده (عنصر في grid أو flex) ارتفاعه 24px على الأقل. الحشو ده
+ * ما بيغيّرش ارتفاع السطر للرابط اللي جوه جملة، وأي class بيحدد padding بتاعه بيغلبه.
+ */
+a {
+  padding-block: var(--space-25);
+}
+/* مفيش خط monospace في أي مكان (المرجع، قاعدة ضبط النفس): الأكواد بتتكتب بخط النص، LTR. */
+code,
+.ltr {
+  direction: ltr;
+  unicode-bidi: plaintext;
+}
+.ltr {
+  text-align: start;
+}
+code,
+.code {
+  font: var(--body-6);
+}
+.code {
+  color: var(--muted);
+  margin: 0;
+  direction: ltr;
+  unicode-bidi: plaintext;
+  text-align: start;
+}
+.muted {
+  color: var(--muted);
+  margin: 0;
+}
+.sr-only {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  margin: 0;
+  padding: 0;
+  overflow: hidden;
+  /* clip القديمة مع clip-path: من غيرها كان بيبان بكسل باهت من النص على حافة الصفحة في بعض المواضع. */
+  clip: rect(0 0 0 0);
+  clip-path: inset(50%);
+  white-space: nowrap;
+}
+/* التركيز: outline واحد واضح على كل عنصر تفاعلي. التوهّج بيتضاف للحقول والأزرار بس (components.css). */
+:where(a, button, input, select, textarea, summary, [tabindex]):focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 2px;
+}
+/* المحتوى الرئيسي بياخد التركيز من رابط التخطي: من غير حلقة حوالين الصفحة كلها. */
+main:focus {
+  outline: none;
+}
+/* حقول الكتابة: الحلقة بتيجي مكان حد الحقل نفسه (مش حلقة تانية حواليه)، فالتركيز خط واحد 2px بلون الهوية. */
+:where(input:not([type='checkbox'], [type='radio']), select, textarea):focus-visible {
+  outline-offset: -2px;
+}
+/* الأيقونات (Lucide): 16 / 20 / 24 / 40، بلون النص اللي حواليها. */
+.icon {
+  inline-size: 1rem;
+  block-size: 1rem;
+  flex: none;
+}
+.icon-20 {
+  inline-size: 1.25rem;
+  block-size: 1.25rem;
+}
+.icon-24 {
+  inline-size: 1.5rem;
+  block-size: 1.5rem;
+}
+.icon-40 {
+  inline-size: 2.5rem;
+  block-size: 2.5rem;
+}
+/* أيقونة اتجاهية (سهم «للأمام»): مرسومة لليمين، وفي RTL بتتعكس فتشاور لحافة النهاية. */
+[dir='rtl'] .icon-dir {
+  transform: scaleX(-1);
+}
+/* سطر لاتيني بحروف كبيرة ومتباعدة (سطر الشعار بس). ممنوع على العربي. */
+.latin-caps {
+  direction: ltr;
+  unicode-bidi: isolate;
+  letter-spacing: 0.18em;
+  text-transform: uppercase;
+}
+
+/*
+ * تقليل الحركة: كل الحركات (الطفو، التنفّس، رسم الخط، الظهور) بتقف عند آخر إطار، والانتقالات بتفضل لون
+ * وشفافية وتوهّج بس (من غير transform).
+ */
+@media (prefers-reduced-motion: reduce) {
+  *,
+  ::before,
+  ::after {
+    animation-duration: 0.01ms !important;
+    animation-delay: 0s !important;
+    animation-iteration-count: 1 !important;
+    transition-property: opacity, color, background-color, border-color, outline-color, box-shadow !important;
+    transition-delay: 0s !important;
+    scroll-behavior: auto !important;
+  }
+}

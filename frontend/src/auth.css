@@ -1,0 +1,106 @@
+/*
+ * صفحات الحساب (دخول، تسجيل، روابط البريد) حسب ADR-0057: نصين. النموذج في لوح على حافة البداية، ورسم
+ * توضيحي بيدوب في الكحلي على حافة النهاية (مخفي تحت 960px). داكنة دايماً زي الموقع العام، وهادية: من غير
+ * حركة ولا توهّج.
+ */
+.auth {
+  display: grid;
+  min-block-size: calc(100dvh - 4rem);
+}
+.auth-panel {
+  display: grid;
+  align-content: center;
+  justify-items: center;
+  padding: var(--space-400) var(--page-pad) var(--space-700);
+}
+.auth-card {
+  display: grid;
+  gap: var(--space-300);
+  inline-size: 100%;
+  max-inline-size: 30rem;
+}
+.auth-head {
+  display: grid;
+  gap: var(--space-75);
+}
+.auth-head h1 {
+  font: var(--heading-4);
+}
+.auth-head h1:focus {
+  outline: none;
+}
+.auth-text {
+  margin: 0;
+  color: var(--muted);
+}
+.auth-body {
+  min-inline-size: 0;
+}
+.auth-form > .btn {
+  align-self: stretch;
+}
+.auth-form > .muted {
+  margin: 0;
+}
+.auth-links {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-50) var(--space-300);
+  margin: 0;
+  font: var(--body-5);
+}
+.auth-other {
+  margin: 0;
+  padding-block-start: var(--space-200);
+  border-block-start: var(--hairline) solid var(--rule-soft);
+  color: var(--muted);
+  font: var(--body-6);
+}
+.auth-scene {
+  display: none;
+}
+/* الموبايل: اللوح فوق من غير فراغ تحته؛ ارتفاع الشاشة الإجباري بتاع الصفحات العامة ملوش لازمة هنا. */
+@media (max-width: 959.98px) {
+  .public-main:has(> .auth) {
+    min-block-size: 0;
+  }
+  .auth {
+    min-block-size: 0;
+  }
+  .auth-panel {
+    align-content: start;
+    padding-block: var(--space-400) var(--space-500);
+  }
+}
+@media (min-width: 960px) {
+  .auth {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+  .auth-panel {
+    padding-block: var(--space-600);
+  }
+  .auth-card {
+    padding: var(--space-400);
+  }
+  .auth-head h1 {
+    font: var(--heading-3);
+  }
+  .auth-scene {
+    position: relative;
+    display: block;
+    overflow: hidden;
+    background-color: transparent;
+  }
+  .auth-scene-img {
+    position: absolute;
+    inset: 0;
+    display: block;
+    inline-size: 100%;
+    block-size: 100%;
+    object-fit: cover;
+    /* الرسم بيدوب في الكحلي من كل ناحية (`--grad-fade`): مفيش حافة مستطيل ناحية النموذج ولا فوق ولا تحت. */
+    mask-image: var(--grad-fade);
+    /* خلفية الصورة الغامقة بتسيب كحلي الصفحة يبان بدل مستطيل أغمق. */
+    mix-blend-mode: lighten;
+  }
+}

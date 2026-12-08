@@ -1,0 +1,600 @@
+/*
+ * شاشات لوحة الشركة ولوحة الإدارة (ADR-0057، المرجع docs/design/ai-navy-direction.md قسم 4).
+ * الصفحة جوه الهيكل: رأس صفحة هادي، وكل قسم لوح (عنوانه في رأس اللوح ومحتواه تحته). الجداول جوه لوحها.
+ * هادية: من غير حركة ولا توهّج ولا صور. الأرقام بيانات حقيقية بخط الأرقام. لون الإبراز للإجراء الرئيسي
+ * ولـ«محتاج انتباه» بس.
+ */
+
+/* ============ تخطيط الصفحة جوه الهيكل: الأقسام ألواح ============ */
+.shell-main > .content {
+  padding-block-start: var(--space-100);
+}
+.shell-main .page-header {
+  padding-block: var(--space-200) var(--space-300);
+  border-block-start: 0;
+}
+.shell-main .page-header h1 {
+  font-size: var(--text-3xl);
+}
+.shell-main .page-header + :not(.section, .page-error, dialog, .table-wrap, .panel) {
+  padding-block-start: var(--space-0);
+  border-block-start: 0;
+}
+/* القسم لوح: رأسه (العنوان، سطر التوضيح، وأي بيانات أو أزرار للقسم) ثم خط شعري ثم المحتوى. */
+.shell-main .section {
+  display: block;
+  margin-block-end: var(--space-300);
+  border: var(--hairline) solid var(--rule);
+  border-radius: var(--radius-md);
+  background-color: var(--surface);
+  background-image: var(--grad-panel);
+}
+.shell-main .section-rail {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: var(--space-50) var(--space-200);
+  padding: var(--space-200) var(--space-300);
+  border-block-end: var(--hairline) solid var(--rule-soft);
+}
+.shell-main .section-label {
+  font: var(--body-1);
+}
+.shell-main .section-note {
+  margin: 0;
+  font: var(--body-6);
+}
+.shell-main .section-body {
+  margin: 0;
+  padding: var(--space-200) var(--space-300) var(--space-300);
+  border-inline-start: 0;
+}
+/* قسم عريض من غير عنوان (جدول الصفحة): مش لوح، الجدول نفسه هو اللوح. */
+.shell-main .section-wide:not(:has(> .section-rail)) {
+  border: 0;
+  border-radius: var(--radius-sm);
+  background-color: transparent;
+  background-image: none;
+}
+.shell-main .section-wide:not(:has(> .section-rail)) > .section-body {
+  padding: var(--space-0);
+}
+/* بيانات وأزرار القسم في رأس اللوح: على حافة النهاية، على نفس سطر العنوان لو فيه مكان. */
+.shell-main .section-rail > :is(.sub-rail, .rail-meta, .rail-actions) {
+  margin-block-start: var(--space-0);
+}
+.shell-main .section-rail > .rail-actions,
+.shell-main .section-rail > .sub-rail {
+  margin-inline-start: auto;
+}
+.shell-main .section-rail > :is(.sub-rail, .rail-meta) {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-50) var(--space-200);
+}
+@media (max-width: 719.98px) {
+  .shell-main .page-header h1 {
+    font-size: var(--text-2xl);
+  }
+  .shell-main .section {
+    margin-block-end: var(--space-200);
+  }
+  .shell-main .section-rail {
+    padding: var(--space-100) var(--space-200);
+  }
+  .shell-main .section-body {
+    padding: var(--space-200);
+  }
+}
+/* الجدول جوه لوح القسم بياخد عرض اللوح كله (سقف العرض للجدول اللي واقف لوحده في الصفحة). */
+.shell-main .section-body .table-wrap,
+.shell-main .section-body .table {
+  max-inline-size: none;
+}
+/* خطأ تحميل الصفحة وحالة «مفيش» جوه الهيكل: لوح هادي بدل خط. */
+.shell-main .page-error {
+  padding: var(--space-300);
+  border: var(--hairline) solid var(--rule);
+  border-radius: var(--radius-md);
+  background-color: var(--surface);
+}
+
+/*
+ * أزرار الصف والقسم (نص `.btn-link` في الكود): جوه اللوحة بتترسم أزرار كبسولة صغيرة مش روابط بخط تحتها.
+ * أول إجراء في المجموعة هو الأساسي (بحد)، والباقي هادي من غير حد، والخطر بلونه.
+ */
+.shell-main :is(.cell-actions, .row-actions, .sub-block-actions, .rail-actions, .cal-nav, .pager, .row-menu-list) > .btn-link,
+.shell-main .row-menu > summary.btn-link,
+.shell-main .attention-action {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-block-size: var(--control-sm);
+  padding: var(--space-0) var(--space-100);
+  border: 0;
+  border-radius: var(--radius-pill);
+  background-color: transparent;
+  color: var(--text);
+  font: var(--button-sm);
+  text-decoration-line: none;
+  white-space: nowrap;
+  transition:
+    color var(--dur-1) var(--ease-out),
+    background-color var(--dur-1) var(--ease-out),
+    border-color var(--dur-1) var(--ease-out);
+}
+.shell-main :is(.cell-actions, .row-actions, .sub-block-actions, .rail-actions, .cal-nav, .pager, .row-menu-list) > .btn-link:hover:not(:disabled),
+.shell-main .row-menu > summary.btn-link:hover,
+.shell-main .attention-action:hover {
+  background-color: var(--surface-2);
+  color: var(--accent);
+}
+.shell-main :is(.cell-actions, .row-actions, .rail-actions, .pager) > .btn-link:first-child,
+.shell-main .row-menu > summary.btn-link,
+.shell-main .attention-action {
+  border: var(--hairline) solid var(--field-border);
+}
+.shell-main :is(.cell-actions, .row-actions, .rail-actions, .pager) > .btn-link:first-child:hover:not(:disabled),
+.shell-main .attention-action:hover {
+  border-color: var(--accent);
+}
+.shell-main :is(.cell-actions, .row-actions, .sub-block-actions, .rail-actions, .row-menu-list) > .btn-link-danger,
+.shell-main :is(.cell-actions, .row-actions, .sub-block-actions, .rail-actions, .row-menu-list) > .btn-link-danger:hover:not(:disabled) {
+  color: var(--danger);
+}
+.shell-main :is(.cell-actions, .row-actions, .sub-block-actions, .rail-actions, .pager) > .btn-link:disabled {
+  color: var(--muted);
+}
+.shell-main :is(.row-actions, .sub-block-actions, .rail-actions) {
+  gap: var(--space-50);
+}
+.shell-main .cell-actions > * + * {
+  margin-inline-start: var(--space-50);
+}
+
+/* ============ قطع مشتركة بين الصفحات ============ */
+/* خطأ تحميل الصفحة: الجملة وزرار إعادة المحاولة تحتها. */
+.page-error {
+  display: grid;
+  justify-items: start;
+  gap: var(--space-200);
+  padding-block: var(--space-300) var(--space-600);
+  border-block-start: var(--hairline) solid var(--rule);
+}
+/* ملاحظة بعرض الصفحة تحت الرأس (المقاعد خلصت، الدور ما يسمحش). */
+.page-note {
+  max-inline-size: var(--prose-max);
+  margin-block-end: var(--space-300);
+}
+.page-table {
+  display: grid;
+  gap: var(--space-200);
+  min-inline-size: 0;
+}
+/* أدوات فوق الجدول (فلتر، اختيار النظام): عنوان الحقل فوقه، على حافة البداية. */
+.page-tools {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-end;
+  gap: var(--space-200);
+  padding-block: var(--space-0) var(--space-300);
+}
+.page-tools .field {
+  min-inline-size: 12rem;
+}
+.text-danger {
+  color: var(--danger);
+}
+/* سطر حالة الحفظ: مكانه محجوز عشان الصفحة ما تتحركش لما النص يظهر. */
+.form-status {
+  min-block-size: var(--leading-sm);
+  margin: 0;
+  font: var(--body-5);
+}
+.section-empty {
+  margin: 0;
+  color: var(--muted);
+}
+.section-empty a {
+  color: var(--text);
+}
+/* قيمة غايبة أو ميزة مش في الباقة جوه قائمة الحقائق: بالرمادي وبوزن عادي. */
+.facts dd.fact-off,
+.fact-off {
+  color: var(--muted);
+  font: var(--body-3);
+}
+.facts .numeral {
+  font: var(--numeral-1);
+}
+/* قائمة حقائق نصية (هوية، تواصل): بعرض الحقول، والقيمة الطويلة بتتكسر. */
+.facts-text {
+  max-inline-size: var(--field-max);
+}
+.facts-text dd {
+  min-inline-size: 0;
+  overflow-wrap: anywhere;
+  text-align: end;
+}
+.price-unit {
+  color: var(--muted);
+  font: var(--body-6);
+}
+
+/* ============ الصفحة الرئيسية للشركة: عدّاد التجديد ============ */
+/* اسم النظام في الشريط هو عنوان القسم الفعلي: أتقل من عنوان قسم عادي. */
+.section-rail:has(.sub-rail) .section-label {
+  font: var(--heading-5);
+}
+.sub-rail {
+  display: grid;
+  justify-items: start;
+  gap: var(--space-75);
+  margin-block-start: var(--space-75);
+}
+.sub-plan {
+  margin: 0;
+  color: var(--muted);
+}
+.renewal {
+  display: grid;
+  align-content: start;
+  justify-items: start;
+  gap: var(--space-300);
+  min-inline-size: 0;
+}
+.renewal .countdown {
+  justify-self: stretch;
+  max-inline-size: 100%;
+}
+.renewal-late {
+  margin: 0;
+  color: var(--danger);
+  font: var(--body-2);
+}
+.renewal-note {
+  max-inline-size: 30rem;
+  font: var(--body-3);
+}
+.renewal-note[data-tone='danger'] {
+  border-block-start-color: var(--danger);
+}
+.sub-terms {
+  display: grid;
+  align-content: start;
+  justify-items: stretch;
+  gap: var(--space-100);
+  min-inline-size: 0;
+}
+.sub-terms .btn-link {
+  justify-self: start;
+}
+/* عمودين القسم على خط واحد: خط القسم هو الخط اللي فوق، فالقائمة ما ترسمش خط تاني تحته. */
+.sub-terms > .facts:first-child {
+  border-block-start: 0;
+}
+.sub-terms > .facts:first-child > div:first-child {
+  padding-block-start: var(--space-0);
+}
+.sub-terms-foot {
+  margin: 0;
+}
+/* المقاعد: سطر أرقام وشريط شعري بنسبة المستخدم من الحد. */
+.seats {
+  display: grid;
+  gap: var(--space-100);
+}
+.seats-line,
+.seats-link {
+  margin: 0;
+}
+.seats-line {
+  font: var(--body-1);
+}
+.seats-left {
+  color: var(--muted);
+  font: var(--body-3);
+}
+.seats-bar {
+  display: block;
+  inline-size: 100%;
+  block-size: var(--space-100);
+}
+.seats-bar-track {
+  fill: var(--rule-soft);
+}
+.seats-bar-fill {
+  fill: var(--accent);
+}
+.seats-bar-full {
+  fill: var(--danger);
+}
+.section-aside {
+  margin: 0;
+  color: var(--muted);
+  font: var(--body-6);
+}
+
+/* ============ ملف الشركة ============ */
+.company-name {
+  margin: var(--space-0) var(--space-0) var(--space-300);
+  font: var(--heading-4);
+  overflow-wrap: anywhere;
+}
+
+/* ============ الأعضاء ============ */
+.cell-you {
+  color: var(--muted);
+  font: var(--body-6);
+}
+
+/* ============ ابدأ تجربة: الباقات صفوف بخطوط شعرية، مش بطاقات ============ */
+.offer-list,
+.soon-list {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.offer {
+  display: grid;
+  gap: var(--space-200);
+  padding-block: var(--space-300);
+  border-block-end: var(--hairline) solid var(--rule-soft);
+}
+.offer:first-child {
+  padding-block-start: var(--space-0);
+}
+.offer-name h3 {
+  font: var(--heading-6);
+}
+.offer-name p {
+  margin: 0;
+}
+.offer-trial {
+  font: var(--body-5);
+}
+.offer-includes {
+  display: grid;
+  gap: var(--space-50);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  font: var(--body-6);
+}
+.offer-off {
+  color: var(--muted);
+}
+.offer-action {
+  justify-self: start;
+}
+@media (min-width: 720px) {
+  .offer {
+    grid-template-columns: minmax(0, 3fr) minmax(0, 3fr) minmax(0, 4fr) auto;
+    column-gap: var(--gutter);
+    align-items: start;
+  }
+  .offer-action {
+    justify-self: end;
+  }
+}
+.soon-list li {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-200);
+  min-block-size: var(--row);
+  border-block-end: var(--hairline) solid var(--rule-soft);
+}
+.soon-name {
+  font: var(--body-1);
+}
+
+/* ============ لوحة الإدارة: الكتالوج والباقات ============ */
+/* كود لاتيني (كود نظام، باقة، مفتاح حد، قيمة إعداد خام): شريحة صغيرة LTR عشان يتقري إنه كود مش كلام. */
+.code-text {
+  display: inline-block;
+  padding: var(--space-0) var(--space-75);
+  border: var(--hairline) solid var(--rule);
+  border-radius: var(--radius-sm);
+  background-color: var(--surface-2);
+  color: var(--muted);
+  font: var(--body-6);
+  direction: ltr;
+  unicode-bidi: isolate;
+  overflow-wrap: anywhere;
+}
+.table tbody td:first-child .code-text {
+  font: var(--body-6);
+}
+/* بيانات وإجراءات العنصر في الشريط الجانبي: الكود، الحالة، ثم أزرار نصية. */
+.rail-meta {
+  display: grid;
+  justify-items: start;
+  gap: var(--space-50);
+  margin-block-start: var(--space-75);
+}
+.rail-line {
+  color: var(--muted);
+  font: var(--body-6);
+}
+.rail-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-0) var(--space-200);
+  margin-block-start: var(--space-75);
+}
+.section-rail:has(.rail-meta) .section-label {
+  font: var(--heading-6);
+}
+/* رقم ومعاه قائمة تفاصيله: القائمة جنب الرقم على طول (مش على الحافة التانية)، والاتنين من نفس السطر. */
+.figure-facts {
+  display: grid;
+  align-items: start;
+  gap: var(--space-200) var(--space-600);
+}
+.figure-facts > .facts {
+  border-block-start: 0;
+}
+@media (min-width: 720px) {
+  .figure-facts {
+    /* عمود الرقم بعرض ثابت: القائمة بتبدأ من نفس الحافة في كل بلوك مهما كان عرض الرقم، وبتاخد باقي اللوح. */
+    grid-template-columns: var(--figure-col) minmax(0, 1fr);
+  }
+  .figure-facts > .facts > div:first-child {
+    padding-block-start: var(--space-0);
+    align-items: flex-start;
+  }
+}
+.plan-history {
+  display: grid;
+  justify-items: start;
+  gap: var(--space-100);
+  margin-block-start: var(--space-400);
+}
+.plan-history .table-wrap {
+  justify-self: stretch;
+}
+.audit-text {
+  color: var(--text);
+}
+
+/* ============ النماذج الطويلة جوه نافذة: عنوان المجموعة في شريط على حافة البداية ============ */
+.form-long {
+  gap: var(--space-0);
+}
+.form-long > .modal-text,
+.form-long > .error-note {
+  margin-block-end: var(--space-300);
+}
+.form-rail {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: var(--space-200);
+  padding-block: var(--space-300);
+  border-block-start: var(--hairline) solid var(--rule-soft);
+}
+.form-long > .form-rail:first-child {
+  padding-block-start: var(--space-0);
+  border-block-start: 0;
+}
+.form-rail-title {
+  margin: 0;
+  font: var(--body-1);
+}
+.form-rail-note {
+  margin: var(--space-50) var(--space-0) var(--space-0);
+  color: var(--muted);
+  font: var(--body-6);
+}
+.form-rail-body {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  justify-items: start;
+  gap: var(--space-200);
+  min-inline-size: 0;
+}
+.form-rail-body > .grid-2,
+.form-rail-body > .edit-rows {
+  justify-self: stretch;
+}
+/* تحت 560px الشبكة عمود واحد: minmax(0, 1fr) عشان عرض الحقل الافتراضي ما يطلعش بره النافذة. */
+@media (max-width: 560px) {
+  .form-rail-body > .grid-2 {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+@media (min-width: 720px) {
+  .form-rail {
+    grid-template-columns: 9rem minmax(0, 1fr);
+    column-gap: var(--space-300);
+  }
+}
+.form-long > .modal-actions {
+  padding-block-start: var(--space-300);
+  border-block-start: var(--hairline) solid var(--rule);
+}
+.rows-empty {
+  margin: 0;
+  color: var(--muted);
+  font: var(--body-6);
+}
+/* صفوف الحدود والميزات: جدول صغير من حقول. العناوين مرة واحدة فوق. */
+.edit-rows {
+  display: grid;
+  gap: var(--space-75);
+}
+.edit-rows-head,
+.edit-row {
+  display: grid;
+  align-items: center;
+  gap: var(--space-75) var(--space-100);
+}
+.edit-rows-limits .edit-rows-head,
+.edit-rows-limits .edit-row {
+  grid-template-columns: minmax(0, 1fr) 6rem auto auto;
+}
+.edit-rows-features .edit-rows-head,
+.edit-rows-features .edit-row {
+  grid-template-columns: minmax(0, 1fr) auto auto;
+}
+.edit-row-name {
+  grid-column: 1 / -1;
+  color: var(--muted);
+  font: var(--body-6);
+}
+/* عناوين الأعمدة بحجم ووزن عنوان الحقل، ولازقة في أول صف حقول. */
+.edit-rows-head {
+  font: var(--body-5);
+  font-weight: var(--weight-medium);
+}
+.edit-row input:not([type='checkbox']) {
+  inline-size: 100%;
+}
+@media (max-width: 479.98px) {
+  .edit-rows-head {
+    display: none;
+  }
+  .edit-rows-limits .edit-row,
+  .edit-rows-features .edit-row {
+    grid-template-columns: minmax(0, 1fr) auto;
+    padding-block-end: var(--space-100);
+    border-block-end: var(--hairline) solid var(--rule-soft);
+  }
+}
+
+/* ============ الجدول المتراص تحت 720px: تصحيحات لشاشات الشركة والإدارة ============ */
+@media (max-width: 719.98px) {
+  /* العنوان بياخد عرض الجدول كله بدل ما يتكسر كلمة كلمة. */
+  .table-stack caption {
+    display: block;
+  }
+  /* الخانة الرقمية في الوضع المتراص زي باقي الخانات: الاسم على البداية والقيمة على النهاية. */
+  .table-stack td.num {
+    direction: rtl;
+  }
+  /* خانة الإجراءات الفاضية ما تاخدش سطر. */
+  .table-stack td.cell-actions:empty {
+    display: none;
+  }
+}
+
+/* قسم «الشركة» في الصفحة الرئيسية للشركة: الهوية وروابط نصية لملف الشركة والأعضاء. */
+.home-company {
+  display: grid;
+  justify-items: start;
+  gap: var(--space-200);
+  max-inline-size: var(--field-max);
+}
+.home-company .facts {
+  justify-self: stretch;
+}
+.home-links {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-75) var(--space-300);
+  margin: 0;
+}
+.audit-detail {
+  display: block;
+}

@@ -1,0 +1,145 @@
+/*
+ * صفحات المعلومات (أسئلة، تواصل، شروط، خصوصية) حسب ADR-0057: تحت شريط العنوان الكحلي، الأسئلة ألواح بتتفتح
+ * في عمود قراءة، التواصل بطاقات، والشروط والخصوصية نص للقراءة جنبه فهرس ثابت. هادية: من غير حركة.
+ */
+.info-narrow {
+  max-inline-size: 52rem;
+  margin-inline: auto;
+}
+.info-cards {
+  display: grid;
+  gap: var(--gutter);
+}
+.info-card {
+  display: grid;
+  justify-items: start;
+  align-content: start;
+  gap: var(--space-100);
+}
+.info-card > * {
+  margin: 0;
+}
+.info-card-icon {
+  inline-size: var(--control);
+  block-size: var(--control);
+  margin-block-end: var(--space-75);
+  border: var(--hairline) solid var(--rule);
+  border-radius: var(--radius-md);
+  background-color: var(--surface-2);
+}
+.info-mail {
+  font: var(--title-1);
+  overflow-wrap: anywhere;
+}
+@media (min-width: 720px) {
+  .info-cards {
+    /* auto-fill: بطاقة واحدة بتاخد عرض عمود مش عرض الصفحة كله. */
+    grid-template-columns: repeat(auto-fill, minmax(18rem, 1fr));
+  }
+  .info-card {
+    padding: var(--space-400);
+  }
+  /* تفصيلة واحدة بس (مثلاً ساعات العمل من غير بريد): شريط بعرض الصفحة، مش بطاقة لوحدها جنبها فراغ. */
+  .info-cards > .info-card:only-child {
+    grid-column: 1 / -1;
+    grid-template-columns: auto auto minmax(0, 1fr);
+    align-items: center;
+    gap: var(--space-200);
+    padding: var(--space-200) var(--space-400);
+  }
+  .info-cards > .info-card:only-child .info-card-icon {
+    margin-block-end: var(--space-0);
+  }
+}
+.info-legal {
+  display: grid;
+  align-items: start;
+  gap: var(--space-400) var(--space-600);
+}
+.info-index ol {
+  display: grid;
+  gap: var(--space-25);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.info-index a {
+  display: inline-flex;
+  align-items: center;
+  min-block-size: var(--control-sm);
+  color: var(--muted);
+  font: var(--body-6);
+  text-decoration-line: none;
+}
+.info-index a:hover {
+  color: var(--accent);
+}
+.info-clauses {
+  display: grid;
+  gap: var(--space-400);
+  max-inline-size: var(--prose-max);
+}
+.info-clause {
+  scroll-margin-block-start: var(--space-800);
+}
+.info-clause + .info-clause {
+  padding-block-start: var(--space-400);
+  border-block-start: var(--hairline) solid var(--rule-soft);
+}
+.info-clause h2 {
+  display: flex;
+  align-items: baseline;
+  gap: var(--space-100);
+  margin-block-end: var(--space-100);
+  font: var(--heading-5);
+}
+.info-clause-no {
+  color: var(--accent);
+  font: var(--numeral-1);
+}
+.info-prose > p {
+  margin: var(--space-0) var(--space-0) var(--space-200);
+  font: var(--body-3);
+}
+.info-prose > p:last-child {
+  margin-block-end: var(--space-0);
+}
+@media (min-width: 960px) {
+  .info-legal-indexed {
+    grid-template-columns: minmax(0, 16rem) minmax(0, 1fr);
+  }
+  .info-index {
+    position: sticky;
+    inset-block-start: var(--space-800);
+  }
+}
+.info-preview {
+  padding-block-end: var(--space-300);
+}
+/* الأسئلة جنبها لوح «ما لقيتش إجابتك؟»: صفحة فيها سؤالين بتبان مقصودة. */
+.info-faq-layout {
+  display: grid;
+  align-items: start;
+  gap: var(--space-400) var(--gutter);
+}
+.info-faq-side {
+  display: grid;
+  gap: var(--space-75);
+}
+.info-faq-side > * {
+  margin: 0;
+}
+.info-contact {
+  display: grid;
+  gap: var(--space-400);
+}
+@media (min-width: 960px) {
+  .info-faq-layout {
+    grid-template-columns: minmax(0, 1fr) minmax(0, 24rem);
+    gap: var(--space-600);
+  }
+  .info-faq-side {
+    position: sticky;
+    inset-block-start: var(--space-800);
+  }
+}

@@ -1,0 +1,31 @@
+import { createContext, useContext } from 'react'
+import type { SessionUser } from '../api/client.ts'
+
+export type AuthState =
+  | { status: 'loading' }
+  | { status: 'anonymous' }
+  | { status: 'authenticated'; user: SessionUser }
+
+export interface AuthContextValue {
+  state: AuthState
+  signIn: (email: string, password: string) => Promise<void>
+  /**
+   * `afterRegister` بيتنفذ بعد ما الجلسة تتفتح (التوكن جاهز) وقبل ما الواجهة تتحول للوحة الشركة،
+   * فاللوحة تتفتح على الحالة النهائية (مثلاً بعد بدء التجربة). لو رمى خطأ بيتجاهل: التسجيل نجح.
+   */
+  signUp: (
+    input: { companyName: string; email: string; password: string },
+    afterRegister?: () => Promise<void>,
+  ) => Promise<void>
+  signOut: () => Promise<void>
+  /** بعد تعديل الملف الشخصي: بيحدّث بيانات المستخدم المعروضة من غير إعادة دخول. */
+  replaceUser: (user: SessionUser) => void
+}
+
+export const AuthContext = createContext<AuthContextValue | null>(null)
+
+export function useAuth(): AuthContextValue {
+  const value = useContext(AuthContext)
+  if (value === null) throw new Error('useAuth must be used inside <AuthProvider>')
+  return value
+}

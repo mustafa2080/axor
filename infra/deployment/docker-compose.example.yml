@@ -1,0 +1,93 @@
+# Two API instances + MariaDB + nginx, for a local trial. NOT run by the reviewer; test before use.
+# Secrets come from an .env file next to this one (never commit it):
+#   DB_ROOT_PASSWORD, DB_APP_PASSWORD, DB_MIGRATE_PASSWORD, JWT_ACCESS_SECRET, WEB_ORIGIN
+# `${NAME:?...}` makes compose refuse to start when one is missing, instead of quietly using an
+# empty password. Passwords go into a URL below: use letters and digits only, or percent-encode.
+#
+# Two database users (db-init/10-users.sh): `axor_app` can only read and write rows; `axor_migrate`
+# can change tables and is used only by the one-off `migrate` service:
+#   docker compose -f docker-compose.example.yml run --rm migrate      # before starting or upgrading
+#   docker compose -f docker-compose.example.yml up -d
+x-hardening: &hardening
+  read_only: true
+  tmpfs: [/tmp]
+  cap_drop: [ALL]
+  security_opt: ["no-new-privileges:true"]
+  pids_limit: 256
+
+x-api-env: &api-env
+  NODE_ENV: production
+  LOG_LEVEL: info
+  JWT_ACCESS_SECRET: ${JWT_ACCESS_SECRET:?set JWT_ACCESS_SECRET in .env}
+  WEB_ORIGIN: ${WEB_ORIGIN:?set WEB_ORIGIN in .env (https://your-domain)}
+  # One trusted hop: the proxy service below. Never `true` (that trusts any peer).
+  TRUST_PROXY: "1"
+  SHARED_STATE: database
+  # The general rate limit is per instance: tell each one how many share it.
+  API_INSTANCES: "2"
+  # 2 instances x 20 = 40 connections, well under max_connections below.
+  DB_POOL_SIZE: "20"
+  SHUTDOWN_DRAIN_DELAY_MS: "10000"
+
+x-api: &api
+  build:
+    context: ../..
+    dockerfile: infra/deployment/Dockerfile.api
+  environment:
+    <<: *api-env
+    DATABASE_URL: mysql://axor_app:${DB_APP_PASSWORD:?set DB_APP_PASSWORD in .env}@db:3306/axor
+  depends_on:
+    db:
+      condition: service_healthy
+  stop_grace_period: 40s
+  restart: unless-stopped
+  mem_limit: 512m
+  <<: *hardening
+
+services:
+  api1:
+    <<: *api
+  api2:
+    <<: *api
+  # Runs the migrations once and exits. Not started by `up` (profile "tools").
+  migrate:
+    <<: *api
+    profiles: [tools]
+    restart: "no"
+    command: ["node", "dist/database/migrate-cli.js"]
+    environment:
+      <<: *api-env
+      DATABASE_URL: mysql://axor_migrate:${DB_MIGRATE_PASSWORD:?set DB_MIGRATE_PASSWORD in .env}@db:3306/axor
+  db:
+    image: mariadb:10.11
+    command: --max-connections=150 --character-set-server=utf8mb4 --collation-server=utf8mb4_unicode_ci
+    environment:
+      MARIADB_ROOT_PASSWORD: ${DB_ROOT_PASSWORD:?set DB_ROOT_PASSWORD in .env}
+      MARIADB_DATABASE: axor
+      DB_APP_PASSWORD: ${DB_APP_PASSWORD:?set DB_APP_PASSWORD in .env}
+      DB_MIGRATE_PASSWORD: ${DB_MIGRATE_PASSWORD:?set DB_MIGRATE_PASSWORD in .env}
+    volumes:
+      - axor-db:/var/lib/mysql
+      # Runs only the first time the volume is created.
+      - ./db-init:/docker-entrypoint-initdb.d:ro
+    healthcheck:
+      test: ["CMD", "healthcheck.sh", "--connect", "--innodb_initialized"]
+      interval: 5s
+      retries: 12
+    restart: unless-stopped
+    security_opt: ["no-new-privileges:true"]
+    # No `ports:`: the database is reachable only from the other services.
+  proxy:
+    image: nginx:1.27
+    ports: ["8080:80"]
+    volumes:
+      # Adapt nginx.conf.example: upstream servers become api1:4000 and api2:4000, and for a local
+      # trial without a certificate the server listens on 80 (then drop the HSTS line).
+      - ./nginx.compose.conf:/etc/nginx/conf.d/default.conf:ro
+      - ./axor-proxy.conf.example:/etc/nginx/axor-proxy.conf:ro
+      - ../../frontend/dist:/var/www/axor:ro
+    depends_on: [api1, api2]
+    restart: unless-stopped
+    security_opt: ["no-new-privileges:true"]
+volumes:
+  axor-db:

@@ -1,0 +1,7 @@
+packages:
+  - frontend
+  - backend
+  - e2e
+  - packages/*
+allowBuilds:
+  esbuild: false

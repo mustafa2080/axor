@@ -1,0 +1,39 @@
+# systemd template: one unit per port. NOT run by the reviewer; test before use.
+#   systemctl enable --now axor-api@4001 axor-api@4002
+[Unit]
+Description=AXOR API on port %i
+After=network-online.target mariadb.service
+Wants=network-online.target
+
+[Service]
+User=axor
+Group=axor
+WorkingDirectory=/opt/axor/backend
+# Secrets live here, readable by root only (chmod 600), never in the repository.
+EnvironmentFile=/etc/axor/api.env
+Environment=NODE_ENV=production API_HOST=127.0.0.1 API_PORT=%i
+ExecStart=/usr/bin/node dist/server.js
+Restart=always
+RestartSec=2
+# SIGTERM starts the graceful drain (ADR-0041); allow drain delay + shutdown timeout.
+KillSignal=SIGTERM
+TimeoutStopSec=40
+NoNewPrivileges=true
+ProtectSystem=strict
+ProtectHome=true
+PrivateTmp=true
+PrivateDevices=true
+ProtectKernelTunables=true
+ProtectKernelModules=true
+ProtectControlGroups=true
+RestrictAddressFamilies=AF_INET AF_INET6 AF_UNIX
+RestrictNamespaces=true
+LockPersonality=true
+RestrictSUIDSGID=true
+CapabilityBoundingSet=
+SystemCallArchitectures=native
+# V8 needs writable+executable memory for its JIT, so MemoryDenyWriteExecute stays off.
+LimitNOFILE=65536
+
+[Install]
+WantedBy=multi-user.target

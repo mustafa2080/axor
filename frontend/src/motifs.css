@@ -1,0 +1,123 @@
+/*
+ * الزخارف والحركة (ADR-0057، المرجع docs/design/ai-navy-direction.md «Motion» و«Motifs»).
+ * كل الـ keyframes المسموحة هنا (غير `pulse` اللي في components.css): float، trace، glow-breathe، reveal.
+ * الحركات بتغيّر transform وopacity (وstroke-dashoffset لرسم الخط) بس، فمفيش إزاحة للتخطيط. للصفحات العامة؛
+ * اللوحات الداخلية ما بتستخدمش أي class من دول.
+ */
+
+/* ============ شبكة الخلفية (GridBackdrop) ============ */
+.has-backdrop {
+  position: relative;
+  isolation: isolate;
+}
+.grid-backdrop {
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  background-image: var(--grad-grid);
+  background-size: var(--grid-cell) var(--grid-cell);
+  mask-image: var(--grad-mask);
+  pointer-events: none;
+}
+
+/* ============ خط الدايرة الكهربية (CircuitTrace) ============ */
+.circuit-trace {
+  display: block;
+  max-inline-size: 100%;
+  block-size: auto;
+  overflow: visible;
+  pointer-events: none;
+}
+.circuit-trace-path {
+  stroke: var(--accent);
+  stroke-width: 1;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+  /* المسار طوله 1 (pathLength)، فالشرطة الواحدة بطوله كله. */
+  stroke-dasharray: 1;
+  stroke-dashoffset: 0;
+  opacity: 0.7;
+}
+.circuit-trace-node {
+  fill: var(--accent);
+}
+/* الخط الممتد (فاصل أو وصلة خطوات): بعرض حاويته. */
+.circuit-trace-line,
+.circuit-trace-steps {
+  inline-size: 100%;
+}
+.circuit-trace-draw .circuit-trace-path {
+  animation: trace var(--dur-4) var(--ease-in-out) both;
+}
+.circuit-trace-draw .circuit-trace-node {
+  animation: reveal var(--dur-3) var(--ease-out) var(--dur-4) both;
+}
+@keyframes trace {
+  from {
+    stroke-dashoffset: 1;
+  }
+}
+
+/* ============ فاصل الأقسام ============ */
+.hairline-divider {
+  block-size: var(--hairline);
+  margin: var(--space-0);
+  border: 0;
+  background-image: var(--grad-hairline);
+}
+
+/* ============ الطفو (ألواح الهولوجرام في الهيرو بس) ============ */
+.float {
+  animation: float var(--dur-loop) var(--ease-in-out) infinite alternate;
+}
+.float-late {
+  animation-delay: var(--dur-4);
+}
+@keyframes float {
+  to {
+    transform: translateY(calc(-1 * var(--space-100)));
+  }
+}
+
+/* ============ تنفّس التوهّج (الدعوة الرئيسية في الصفحات العامة): هالة ::after بتاعة btn-glow بتتنفّس بالشفافية ============ */
+.glow-breathe::after {
+  animation: glow-breathe var(--dur-loop) var(--ease-in-out) infinite alternate;
+}
+@keyframes glow-breathe {
+  from {
+    opacity: 0.15;
+  }
+  to {
+    opacity: 0.85;
+  }
+}
+
+/* سطر الإبراز في عنوان الهيرو (المرجع: السطر التاني سماوي ومتوهّج). التوهّج للعنوان ده بس، عمره ما يبقى على نص عادي. */
+.accent-line {
+  color: var(--accent);
+  text-shadow: var(--glow-text);
+}
+
+/*
+ * ============ الظهور مع التمرير (lib/reveal.ts) ============
+ * المحتوى ظاهر من الأول (الـ HTML المتولّد مقدماً كامل). السكربت بيحط `reveal-on` على <html> وبعدها بس العناصر
+ * اللي تحت أول شاشة بتاخد `data-reveal-state="pending"` وتستخبى، ولما تدخل الشاشة بتبقى "shown" وتظهر.
+ */
+html.reveal-on [data-reveal-state='pending'] {
+  opacity: 0;
+}
+html.reveal-on [data-reveal-state='shown'] {
+  animation: reveal var(--dur-3) var(--ease-out) both;
+}
+@keyframes reveal {
+  from {
+    opacity: 0;
+    transform: translateY(var(--space-300));
+  }
+}
+/* تقليل الحركة: مفيش حاجة بتستخبى أبداً (والسكربت أصلاً ما بيشتغلش). */
+@media (prefers-reduced-motion: reduce) {
+  html.reveal-on [data-reveal-state='pending'] {
+    opacity: 1;
+  }
+}

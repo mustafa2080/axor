@@ -1,0 +1,162 @@
+/*
+ * محرر محتوى الموقع في لوحة الإدارة (ADR-0027، ADR-0028) على اتجاه AI Navy (ADR-0057): تابات الصفحات سطر
+ * بخط إبراز تحت الحالية، كل مجموعة حقول لوح بعنوانه، والعناصر المتكررة ألواح داخلية أهدى. هادي: من غير حركة.
+ */
+
+/* تابات الصفحات: سطر روابط بحجم النص العادي تحت عنوان الصفحة. الصفحة الحالية بوزن أتقل وخط تحتها. */
+.site-tabs {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-0) var(--space-300);
+  margin-block-end: var(--space-300);
+  border-block-end: var(--hairline) solid var(--rule-soft);
+}
+.site-tabs a {
+  display: inline-flex;
+  align-items: center;
+  min-block-size: var(--control);
+  color: var(--muted);
+  font: var(--body-3);
+  text-decoration: none;
+  transition: color var(--dur-1) var(--ease-out);
+}
+.site-tabs a:hover {
+  color: var(--text);
+}
+.site-tabs a[aria-current='page'] {
+  color: var(--accent);
+  font: var(--body-1);
+  border-block-end: var(--bar) solid var(--accent);
+}
+
+/* ملاحظات حالة المحرر تحت رأس الصفحة. فاضية = من غير مساحة. */
+.site-notes {
+  display: grid;
+  gap: var(--space-100);
+  max-inline-size: var(--prose-max);
+}
+.site-notes:not(:empty) {
+  margin-block-end: var(--space-400);
+}
+.site-state {
+  display: inline-flex;
+  align-items: center;
+  min-block-size: var(--control);
+  margin-inline-start: var(--space-100);
+}
+
+/* مجموعة حقول: لوح بعنوانه، والحقول بعرض العمود. */
+.site-group {
+  margin-block-end: var(--space-200);
+  padding: var(--space-300);
+  border: var(--hairline) solid var(--rule);
+  border-radius: var(--radius-md);
+  background-color: var(--surface);
+  background-image: var(--grad-panel);
+}
+.site-group-title {
+  margin: 0;
+  font: var(--body-1);
+}
+.site-group-hint {
+  margin: var(--space-50) var(--space-0) var(--space-0);
+  color: var(--muted);
+  font: var(--body-6);
+}
+.site-group > .site-fields {
+  margin-block-start: var(--space-200);
+}
+.site-fields {
+  max-inline-size: var(--prose-max);
+}
+.site-fields .check {
+  align-self: flex-start;
+}
+/* عمودين من 1100px: الحقول على حافة البداية والمعاينة ثابتة مكانها جنبها. */
+.site-cols {
+  display: grid;
+  gap: var(--space-400);
+}
+.site-cols-fields,
+.site-cols-preview {
+  min-inline-size: 0;
+}
+@media (min-width: 1100px) {
+  .site-cols {
+    grid-template-columns: minmax(0, 5fr) minmax(0, 7fr);
+    align-items: start;
+  }
+  .site-cols-preview {
+    position: sticky;
+    inset-block-start: var(--space-200);
+  }
+  .site-cols-preview .site-preview {
+    max-block-size: calc(100dvh - 6rem);
+    overflow-y: auto;
+  }
+  /* المعاينة مصغّرة للنص: الصفحة بتترسم بعرضها الطبيعي وبتتعرض بنص المقاس. */
+  .site-preview-page {
+    zoom: 0.5;
+  }
+}
+
+/* عنصر متكرر (خطوة، صورة، سؤال): لوح داخلي أهدى، عنوانه على البداية و«حذف» على النهاية. */
+.site-row {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  min-inline-size: 0;
+  gap: var(--space-200);
+  padding: var(--space-200);
+  border: var(--hairline) solid var(--rule);
+  border-radius: var(--radius-sm);
+  background-color: var(--surface-2);
+}
+.site-row-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-200);
+}
+/* «حذف» و«إضافة»: أزرار كبسولة صغيرة مش روابط. */
+.site-row-remove,
+.site-add {
+  display: inline-flex;
+  align-items: center;
+  min-block-size: var(--control-sm);
+  padding: var(--space-0) var(--space-200);
+  border: var(--hairline) solid var(--field-border);
+  border-radius: var(--radius-pill);
+  font: var(--button-sm);
+  text-decoration-line: none;
+}
+.site-row-remove {
+  border-color: var(--danger);
+}
+.site-add {
+  color: var(--text);
+}
+.site-add:hover:not(:disabled) {
+  border-color: var(--accent);
+}
+.site-row-title {
+  margin: 0;
+  font: var(--body-1);
+}
+.site-add {
+  align-self: flex-start;
+}
+
+/* المعاينة: الصفحة العامة زي ما هي، جوه إطار شعري وفوقه عنوانه، فما تتلخبطش مع صفحة المحرر نفسها. */
+.site-preview-label {
+  margin: 0;
+  padding-block: var(--space-0) var(--space-100);
+  color: var(--muted);
+  font: var(--caption-2);
+}
+.site-preview {
+  min-inline-size: 0;
+  overflow-x: auto;
+  border: var(--hairline) solid var(--rule);
+  border-radius: var(--radius-md);
+  background-color: var(--bg);
+}

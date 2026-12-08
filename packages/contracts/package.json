@@ -1,0 +1,13 @@
+{
+  "name": "@axor/contracts",
+  "version": "0.0.0",
+  "private": true,
+  "type": "module",
+  "description": "Wire shapes of the AXOR API, shared by the frontend and the backend. Types only: no runtime code.",
+  "exports": {
+    ".": {
+      "types": "./src/index.ts"
+    }
+  },
+  "types": "./src/index.ts"
+}

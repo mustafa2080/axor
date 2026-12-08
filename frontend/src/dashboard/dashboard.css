@@ -1,0 +1,1159 @@
+/*
+ * لوحة تحكم المنصة (ADR-0057، المرجع docs/design/ai-navy-direction.md قسم 4): النظرة العامة، الشركات وملف
+ * الشركة، التجديدات وتقويمها وتوقعاتها، مستخدمو المنصة، الإعدادات، والبحث السريع.
+ * هادية: ألواح كحلي بحد شعري، من غير حركة ولا توهّج ولا صور. لون الإبراز للإجراء الرئيسي ولـ«محتاج متابعة»
+ * بس. الأرقام بيانات حقيقية بخط الأرقام، والألوان أدوار (tokens) بس.
+ */
+
+/* ============ قطع مشتركة ============ */
+.load-error {
+  display: grid;
+  justify-items: start;
+  gap: var(--space-200);
+  padding-block: var(--space-200) var(--space-400);
+}
+.export {
+  display: grid;
+  justify-items: end;
+  gap: var(--space-50);
+}
+.export-note {
+  margin: 0;
+  color: var(--muted);
+  font: var(--body-6);
+}
+.fact-missing {
+  color: var(--muted);
+  font: var(--body-6);
+}
+/* اسم الصف رابط لملفه: بوزن الاسم، والخط تحته بيظهر عند المرور. */
+.row-link {
+  color: var(--text);
+  font-weight: var(--weight-semibold);
+  text-decoration-line: none;
+  transition: color var(--dur-1) var(--ease-out);
+}
+.row-link:hover {
+  color: var(--accent);
+  text-decoration-line: underline;
+}
+.cell-stack-end {
+  justify-items: end;
+}
+
+/* أدوات فوق الجدول: عنوان الحقل فوقه، الكل على حافة البداية وعلى خط واحد من تحت. */
+.toolbar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-end;
+  gap: var(--space-200) var(--space-300);
+  padding-block: var(--space-0) var(--space-300);
+}
+.toolbar-field {
+  display: grid;
+  gap: var(--space-50);
+  min-inline-size: 11rem;
+}
+.toolbar-field > label,
+.toolbar-label {
+  color: var(--muted);
+  font: var(--body-5);
+}
+/* عرض واحد لقائمة الفلتر في كل الصفحات، مهما كان طول اختياراتها. */
+.toolbar-field > .select {
+  inline-size: 11rem;
+}
+.toolbar-field > .select > select {
+  text-overflow: ellipsis;
+}
+.toolbar-grow {
+  flex: 1 1 16rem;
+  max-inline-size: 28rem;
+}
+.toolbar .check {
+  min-block-size: var(--control);
+}
+/* اختيار واحد من كذا: كبسولة مقسومة، المختار بسطح --surface-3 ونص بلون الإبراز ووزن أتقل. */
+.seg {
+  display: flex;
+  flex-wrap: wrap;
+  justify-self: start;
+  max-inline-size: 100%;
+  overflow: hidden;
+  border: var(--hairline) solid var(--field-border);
+  border-radius: var(--radius-sm);
+}
+.seg-item {
+  min-block-size: var(--control);
+  padding: var(--space-0) var(--space-200);
+  border: 0;
+  border-inline-start: var(--hairline) solid var(--field-border);
+  background-color: var(--surface);
+  color: var(--muted);
+  font: var(--button-md);
+  cursor: pointer;
+  transition: color var(--dur-1) var(--ease-out), background-color var(--dur-1) var(--ease-out);
+}
+.seg-item:first-child {
+  border-inline-start: 0;
+}
+.seg-item:hover {
+  color: var(--text);
+}
+.seg-item[aria-pressed='true'] {
+  background-color: var(--surface-3);
+  color: var(--accent);
+  font-weight: var(--weight-semibold);
+}
+
+/* ============ شبكة الأرقام: بلاطات (لوح صغير لكل رقم) بأيقونة في ركن النهاية ============ */
+.kpi-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: var(--space-100);
+}
+.kpi-grid > * {
+  position: relative;
+  min-inline-size: 0;
+  padding: var(--space-200);
+  border: var(--hairline) solid var(--rule);
+  border-radius: var(--radius-sm);
+  background-color: var(--surface-2);
+  color: var(--text);
+  text-decoration-line: none;
+}
+/* الخانات على خط قاعدة واحد: كل خانة بتبدأ من فوق، فالأرقام جنب بعض على نفس السطر. */
+.kpi-grid > .figure,
+.kpi-grid .figure {
+  align-content: start;
+}
+.kpi-icon {
+  position: absolute;
+  inset-block-start: var(--space-200);
+  inset-inline-end: var(--space-200);
+  display: grid;
+  color: var(--accent);
+}
+.kpi-grid .figure-label {
+  padding-inline-end: var(--space-400);
+}
+.kpi-link {
+  transition:
+    background-color var(--dur-1) var(--ease-out),
+    border-color var(--dur-1) var(--ease-out);
+}
+.kpi-link:hover {
+  border-color: var(--accent);
+  background-color: var(--surface-3);
+}
+.kpi-link:hover .figure-label {
+  color: var(--text);
+}
+@media (max-width: 479.98px) {
+  .kpi-grid-2,
+  .kpi-grid-3 {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+@media (min-width: 720px) {
+  .kpi-grid {
+    gap: var(--space-200);
+  }
+  .kpi-grid-3 {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+  }
+}
+@media (min-width: 1200px) {
+  .kpi-grid-4 {
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+  }
+}
+
+/* ============ نظرة عامة ============ */
+/* قائمة «محتاج متابعة» وقائمة اليوم المختار في التقويم: صف لكل اشتراك بخط شعري. */
+.attention-list {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.attention-row {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  align-items: baseline;
+  gap: var(--space-25) var(--space-200);
+  min-block-size: var(--row);
+  padding-block: var(--space-75);
+  border-block-end: var(--hairline) solid var(--rule-soft);
+  font: var(--body-6);
+}
+.attention-row:last-child {
+  border-block-end: 0;
+}
+.attention-plan,
+.attention-date {
+  font: var(--numeral-2);
+  color: var(--muted);
+}
+.attention-none {
+  margin: 0;
+  padding-block-start: var(--space-200);
+  color: var(--muted);
+}
+/* تحت 720px الصف سطرين: الشركة + الحالة، ثم الباقة · التاريخ. */
+@media (max-width: 719.98px) {
+  .attention-row {
+    grid-template-columns: minmax(0, 1fr) auto;
+  }
+  .attention-row > .status {
+    grid-area: 1 / 2;
+  }
+  .attention-row > .attention-plan {
+    grid-area: 2 / 1;
+  }
+  .attention-row > .attention-date {
+    grid-area: 2 / 2;
+    justify-self: end;
+  }
+}
+.attention-price {
+  font: var(--numeral-2);
+}
+@media (max-width: 719.98px) {
+  .attention-row > .attention-price {
+    grid-area: 3 / 1;
+    color: var(--muted);
+  }
+  .attention-row > .attention-action {
+    grid-area: 3 / 2;
+    justify-self: end;
+  }
+}
+@media (min-width: 720px) {
+  .attention-row {
+    grid-template-columns: minmax(0, 5fr) minmax(0, 4fr) minmax(0, 4fr) minmax(0, 3fr) minmax(0, 4fr) auto;
+    align-items: center;
+  }
+  .attention-row > .attention-price {
+    justify-self: start;
+  }
+}
+/* شريط الـ 30 يوم: عمود لكل يوم بعرض المحتوى، ومنطقة «متأخر» قبل «اليوم». المربعات 12px والأرقام 13px+. */
+.daystrip {
+  display: grid;
+  grid-template-columns: minmax(0, 1.6fr) minmax(0, 1.6fr) repeat(30, minmax(0, 1fr));
+  margin: 0;
+  padding: var(--space-100) var(--space-0) var(--space-200);
+  list-style: none;
+}
+.daystrip-cell {
+  min-inline-size: 0;
+}
+.daystrip-link {
+  display: grid;
+  grid-template-rows: var(--strip-rise, 4rem) auto;
+  block-size: 100%;
+  color: var(--text);
+  text-decoration: none;
+}
+.daystrip-stack {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  justify-content: flex-end;
+  gap: var(--space-25);
+  padding-block-end: var(--space-50);
+  border-block-end: var(--hairline) solid var(--rule);
+}
+.daystrip-mark {
+  inline-size: 0.75rem;
+  block-size: 0.75rem;
+  border-radius: var(--radius-pill);
+  background-color: var(--muted);
+}
+.daystrip-mark-attention {
+  background-color: var(--accent);
+}
+.daystrip-mark-danger {
+  background-color: var(--danger);
+}
+.daystrip-count {
+  font: var(--numeral-2);
+  font-weight: var(--weight-semibold);
+}
+.daystrip-day {
+  padding-block-start: var(--space-50);
+  color: var(--muted);
+  font: var(--body-6);
+  white-space: nowrap;
+}
+.daystrip-day.numeral {
+  font: var(--numeral-2);
+  direction: ltr;
+  text-align: end;
+}
+.daystrip-cell[data-count='0'] .daystrip-day.numeral {
+  color: var(--field-border);
+}
+.daystrip-cell[data-week='true'] .daystrip-day,
+.daystrip-cell[data-today='true'] .daystrip-day {
+  color: var(--text);
+  font-weight: var(--weight-semibold);
+}
+/* «اليوم»: خط شعري على حافة البداية بيفصل المتأخر عن اللي جاي. */
+.daystrip-cell[data-today='true'] {
+  border-inline-start: var(--hairline) solid var(--accent);
+}
+.daystrip-cell[data-today='true'] .daystrip-link {
+  padding-inline-start: var(--space-50);
+}
+.daystrip-overdue .daystrip-day {
+  color: var(--danger);
+  font: var(--body-5);
+}
+a.daystrip-link:hover .daystrip-day {
+  color: var(--accent);
+}
+/* تحت 1200px الأعمدة بتتلف (16 في السطر، وتحت 720px 8) عشان كل يوم يفضل هدف ضغط 24px على الأقل. */
+@media (max-width: 1199.98px) {
+  .daystrip {
+    grid-template-columns: repeat(16, minmax(0, 1fr));
+    row-gap: var(--space-100);
+  }
+}
+@media (max-width: 719.98px) {
+  .daystrip {
+    grid-template-columns: repeat(8, minmax(0, 1fr));
+  }
+}
+/* ارتفاع الشريط على قد أعلى عمود: مربع 12px + 2px لكل اشتراك، وفوق 4 العدد مكتوب. */
+.daystrip[data-tall='1'] {
+  --strip-rise: 1.25rem;
+}
+.daystrip[data-tall='2'] {
+  --strip-rise: 2.125rem;
+}
+.daystrip[data-tall='3'] {
+  --strip-rise: 3rem;
+}
+.daystrip[data-tall='4'] {
+  --strip-rise: 3.875rem;
+}
+.daystrip[data-tall='5'] {
+  --strip-rise: 5.25rem;
+}
+.strip-note {
+  margin: 0;
+  padding-block-end: var(--space-100);
+  color: var(--muted);
+  font: var(--body-6);
+}
+/*
+ * إجماليات الشريط: تراكمية، فكل واحد واقف تحت يومه (7 و14 و30) على نفس أعمدة الشريط ونهايته على عمود اليوم ده.
+ * تحت 1200px الشريط بيتلف، فالإجماليات بتبقى سطر عادي.
+ */
+.strip-totals {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-100) var(--space-500);
+  margin: 0;
+  padding-block: var(--space-100) var(--space-0);
+  border-block-start: var(--hairline) solid var(--rule-soft);
+}
+.strip-totals > div {
+  display: grid;
+  justify-items: end;
+}
+.strip-totals dt {
+  color: var(--muted);
+  font: var(--body-6);
+}
+.strip-totals dd {
+  margin: 0;
+  font: var(--figure-5);
+}
+@media (min-width: 1200px) {
+  .strip-totals {
+    display: grid;
+    grid-template-columns: minmax(0, 1.6fr) minmax(0, 1.6fr) repeat(30, minmax(0, 1fr));
+    gap: var(--space-0);
+  }
+  .strip-totals > [data-until='7'] {
+    grid-column: 3 / 10;
+  }
+  .strip-totals > [data-until='14'] {
+    grid-column: 10 / 17;
+  }
+  .strip-totals > [data-until='30'] {
+    grid-column: 17 / 33;
+  }
+}
+/* التوزيع: علامة الحالة وكلمتها، خط بطول نسبتها (كل حالة برسمة مختلفة)، والعدد على حافة النهاية. */
+.dist-pair {
+  display: grid;
+  gap: var(--space-400) var(--gutter);
+}
+@media (min-width: 960px) {
+  .dist-pair {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+.dist-title {
+  margin: 0;
+  padding-block-end: var(--space-100);
+  font: var(--heading-6);
+}
+.dist {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  border-block-start: var(--hairline) solid var(--rule-soft);
+}
+.dist-row {
+  display: grid;
+  grid-template-columns: 7.5rem minmax(0, 1fr) 4.5rem;
+  align-items: center;
+  gap: var(--space-200);
+  min-block-size: var(--row);
+  border-block-end: var(--hairline) solid var(--rule-soft);
+  font: var(--body-6);
+}
+.dist-bar {
+  display: block;
+  inline-size: 100%;
+  block-size: 0.5rem;
+  overflow: visible;
+}
+.dist-track {
+  stroke: var(--rule-soft);
+  stroke-width: 1;
+}
+.dist-fill {
+  fill: var(--ok);
+  stroke: none;
+}
+.dist-fill-pending {
+  fill: none;
+  stroke: var(--muted);
+  stroke-width: 1;
+  vector-effect: non-scaling-stroke;
+}
+.dist-fill-attention {
+  fill: var(--warn);
+}
+.dist-fill-danger {
+  fill: var(--danger);
+}
+.dist-fill-ended {
+  fill: var(--muted);
+}
+.dist-value {
+  font: var(--numeral-1);
+  text-align: end;
+}
+
+/* ============ جدول التجديدات: عمود المسطرة بيتقري زي جدول مواعيد ============ */
+/* عمود المسطرة هو اللي بياخد العرض الباقي (مش عمود الإجراءات)، فالجدول مليان لحد حافة النهاية. */
+.timetable th:last-child,
+.timetable td:last-child {
+  inline-size: auto;
+}
+.timetable .timetable-scale,
+.timetable .timetable-mark {
+  inline-size: 100%;
+  min-inline-size: 20rem;
+  padding-block: var(--space-0);
+  vertical-align: bottom;
+}
+.timetable .timetable-mark {
+  vertical-align: middle;
+}
+@media (max-width: 1199px) {
+  /* تحت 1200 عمود المسطرة بيختفي من الجدول العريض: الكلمة والتاريخ كفاية. تحت 720 بيرجع جوه الصف المضغوط. */
+  .timetable .timetable-scale,
+  .timetable .timetable-mark {
+    display: none;
+  }
+}
+.row-ruler {
+  display: block;
+  max-inline-size: 20rem;
+}
+
+/* ============ التقويم: شبكة شهر بخطوط شعرية ============ */
+.cal-nav {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: var(--space-100) var(--space-300);
+  padding-block-end: var(--space-200);
+}
+.cal-month {
+  margin: 0;
+  margin-inline-end: auto;
+  font: var(--heading-4);
+}
+/* زرارين الشهر السابق والتالي: كل واحد سطر واحد، وعلى الشاشة الضيقة اسم الشهر بياخد سطر لوحده فوقهم. */
+.cal-nav > a {
+  white-space: nowrap;
+}
+@media (max-width: 479px) {
+  .cal-month {
+    flex: 1 1 100%;
+  }
+}
+.cal-layout {
+  display: grid;
+  gap: var(--space-400) var(--gutter);
+  align-items: start;
+  --cal-day-row: 4.5rem;
+}
+@media (min-width: 1200px) {
+  .cal-layout {
+    grid-template-columns: minmax(0, 8fr) minmax(0, 4fr);
+    align-items: stretch;
+  }
+  /* اللوحة بارتفاع التقويم بالظبط (ما بتزوّدش ارتفاع الصف): آخرها على آخر التقويم، والقائمة بتتمرّر جواها. */
+  .cal-layout > .cal-day {
+    display: flex;
+    flex-direction: column;
+    block-size: 0;
+    min-block-size: 100%;
+  }
+  .cal-day-scroll {
+    display: flex;
+    flex-direction: column;
+    flex: 1 1 0;
+    min-block-size: 0;
+    container-type: size;
+  }
+  .cal-day-scroll > .cal-day-more {
+    margin-block-start: auto;
+  }
+  /* ارتفاع القائمة عدد صحيح من الصفوف: مفيش صف مقطوع في النص. */
+  .cal-day-scroll > .cal-day-list {
+    max-block-size: 100%;
+    max-block-size: round(down, calc(100cqb - var(--control-sm)), var(--cal-day-row));
+  }
+}
+.cal {
+  inline-size: 100%;
+  table-layout: fixed;
+  border-collapse: collapse;
+}
+.cal th {
+  padding: var(--space-75) var(--space-50);
+  color: var(--muted);
+  background-color: var(--surface-2);
+  font: var(--body-5);
+  text-align: start;
+  border-block-end: var(--hairline) solid var(--rule-soft);
+}
+.cal td {
+  padding: 0;
+  vertical-align: top;
+  border-block-end: var(--hairline) solid var(--rule-soft);
+  border-inline-start: var(--hairline) solid var(--rule-soft);
+}
+.cal td:first-child {
+  border-inline-start: 0;
+}
+.cal-out {
+  background-color: var(--surface-2);
+}
+.cal-btn {
+  display: grid;
+  align-content: start;
+  justify-items: start;
+  gap: var(--space-25);
+  inline-size: 100%;
+  min-block-size: 4.5rem;
+  padding: var(--space-50);
+  border: 0;
+  background-color: var(--surface);
+  color: var(--text);
+  font: var(--body-6);
+  text-align: start;
+  cursor: pointer;
+  transition: background-color var(--dur-1) var(--ease-out);
+}
+.cal-btn:hover {
+  background-color: var(--surface-2);
+}
+/* اليوم المختار: خط تقيل فوقه. النهارده: كلمة «النهارده» ورقمه بوزن أتقل. */
+.cal-btn[aria-pressed='true'] {
+  background-color: var(--surface-3);
+  outline: var(--hairline) solid var(--accent);
+  outline-offset: calc(-1 * var(--hairline));
+}
+/* رقم اليوم المختار مقلوب (أبيض على أسود): مختلف عن خانات برّه الشهر الرمادي ومن غير لون تاني. */
+.cal-btn[aria-pressed='true'] .cal-num,
+.cal-cell[data-today='true'] .cal-btn[aria-pressed='true'] .cal-num {
+  padding-inline: var(--space-75);
+  border-radius: var(--radius-pill);
+  background-color: var(--accent-fill);
+  color: var(--accent-text);
+  font-weight: var(--weight-semibold);
+}
+.cal-num {
+  color: var(--muted);
+  font: var(--numeral-2);
+}
+.cal-cell[data-today='true'] .cal-num {
+  color: var(--text);
+  font-weight: var(--weight-semibold);
+}
+.cal-today {
+  color: var(--accent);
+  font: var(--caption-3);
+}
+.cal-count {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: var(--space-50);
+  font: var(--figure-5);
+}
+.cal-unit {
+  font: var(--caption-3);
+}
+/* قايمة اليوم بتتمرّر جوه اللوحة: اليوم المزحوم ما بيزقّش الصفحة. */
+.cal-day-list {
+  max-block-size: calc(5 * var(--cal-day-row));
+  overflow-y: auto;
+  overscroll-behavior: contain;
+}
+.cal-day-more {
+  display: flex;
+  align-items: center;
+  min-block-size: var(--control-sm);
+  margin: 0;
+  color: var(--muted);
+  font: var(--body-6);
+}
+.cal-trials {
+  color: var(--muted);
+  font: var(--caption-3);
+}
+@media (min-width: 720px) {
+  .cal-btn {
+    min-block-size: 6.5rem;
+    padding: var(--space-100);
+  }
+  .cal-count {
+    font: var(--figure-4);
+  }
+}
+@media (max-width: 719px) {
+  .cal th {
+    font: var(--caption-3);
+    overflow: hidden;
+    text-overflow: clip;
+    white-space: nowrap;
+  }
+  .cal-trials {
+    display: none;
+  }
+  /* الخانة ضيقة: الرقم فوق ووحدته تحته، والكلمة («اشتراكين») على سطرها. */
+  .cal-count {
+    display: grid;
+    gap: var(--space-0);
+  }
+  .cal-btn {
+    padding-inline: var(--space-25);
+  }
+}
+/* لوحة اليوم المختار: لوح جنب التقويم. */
+.cal-day {
+  padding: var(--space-200);
+  border: var(--hairline) solid var(--rule);
+  border-radius: var(--radius-md);
+  background-color: var(--surface);
+}
+/* شبكة الشهر جوه لوح بزوايا: الحد على الغلاف، والجدول مقصوص عليه. */
+.cal-frame {
+  overflow: hidden;
+  border: var(--hairline) solid var(--rule);
+  border-radius: var(--radius-md);
+  background-color: var(--surface);
+}
+.cal-day-title {
+  margin: 0;
+  font: var(--heading-5);
+}
+.cal-day-count {
+  margin: 0;
+  padding-block: var(--space-50) var(--space-100);
+  color: var(--muted);
+}
+/* سطر في لوحة اليوم: الشركة وجنبها الباقي، وتحتها النظام والباقة والنوع. */
+.cal-day-row {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  align-content: center;
+  align-items: baseline;
+  gap: var(--space-0) var(--space-200);
+  block-size: var(--cal-day-row);
+  overflow: hidden;
+  border-block-end: var(--hairline) solid var(--rule-soft);
+}
+.cal-day-row > .row-link,
+.cal-day-row > .attention-plan {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.cal-day-row > .attention-plan {
+  grid-column: 1 / -1;
+}
+
+/* ============ التوقعات ============ */
+.forecast-amounts {
+  display: grid;
+  justify-items: start;
+  gap: var(--space-25);
+  margin: 0;
+  padding-block-start: var(--space-200);
+  font: var(--numeral-1);
+}
+.forecast-amounts .cell-stack-end {
+  justify-items: start;
+}
+.forecast-amounts-label {
+  color: var(--muted);
+  font: var(--body-5);
+}
+
+/* ============ ملف الشركة ============ */
+.profile-state {
+  display: grid;
+  gap: var(--space-200);
+}
+.profile-health {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: var(--space-50) var(--space-300);
+}
+.profile-health > p {
+  margin: 0;
+}
+.profile-health-word {
+  font: var(--heading-4);
+}
+.profile-health-none,
+.figure-line:has(> .figure-strut) {
+  gap: var(--space-0);
+}
+.profile-last-seen,
+.profile-status-line {
+  margin: 0;
+  color: var(--muted);
+}
+/* أسباب الحالة: سطور عادية بعلامة مربعة صغيرة (مش نقطة المتصفح المدوّرة). */
+.reasons {
+  display: grid;
+  flex-basis: 100%;
+  gap: var(--space-50);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  max-inline-size: var(--prose-max);
+}
+.reasons > li {
+  display: grid;
+  grid-template-columns: var(--space-75) minmax(0, 1fr);
+  align-items: baseline;
+  gap: var(--space-100);
+}
+.reasons > li::before {
+  inline-size: var(--space-75);
+  block-size: var(--space-75);
+  border-radius: var(--radius-pill);
+  background-color: var(--accent);
+  content: '';
+  align-self: center;
+}
+.sub-blocks {
+  display: grid;
+  gap: var(--space-400);
+}
+/* اشتراك جوه لوح الاشتراكات: لوح داخلي أهدى لكل نظام. */
+.sub-blocks {
+  gap: var(--space-200);
+}
+.sub-block {
+  padding: var(--space-200) var(--space-300);
+  border: var(--hairline) solid var(--rule);
+  border-radius: var(--radius-sm);
+  background-color: var(--surface-2);
+}
+.sub-block-head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: var(--space-100) var(--space-300);
+  padding-block-end: var(--space-200);
+}
+.sub-block-head h3 {
+  margin: 0;
+  font: var(--heading-5);
+}
+.sub-block-body {
+  display: grid;
+  gap: var(--space-300) var(--space-600);
+  align-items: start;
+}
+/* قائمة التفاصيل جنب العدّاد على طول، وأول سطر فيها على خط عنوان العدّاد. */
+.sub-block-body > .facts {
+  border-block-start: 0;
+}
+@media (min-width: 960px) {
+  .sub-block-body {
+    grid-template-columns: minmax(18rem, 1fr) minmax(0, 24rem);
+  }
+  .sub-block-body > .facts > div:first-child {
+    padding-block-start: var(--space-0);
+  }
+}
+.sub-block-actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-100) var(--space-300);
+  margin-block-start: var(--space-200);
+  padding-block-start: var(--space-200);
+  border-block-start: var(--hairline) solid var(--rule-soft);
+}
+/* ملاحظة الموظفين: داخلية. ملاحظة بخط فوقها وكلمة «داخلي». */
+.staff-note {
+  max-inline-size: var(--prose-max);
+  margin: 0;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}
+.staff-note::before {
+  display: block;
+  margin-block-end: var(--space-25);
+  color: var(--muted);
+  font: var(--body-6);
+  content: 'داخلي';
+}
+/* سجل زمني (أحداث الاشتراكات، آخر نشاط): الوقت في عمود والحدث جنبه، بخط شعري بين الصفوف. */
+.timeline {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  border-block-start: var(--hairline) solid var(--rule);
+}
+.timeline-row {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: var(--space-25) var(--space-200);
+  padding-block: var(--space-100);
+  border-block-end: var(--hairline) solid var(--rule-soft);
+  font: var(--body-6);
+}
+@media (min-width: 720px) {
+  .timeline-row {
+    grid-template-columns: 11rem minmax(0, 1fr);
+  }
+}
+.timeline-when,
+.timeline-who,
+.timeline-detail,
+.timeline-code {
+  color: var(--muted);
+}
+.timeline-when {
+  font: var(--numeral-2);
+}
+.timeline-what {
+  display: grid;
+  gap: var(--space-25);
+  min-inline-size: 0;
+  overflow-wrap: anywhere;
+}
+
+/* ============ مستخدمو المنصة والإعدادات ============ */
+/* مفتاح قصير فوق الجدول: العلامة ومعناها. */
+.key {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-75);
+  margin: 0;
+  padding-block-end: var(--space-100);
+  color: var(--muted);
+  font: var(--body-6);
+}
+.table-wrap > .key {
+  padding: var(--space-100) var(--space-200) var(--space-0);
+}
+.key > .fact-missing {
+  margin-inline-start: var(--space-200);
+}
+.matrix tbody th {
+  font: var(--body-6);
+  font-weight: var(--weight-regular);
+}
+.setting-value {
+  font-weight: var(--weight-semibold);
+}
+/* القيمة الخام (زي ما هي في إعدادات التشغيل): سطر تاني تحت الاسم العربي، أهدى. */
+.setting-raw {
+  display: block;
+  /* الكود LTR، بس مكانه على نفس حافة القيمة العربي اللي فوقه. */
+  inline-size: fit-content;
+  margin-block-start: var(--space-25);
+  color: var(--muted);
+}
+.setting-note {
+  color: var(--muted);
+}
+@media (min-width: 720px) {
+  .table .setting-note {
+    min-inline-size: 16rem;
+    white-space: normal;
+  }
+}
+
+/* ============ البحث السريع ============ */
+.command-open {
+  inline-size: 100%;
+  text-align: start;
+  cursor: pointer;
+}
+/* الاختصار مكتوب في شريحة صغيرة زي زرار لوحة المفاتيح. */
+.command-kbd {
+  margin-inline-start: auto;
+  padding: var(--space-25) var(--space-75);
+  border: var(--hairline) solid var(--rule);
+  border-radius: var(--radius-sm);
+  background-color: var(--surface-2);
+  color: var(--muted);
+  font: var(--caption-3);
+  direction: ltr;
+}
+/* الاختصار لوحة مفاتيح بس: بيختفي على شاشات اللمس والشاشات الصغيرة. */
+@media (hover: none), (pointer: coarse), (max-width: 899.98px) {
+  .command-kbd {
+    display: none;
+  }
+}
+.command-open-bar {
+  margin-inline-start: auto;
+}
+.shell-bar .command-open-bar + .theme-toggle {
+  margin-inline-start: var(--space-0);
+}
+.command {
+  inline-size: min(40rem, calc(100vw - 2rem));
+  margin-block-start: var(--space-800);
+}
+.command-body {
+  position: relative;
+  display: grid;
+}
+/* عدسة البحث جوه الحقل من ناحية البداية. */
+.command-field-icon {
+  position: absolute;
+  inset-block-start: var(--space-0);
+  inset-inline-start: var(--space-200);
+  display: grid;
+  place-items: center;
+  block-size: 3.5rem;
+  color: var(--muted);
+  pointer-events: none;
+}
+.command-input {
+  inline-size: 100%;
+  min-block-size: 3.5rem;
+  padding: var(--space-0) var(--space-200);
+  border: 0;
+  border-block-end: var(--hairline) solid var(--rule);
+  background-color: var(--surface);
+  color: var(--text);
+  font: var(--body-1);
+}
+/* أعلى في الخصوصية من قاعدة الحقول العامة: مكان للعدسة قبل النص. */
+dialog.command input.command-input {
+  padding-inline-start: var(--space-600);
+}
+.command-list {
+  max-block-size: min(24rem, 55vh);
+  overflow-y: auto;
+}
+.command-group-label {
+  margin: 0;
+  padding: var(--space-200) var(--space-200) var(--space-50);
+  color: var(--muted);
+  font: var(--body-5);
+}
+.command-option {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: var(--space-0) var(--space-200);
+  min-block-size: var(--row);
+  padding: var(--space-75) var(--space-200);
+  cursor: pointer;
+}
+.command-option[aria-selected='true'] {
+  background-color: var(--surface-3);
+  font-weight: var(--weight-semibold);
+}
+.command-option[aria-selected='true'] .command-option-label {
+  color: var(--accent);
+}
+.command-option-label {
+  font: var(--body-4);
+}
+.command-option-detail {
+  color: var(--muted);
+  font: var(--body-6);
+}
+.command-foot {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  gap: var(--space-50) var(--space-200);
+  margin: 0;
+  padding: var(--space-100) var(--space-200);
+  border-block-start: var(--hairline) solid var(--rule);
+  color: var(--muted);
+  font: var(--body-6);
+}
+@media (max-width: 719px) {
+  .command-keys {
+    display: none;
+  }
+}
+
+/* أول دخول لموظف جديد: من غير الهيكل. العلامة فوق، ثم نفس تركيب صفحات الحساب (العنوان على حافة البداية والنموذج جنبه). */
+.first-password {
+  padding-block-start: var(--space-300);
+}
+
+/* ============ يا ده يا ده (نافذة التجديد): جزئين متساويين فوق راديو حقيقي ============ */
+.choice {
+  min-inline-size: 0;
+  margin: 0;
+  padding: 0;
+  border: 0;
+}
+.choice legend {
+  margin-block-end: var(--space-75);
+  padding: 0;
+  font: var(--body-2);
+}
+.choice-options {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  overflow: hidden;
+  border: var(--hairline) solid var(--field-border);
+  border-radius: var(--radius-sm);
+}
+.choice-option {
+  position: relative;
+  display: flex;
+  align-items: center;
+  min-block-size: var(--control);
+  padding: var(--space-0) var(--space-200);
+  background-color: var(--surface);
+  color: var(--muted);
+  font: var(--button-md);
+  cursor: pointer;
+}
+.choice-option + .choice-option {
+  border-inline-start: var(--hairline) solid var(--field-border);
+}
+.choice-option input {
+  position: absolute;
+  inset: 0;
+  inline-size: 100%;
+  block-size: 100%;
+  margin: 0;
+  opacity: 0;
+  cursor: pointer;
+}
+.choice-option:has(input:checked) {
+  background-color: var(--surface-3);
+  color: var(--accent);
+  font-weight: var(--weight-semibold);
+}
+.choice-option:has(input:focus-visible) {
+  outline: 2px solid var(--accent);
+  outline-offset: 2px;
+}
+/* حقل الأيام وجنبه تلات مدد جاهزة في خانات متساوية، بنفس ارتفاع الحقل. */
+.renew-days {
+  display: grid;
+  grid-template-columns: 7rem minmax(0, 1fr);
+  gap: var(--space-100);
+}
+.renew-days > input {
+  inline-size: 100%;
+  min-inline-size: 0;
+}
+.presets {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  overflow: hidden;
+  border: var(--hairline) solid var(--field-border);
+  border-radius: var(--radius-sm);
+}
+/* مدة جاهزة: زرار بيملى الحقل. مالوش حالة «مختار»: القيمة في الحقل لوحده. */
+.preset {
+  min-block-size: var(--control);
+  padding: var(--space-0) var(--space-50);
+  border: 0;
+  background-color: var(--surface);
+  color: var(--text);
+  font: var(--button-md);
+  cursor: pointer;
+}
+.preset + .preset {
+  border-inline-start: var(--hairline) solid var(--field-border);
+}
+.preset:hover {
+  background-color: var(--surface-2);
+}
+/* نتيجة التجديد قبل التأكيد: اسم وقيمة على سطر، بين خطين. */
+.renew-result {
+  margin: 0;
+}
+@media (max-width: 479.98px) {
+  .renew-days {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+
+/* ============ التجديدات على الموبايل: سطرين + علامة، «تجديد» على السطر الأول، والمقياس مرة واحدة فوق ============ */
+.rows-scale {
+  display: none;
+}
+@media (max-width: 719.98px) {
+  .rows-scale {
+    display: block;
+  }
+  .rows-timetable .row-item {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) auto;
+  }
+  .rows-timetable .row-body {
+    grid-area: 1 / 1 / 2 / 3;
+  }
+  .rows-timetable .row-actions {
+    grid-area: 1 / 2 / 2 / 3;
+    align-self: start;
+    padding-block: var(--space-75) var(--space-0);
+  }
+  .rows-timetable .row-item:has(.row-actions) .row-line {
+    padding-inline-end: var(--space-800);
+  }
+  .rows-timetable .row-ruler {
+    max-inline-size: none;
+  }
+}

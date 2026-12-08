@@ -1,0 +1,170 @@
+/* ورقة الأنماط (للمراجعة بس، مش في build الإنتاج). نفس قواعد التصميم، ومن غير أي لون أو مقاس خاص بيها. */
+.sg-title {
+  padding-block: var(--space-400) var(--space-300);
+}
+.sg-title h1 {
+  font: var(--heading-1);
+}
+.sg-stack {
+  display: grid;
+  justify-items: start;
+  gap: var(--space-300);
+}
+.sg-row {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: var(--space-200) var(--space-300);
+}
+.sg-row-end {
+  align-items: flex-end;
+  gap: var(--space-300) var(--space-700);
+}
+.sg-scale {
+  display: grid;
+  inline-size: 100%;
+  margin: 0;
+}
+.sg-scale > div {
+  display: grid;
+  grid-template-columns: 7rem minmax(0, 1fr);
+  align-items: baseline;
+  gap: var(--gutter);
+  padding-block: var(--space-100);
+  border-block-end: var(--hairline) solid var(--rule-soft);
+}
+.sg-scale dt {
+  color: var(--muted);
+  font: var(--body-6);
+}
+.sg-scale dd {
+  margin: 0;
+  overflow: hidden;
+}
+.sg-swatches {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(8rem, 1fr));
+  gap: var(--space-200) var(--gutter);
+  inline-size: 100%;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  font: var(--body-6);
+}
+.sg-swatch {
+  display: block;
+  block-size: var(--space-600);
+  margin-block-end: var(--space-75);
+  border: var(--hairline) solid var(--field-border);
+  border-radius: var(--radius-sm);
+}
+.sg-bg {
+  background-color: var(--bg);
+}
+.sg-bg-deep {
+  background-color: var(--bg-deep);
+}
+.sg-surface {
+  background-color: var(--surface);
+}
+.sg-surface-2 {
+  background-color: var(--surface-2);
+}
+.sg-surface-3 {
+  background-color: var(--surface-3);
+}
+.sg-text {
+  background-color: var(--text);
+}
+.sg-muted {
+  background-color: var(--muted);
+}
+.sg-rule {
+  background-color: var(--rule);
+}
+.sg-rule-soft {
+  background-color: var(--rule-soft);
+}
+.sg-accent {
+  background-color: var(--accent);
+}
+.sg-accent-hover {
+  background-color: var(--accent-hover);
+}
+.sg-accent-fill {
+  background-color: var(--accent-fill);
+}
+.sg-danger {
+  background-color: var(--danger);
+}
+.sg-ok {
+  background-color: var(--ok);
+}
+.sg-warn {
+  background-color: var(--warn);
+}
+.sg-field {
+  background-color: var(--field-border);
+}
+.sg-full {
+  inline-size: 100%;
+}
+.sg-strip-table .day-ruler {
+  max-inline-size: none;
+}
+/* النافذة معروضة جوه الصفحة (مش فوقها) عشان تتشاف في اللقطة. */
+.sg-dialog {
+  position: static;
+  margin: 0;
+}
+.sg-band {
+  display: grid;
+  justify-items: start;
+  gap: var(--space-200);
+  overflow: hidden;
+  padding: var(--space-600) var(--space-400);
+  border: var(--hairline) solid var(--rule);
+  border-radius: var(--radius-md);
+}
+.sg-band > p,
+.sg-band > h2 {
+  margin: 0;
+}
+.sg-trace {
+  position: absolute;
+  inset-block-end: 0;
+  inset-inline-end: 0;
+  z-index: -1;
+}
+.sg-panels {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 16rem), 1fr));
+  gap: var(--gutter);
+}
+.sg-panels > .panel {
+  display: grid;
+  align-content: start;
+  justify-items: start;
+  gap: var(--space-100);
+}
+.sg-accent-icon {
+  color: var(--accent);
+}
+.sg-icons {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(8.5rem, 1fr));
+  gap: var(--space-200) var(--space-100);
+  inline-size: 100%;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.sg-icons > li {
+  display: grid;
+  justify-items: start;
+  gap: var(--space-50);
+  color: var(--muted);
+}
+.sg-icons .icon {
+  color: var(--text);
+}

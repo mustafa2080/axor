@@ -1,0 +1,43 @@
+/* حاوية مشهد 3D (RobotStage وباقي المشاهد): الصورة الثابتة بتظهر لحد ما المشهد يجهز، وبتفضل لو مفيش WebGL. */
+
+.scene-3d {
+  position: relative;
+  display: block;
+  overflow: hidden;
+}
+
+.scene-3d-canvas {
+  position: absolute;
+  inset: 0;
+  inline-size: 100%;
+  block-size: 100%;
+  opacity: 0;
+  pointer-events: none;
+  transition: opacity var(--dur-3) var(--ease-out);
+}
+
+.scene-3d[data-3d="live"] > .scene-3d-canvas,
+.scene-3d[data-3d="static"] > .scene-3d-canvas {
+  opacity: 1;
+}
+
+.scene-3d-still {
+  transition: opacity var(--dur-3) var(--ease-out);
+}
+
+.scene-3d[data-3d="live"] > .scene-3d-still,
+.scene-3d[data-3d="static"] > .scene-3d-still {
+  opacity: 0;
+}
+
+.robot-stage {
+  aspect-ratio: 4 / 5;
+}
+
+.robot-stage > .scene-3d-still {
+  position: absolute;
+  inset: 0;
+  inline-size: 100%;
+  block-size: 100%;
+  object-fit: contain;
+}

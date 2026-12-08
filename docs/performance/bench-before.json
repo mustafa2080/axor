@@ -1,0 +1,492 @@
+{
+  "label": "before",
+  "sizes": {
+    "tenants": 20000,
+    "auditRows": 300000,
+    "sessionUsers": 20000,
+    "bigTenantUsers": 2000,
+    "heavySessionRows": 3000,
+    "authTokens": 40000,
+    "idempotencyKeys": 40000
+  },
+  "tables": [
+    {
+      "name": "audit_logs",
+      "approx_rows": 295677,
+      "mb": "195.5"
+    },
+    {
+      "name": "auth_tokens",
+      "approx_rows": 42213,
+      "mb": "32.2"
+    },
+    {
+      "name": "business_activities",
+      "approx_rows": 12,
+      "mb": "0.0"
+    },
+    {
+      "name": "idempotency_keys",
+      "approx_rows": 35237,
+      "mb": "24.6"
+    },
+    {
+      "name": "plans",
+      "approx_rows": 12,
+      "mb": "0.0"
+    },
+    {
+      "name": "plan_versions",
+      "approx_rows": 36,
+      "mb": "0.0"
+    },
+    {
+      "name": "products",
+      "approx_rows": 3,
+      "mb": "0.0"
+    },
+    {
+      "name": "refresh_sessions",
+      "approx_rows": 100003,
+      "mb": "99.1"
+    },
+    {
+      "name": "site_settings",
+      "approx_rows": 0,
+      "mb": "0.0"
+    },
+    {
+      "name": "subscriptions",
+      "approx_rows": 25897,
+      "mb": "26.5"
+    },
+    {
+      "name": "subscription_events",
+      "approx_rows": 78201,
+      "mb": "54.6"
+    },
+    {
+      "name": "tenants",
+      "approx_rows": 19540,
+      "mb": "5.5"
+    },
+    {
+      "name": "trial_claims",
+      "approx_rows": 0,
+      "mb": "0.1"
+    },
+    {
+      "name": "users",
+      "approx_rows": 62668,
+      "mb": "30.2"
+    },
+    {
+      "name": "__drizzle_migrations",
+      "approx_rows": 10,
+      "mb": "0.0"
+    }
+  ],
+  "results": [
+    {
+      "scenario": "audit: first page",
+      "statements": 1,
+      "rowsRead": 150,
+      "medianMs": 5.57,
+      "maxMs": 6.66,
+      "plan": [
+        "audit_logs: index key=audit_logs_created_idx rows=50 | users: eq_ref key=PRIMARY rows=1 Using where | tenants: eq_ref key=PRIMARY rows=1 Using where"
+      ]
+    },
+    {
+      "scenario": "audit: first page, one action",
+      "statements": 1,
+      "rowsRead": 150,
+      "medianMs": 4.42,
+      "maxMs": 35.51,
+      "plan": [
+        "audit_logs: ref key=audit_logs_action_created_idx rows=24058 Using where | users: eq_ref key=PRIMARY rows=1 Using where | tenants: eq_ref key=PRIMARY rows=1 Using where"
+      ]
+    },
+    {
+      "scenario": "audit: first page, one company",
+      "statements": 1,
+      "rowsRead": 22,
+      "medianMs": 2.36,
+      "maxMs": 3.7,
+      "plan": [
+        "audit_logs: ref key=audit_logs_tenant_created_idx rows=19 Using where | users: eq_ref key=PRIMARY rows=1 Using where | tenants: eq_ref key=PRIMARY rows=1 Using where"
+      ]
+    },
+    {
+      "scenario": "audit: first page, one actor",
+      "statements": 1,
+      "rowsRead": 22,
+      "medianMs": 2.27,
+      "maxMs": 3.46,
+      "plan": [
+        "audit_logs: ref key=audit_logs_actor_created_idx rows=19 Using where | users: eq_ref key=PRIMARY rows=1 Using where | tenants: eq_ref key=PRIMARY rows=1 Using where"
+      ]
+    },
+    {
+      "scenario": "audit: page at offset 100000",
+      "statements": 1,
+      "rowsRead": 600097,
+      "medianMs": 4317.76,
+      "maxMs": 6854.18,
+      "plan": [
+        "audit_logs: ALL key=null rows=295910 Using filesort | users: eq_ref key=PRIMARY rows=1 Using where | tenants: eq_ref key=PRIMARY rows=1 Using where"
+      ]
+    },
+    {
+      "scenario": "audit: one action, page at offset 5000",
+      "statements": 1,
+      "rowsRead": 15150,
+      "medianMs": 159.34,
+      "maxMs": 241.55,
+      "plan": [
+        "audit_logs: range key=audit_logs_action_created_idx rows=147955 Using where | users: eq_ref key=PRIMARY rows=1 Using where | tenants: eq_ref key=PRIMARY rows=1 Using where"
+      ]
+    },
+    {
+      "scenario": "companies: first page",
+      "statements": 2,
+      "rowsRead": 549,
+      "medianMs": 5.79,
+      "maxMs": 8.42,
+      "plan": [
+        "tenants: index key=tenants_created_idx rows=50 Using index",
+        "tenants: range key=PRIMARY rows=50 Using where; Using temporary; Using filesort | users: ref key=users_tenant_created_idx rows=1 Using index"
+      ]
+    },
+    {
+      "scenario": "companies: first page, suspended",
+      "statements": 2,
+      "rowsRead": 525,
+      "medianMs": 5.51,
+      "maxMs": 11.09,
+      "plan": [
+        "tenants: ref key=tenants_status_created_idx rows=1404 Using where; Using index",
+        "tenants: range key=PRIMARY rows=50 Using where; Using temporary; Using filesort | users: ref key=users_tenant_created_idx rows=1 Using index"
+      ]
+    },
+    {
+      "scenario": "companies: page at offset 16000",
+      "statements": 2,
+      "rowsRead": 16571,
+      "medianMs": 13.08,
+      "maxMs": 33.71,
+      "plan": [
+        "tenants: index key=tenants_created_idx rows=16050 Using index",
+        "tenants: range key=PRIMARY rows=50 Using where; Using temporary; Using filesort | users: ref key=users_tenant_created_idx rows=1 Using index"
+      ]
+    },
+    {
+      "scenario": "companies: search, rare word (\"Zephyrine\")",
+      "statements": 2,
+      "rowsRead": 20007,
+      "medianMs": 135.66,
+      "maxMs": 145.19,
+      "plan": [
+        "tenants: index key=tenants_created_idx rows=50 Using where",
+        "tenants: const key=PRIMARY rows=1 | users: ref key=users_tenant_created_idx rows=4 Using index"
+      ]
+    },
+    {
+      "scenario": "companies: search, common word (\"Trading\")",
+      "statements": 2,
+      "rowsRead": 2524,
+      "medianMs": 19.25,
+      "maxMs": 34.71,
+      "plan": [
+        "tenants: index key=tenants_created_idx rows=50 Using where",
+        "tenants: range key=PRIMARY rows=50 Using where; Using temporary; Using filesort | users: ref key=users_tenant_created_idx rows=1 Using index"
+      ]
+    },
+    {
+      "scenario": "companies: search, Arabic word (\"للمقاولات\")",
+      "statements": 2,
+      "rowsRead": 2300,
+      "medianMs": 17.65,
+      "maxMs": 26.98,
+      "plan": [
+        "tenants: index key=tenants_created_idx rows=50 Using where",
+        "tenants: range key=PRIMARY rows=50 Using where; Using temporary; Using filesort | users: ref key=users_tenant_created_idx rows=1 Using index"
+      ]
+    },
+    {
+      "scenario": "companies: search, two words (\"Nile Pharma\")",
+      "statements": 2,
+      "rowsRead": 20224,
+      "medianMs": 137.28,
+      "maxMs": 267.14,
+      "plan": [
+        "tenants: index key=tenants_created_idx rows=50 Using where",
+        "tenants: range key=PRIMARY rows=22 Using where; Using temporary; Using filesort | users: ref key=users_tenant_created_idx rows=1 Using index"
+      ]
+    },
+    {
+      "scenario": "companies: search, no match (\"qqqzzz\")",
+      "statements": 1,
+      "rowsRead": 20001,
+      "medianMs": 132.19,
+      "maxMs": 233.3,
+      "plan": [
+        "tenants: index key=tenants_created_idx rows=50 Using where"
+      ]
+    },
+    {
+      "scenario": "companies: search, no match + status",
+      "statements": 1,
+      "rowsRead": 613,
+      "medianMs": 5.63,
+      "maxMs": 6.47,
+      "plan": [
+        "tenants: ref key=tenants_status_created_idx rows=612 Using where"
+      ]
+    },
+    {
+      "scenario": "companies: search, 2 letters no match (\"zq\")",
+      "statements": 1,
+      "rowsRead": 20001,
+      "medianMs": 138.26,
+      "maxMs": 233.21,
+      "plan": [
+        "tenants: index key=tenants_created_idx rows=50 Using where"
+      ]
+    },
+    {
+      "scenario": "subscriptions: first page",
+      "statements": 2,
+      "rowsRead": 201,
+      "medianMs": 6.22,
+      "maxMs": 29.41,
+      "plan": [
+        "subscriptions: index key=subscriptions_created_idx rows=50 Using index",
+        "subscriptions: range key=PRIMARY rows=50 Using where | plans: eq_ref key=PRIMARY rows=1 | tenants: eq_ref key=PRIMARY rows=1 | products: ALL key=null rows=3 Using where; Using join buffer (flat, BNL join)"
+      ]
+    },
+    {
+      "scenario": "subscriptions: first page, active",
+      "statements": 2,
+      "rowsRead": 195,
+      "medianMs": 7.34,
+      "maxMs": 56.28,
+      "plan": [
+        "subscriptions: ref key=subscriptions_status_created_idx rows=12939 Using where; Using index",
+        "subscriptions: range key=PRIMARY rows=50 Using where | plans: eq_ref key=PRIMARY rows=1 | tenants: eq_ref key=PRIMARY rows=1 | products: ALL key=null rows=3 Using where; Using join buffer (flat, BNL join)"
+      ]
+    },
+    {
+      "scenario": "subscriptions: page at offset 16000",
+      "statements": 2,
+      "rowsRead": 16200,
+      "medianMs": 13.48,
+      "maxMs": 47.9,
+      "plan": [
+        "subscriptions: index key=subscriptions_created_idx rows=16050 Using index",
+        "subscriptions: range key=PRIMARY rows=50 Using where | plans: eq_ref key=PRIMARY rows=1 | tenants: eq_ref key=PRIMARY rows=1 | products: ALL key=null rows=3 Using where; Using join buffer (flat, BNL join)"
+      ]
+    },
+    {
+      "scenario": "subscriptions: of one company",
+      "statements": 2,
+      "rowsRead": 8,
+      "medianMs": 2.92,
+      "maxMs": 4.73,
+      "plan": [
+        "subscriptions: ref key=subscriptions_tenant_product_uq rows=1 Using index condition; Using temporary; Using filesort | products: eq_ref key=PRIMARY rows=1 | plans: eq_ref key=PRIMARY rows=1",
+        "plan_versions: const key=PRIMARY rows=1"
+      ]
+    },
+    {
+      "scenario": "subscriptions: expiry sweep (rolled back)",
+      "statements": 51,
+      "rowsRead": 21446,
+      "medianMs": 3757.93,
+      "maxMs": 4598.53,
+      "plan": [
+        "subscriptions: range key=subscriptions_status_period_idx rows=5111 Using index condition; Using filesort",
+        "subscriptions: range key=PRIMARY rows=500 Using where",
+        "subscriptions: range key=PRIMARY rows=500 Using where | products: eq_ref key=PRIMARY rows=1 | plans: eq_ref key=PRIMARY rows=1",
+        "subscriptions: range key=subscriptions_status_period_idx rows=5111 Using index condition; Using filesort",
+        "subscriptions: range key=PRIMARY rows=500 Using where",
+        "subscriptions: range key=PRIMARY rows=500 Using where | products: eq_ref key=PRIMARY rows=1 | plans: eq_ref key=PRIMARY rows=1",
+        "subscriptions: range key=subscriptions_status_period_idx rows=5111 Using index condition; Using filesort",
+        "subscriptions: range key=PRIMARY rows=500 Using where",
+        "subscriptions: range key=PRIMARY rows=500 Using where | products: eq_ref key=PRIMARY rows=1 | plans: eq_ref key=PRIMARY rows=1",
+        "subscriptions: range key=subscriptions_status_period_idx rows=5111 Using index condition; Using filesort",
+        "subscriptions: range key=PRIMARY rows=500 Using where",
+        "subscriptions: range key=PRIMARY rows=500 Using where | products: eq_ref key=PRIMARY rows=1 | plans: eq_ref key=PRIMARY rows=1",
+        "subscriptions: range key=subscriptions_status_period_idx rows=5111 Using index condition; Using filesort",
+        "subscriptions: range key=PRIMARY rows=500 Using where",
+        "subscriptions: range key=PRIMARY rows=500 Using where | products: eq_ref key=PRIMARY rows=1 | plans: eq_ref key=PRIMARY rows=1",
+        "subscriptions: range key=subscriptions_status_period_idx rows=5111 Using index condition; Using filesort",
+        "subscriptions: range key=PRIMARY rows=500 Using where",
+        "subscriptions: range key=PRIMARY rows=500 Using where | products: eq_ref key=PRIMARY rows=1 | plans: eq_ref key=PRIMARY rows=1",
+        "subscriptions: range key=subscriptions_status_period_idx rows=5111 Using index condition; Using filesort",
+        "subscriptions: range key=PRIMARY rows=124 Using where",
+        "subscriptions: range key=PRIMARY rows=124 Using where | products: eq_ref key=PRIMARY rows=1 | plans: eq_ref key=PRIMARY rows=1"
+      ]
+    },
+    {
+      "scenario": "members: first page of the big company",
+      "statements": 1,
+      "rowsRead": 50,
+      "medianMs": 1.91,
+      "maxMs": 2.49,
+      "plan": [
+        "users: ref key=users_tenant_created_idx rows=4020 Using index condition; Using where"
+      ]
+    },
+    {
+      "scenario": "members: last page of the big company",
+      "statements": 1,
+      "rowsRead": 2000,
+      "medianMs": 18.62,
+      "maxMs": 19.37,
+      "plan": [
+        "users: ref key=users_tenant_created_idx rows=4020 Using index condition; Using where"
+      ]
+    },
+    {
+      "scenario": "members: seat usage of the big company",
+      "statements": 5,
+      "rowsRead": 2010,
+      "medianMs": 9.43,
+      "maxMs": 67.91,
+      "plan": [
+        "subscriptions: ref key=subscriptions_tenant_product_uq rows=1 Using index condition; Using temporary; Using filesort | products: eq_ref key=PRIMARY rows=1 | plans: eq_ref key=PRIMARY rows=1",
+        "plan_versions: const key=PRIMARY rows=1",
+        "users: ref key=users_tenant_role_status_idx rows=4612 Using where; Using index"
+      ]
+    },
+    {
+      "scenario": "overview: platform counters",
+      "statements": 3,
+      "rowsRead": 47405,
+      "medianMs": 29.49,
+      "maxMs": 52.74,
+      "plan": [
+        "tenants: index key=tenants_status_created_idx rows=19540 Using index",
+        "subscriptions: index key=subscriptions_status_period_idx rows=25755 Using index",
+        "subscriptions: range key=subscriptions_status_trial_end_idx rows=1295 Using where; Using index"
+      ]
+    },
+    {
+      "scenario": "catalog: public products",
+      "statements": 2,
+      "rowsRead": 32,
+      "medianMs": 1.76,
+      "maxMs": 2.24,
+      "plan": [
+        "products: ALL key=null rows=3 Using where; Using filesort",
+        "business_activities: ALL key=null rows=12 Using where; Using filesort"
+      ]
+    },
+    {
+      "scenario": "catalog: public plans of a product",
+      "statements": 2,
+      "rowsRead": 22,
+      "medianMs": 3.61,
+      "maxMs": 7.42,
+      "plan": [
+        "products: const key=products_code_uq rows=1",
+        "plans: ref key=plans_product_code_uq rows=4 Using index condition; Using where; Using temporary; Using filesort | plan_versions: eq_ref key=PRIMARY rows=1 Using where | business_activities: eq_ref key=PRIMARY rows=1 Using where"
+      ]
+    },
+    {
+      "scenario": "catalog: admin page",
+      "statements": 4,
+      "rowsRead": 130,
+      "medianMs": 5.84,
+      "maxMs": 45.08,
+      "plan": [
+        "products: ALL key=null rows=3 Using filesort",
+        "business_activities: ALL key=null rows=12 Using where; Using filesort",
+        "plans: ALL key=null rows=12 Using where; Using filesort",
+        "plan_versions: ALL key=null rows=36 Using where; Using filesort"
+      ]
+    },
+    {
+      "scenario": "auth: resolve the bearer token (every request)",
+      "statements": 1,
+      "rowsRead": 2,
+      "medianMs": 2.09,
+      "maxMs": 2.36,
+      "plan": [
+        "users: const key=PRIMARY rows=1 | tenants: const key=PRIMARY rows=1"
+      ]
+    },
+    {
+      "scenario": "sessions: my sessions (heavy user)",
+      "statements": 2,
+      "rowsRead": 6011,
+      "medianMs": 78.15,
+      "maxMs": 81.12,
+      "plan": [
+        "refresh_sessions: ref key=refresh_sessions_user_id_idx rows=6218 Using index condition; Using where; Using filesort",
+        "refresh_sessions: range key=refresh_sessions_family_id_idx rows=3000 Using index condition"
+      ]
+    },
+    {
+      "scenario": "sessions: my sessions (ordinary user)",
+      "statements": 1,
+      "rowsRead": 7,
+      "medianMs": 1.08,
+      "maxMs": 1.26,
+      "plan": [
+        "refresh_sessions: ref key=refresh_sessions_user_id_idx rows=6 Using index condition; Using where; Using filesort"
+      ]
+    },
+    {
+      "scenario": "sessions: revoke all of the heavy user (rolled back)",
+      "statements": 3,
+      "rowsRead": 3001,
+      "medianMs": 35.69,
+      "maxMs": 62.14,
+      "plan": [
+        "refresh_sessions: range key=refresh_sessions_user_id_idx rows=6218 Using where"
+      ]
+    },
+    {
+      "scenario": "sessions: purge expired, one batch (rolled back)",
+      "statements": 3,
+      "rowsRead": 1000,
+      "medianMs": 132.17,
+      "maxMs": 192.6,
+      "plan": [
+        "refresh_sessions: range key=refresh_sessions_expires_at_idx rows=14166 Using where"
+      ]
+    },
+    {
+      "scenario": "email tokens: purge, one batch (rolled back)",
+      "statements": 3,
+      "rowsRead": 1000,
+      "medianMs": 120.2,
+      "maxMs": 342.21,
+      "plan": [
+        "auth_tokens: ALL key=null rows=42213 Using where"
+      ]
+    },
+    {
+      "scenario": "email tokens: issue for a user (rolled back)",
+      "statements": 6,
+      "rowsRead": 1,
+      "medianMs": 2.27,
+      "maxMs": 2.84,
+      "plan": [
+        "auth_tokens: range key=auth_tokens_user_purpose_idx rows=1 Using where"
+      ]
+    },
+    {
+      "scenario": "idempotency keys: purge, one batch (rolled back)",
+      "statements": 3,
+      "rowsRead": 1000,
+      "medianMs": 61.59,
+      "maxMs": 66.65,
+      "plan": [
+        "idempotency_keys: range key=idempotency_keys_expires_at_idx rows=17618 Using where"
+      ]
+    }
+  ]
+}

@@ -1,0 +1,1793 @@
+/*
+ * المكوّنات المشتركة (ADR-0057، المرجع docs/design/ai-navy-direction.md قسم 3).
+ * أزرار كبسولة، ألواح «هولوجرام» بحد شعري، حقول بزوايا 8px، جداول جوه لوح، علامة حالة دايرة ومعاها الكلمة.
+ * التوهّج للإجراء الرئيسي وللتركيز بس. الخط --rule زخرفي (حدود الألواح وفواصل الأقسام)، و--field-border هو
+ * حد العناصر التفاعلية. كل أسماء الـ classes القديمة شغّالة.
+ */
+
+/* ============ التخطيط: الصفحة، القسم، الشريط الجانبي ============ */
+.content,
+.page {
+  max-inline-size: var(--page-max);
+  margin-inline: auto;
+  padding: var(--space-0) var(--page-pad) var(--space-700);
+}
+/* القسم: خط كامل العرض فوقه. من 960px: شريط 3 أعمدة على حافة البداية + محتوى 9 أعمدة بينهم خط شعري. */
+.section {
+  border-block-start: var(--hairline) solid var(--rule);
+}
+.section-rail {
+  padding-block: var(--space-200) var(--space-0);
+}
+.section-label {
+  margin: 0;
+  font: var(--body-2);
+}
+.section-note {
+  margin: var(--space-50) var(--space-0) var(--space-0);
+  color: var(--muted);
+  font: var(--body-3);
+}
+.section-body {
+  min-inline-size: 0;
+  padding-block: var(--space-200) var(--space-600);
+}
+@media (min-width: 960px) {
+  .section {
+    display: grid;
+    grid-template-columns: repeat(12, minmax(0, 1fr));
+    column-gap: var(--gutter);
+  }
+  .section-rail {
+    grid-column: var(--rail-span);
+    padding-block: var(--space-300) var(--space-700);
+  }
+  /* الخط الرأسي بينتهي مع آخر سطر في المحتوى: المسافة اللي بعده margin مش padding. */
+  .section-body {
+    grid-column: var(--body-span);
+    margin-block-end: var(--space-700);
+    padding-block: var(--space-300) var(--space-0);
+    padding-inline-start: var(--gutter);
+    border-inline-start: var(--hairline) solid var(--rule-soft);
+  }
+  /* قسم من غير شريط (نادر: جدول محتاج العرض كله). */
+  .section-wide > .section-body {
+    grid-column: 1 / -1;
+    padding-inline-start: var(--space-0);
+    border-inline-start: 0;
+  }
+  /* عنوان القسم العريض فوق محتواه على طول، من غير فراغ الشريط. */
+  .section-wide > .section-rail {
+    grid-column: 1 / -1;
+    padding-block-end: var(--space-0);
+  }
+  .section-wide > .section-rail + .section-body {
+    padding-block-start: var(--space-100);
+  }
+}
+/*
+ * خط واحد لكل حد: القسم بيفتح بخطه، فأول بلوك جواه ما يرسمش خط تاني فوقه، وآخر بلوك ما يرسمش خط قبل خط
+ * القسم اللي بعده. ونفس القاعدة تحت رأس الصفحة: أول حاجة بعده (لو مش قسم) بتاخد الخط.
+ */
+.section-body > :is(.kpi-grid, .facts, .dist, .timeline, .empty, .rows-plain):first-child {
+  border-block-start: 0;
+}
+.section-body > .empty:first-child {
+  padding-block-start: var(--space-0);
+}
+.section-body > .kpi-grid:last-child {
+  border-block-end: 0;
+}
+.page-header + :not(.section, .page-error, dialog, .table-wrap, .panel) {
+  padding-block-start: var(--space-300);
+  border-block-start: var(--hairline) solid var(--rule);
+}
+/* أزرار آخر القسم: المسافة القياسية بينها وبين آخر خط فوقها. (هنا مش في ملف اللوحة: الصفحات العامة بتستخدمها.) */
+.section-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-100) var(--space-300);
+  padding-block-start: var(--space-200);
+}
+.section-actions-top {
+  padding-block: var(--space-0) var(--space-200);
+}
+/* توزيع غير متماثل جوه المحتوى (9 أعمدة): 6/3 و5/4. تحت 960px عمود واحد. */
+.split {
+  display: grid;
+  gap: var(--space-400) var(--gutter);
+}
+@media (min-width: 960px) {
+  .split {
+    grid-template-columns: repeat(9, minmax(0, 1fr));
+  }
+  .split > * {
+    grid-column: span 9;
+  }
+  .split-6-3 > :first-child {
+    grid-column: span 6;
+  }
+  .split-6-3 > :last-child {
+    grid-column: span 3;
+  }
+  .split-5-4 > :first-child {
+    grid-column: span 5;
+  }
+  .split-5-4 > :last-child {
+    grid-column: span 4;
+  }
+}
+
+/* ============ رأس الصفحة (5.5): خط، العنوان على حافة البداية، والرقم الرئيسي على حافة النهاية ============ */
+.page-header {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  align-items: end;
+  gap: var(--space-100) var(--gutter);
+  padding-block: var(--space-300) var(--space-400);
+  border-block-start: var(--hairline) solid var(--rule);
+}
+.page-header h1 {
+  font-size: clamp(var(--text-3xl), 4.5vw, var(--text-5xl));
+  line-height: var(--leading-tight);
+}
+.page-header h1:focus {
+  outline: none;
+}
+.page-header-text {
+  grid-column: 1 / -1;
+  max-inline-size: var(--prose-max);
+  margin: 0;
+  color: var(--muted);
+}
+/* شرح طريقة الحساب: مطوي ورا سؤال، عشان رأس الصفحة يفضل سطر واحد. */
+.how {
+  grid-column: 1 / -1;
+  max-inline-size: var(--prose-max);
+  color: var(--muted);
+  font: var(--body-6);
+}
+.how > summary {
+  display: inline-flex;
+  align-items: center;
+  min-block-size: var(--space-300);
+  color: var(--text);
+  text-decoration: underline;
+  cursor: pointer;
+  list-style: none;
+}
+.how > summary::-webkit-details-marker {
+  display: none;
+}
+.how > p {
+  margin: 0;
+  padding-block: var(--space-50) var(--space-0);
+}
+/* تحت 720px الأرقام تحت العنوان (مش جنبه)، فالعنوان ما يتكسرش ولا يدخل في الأرقام. */
+@media (max-width: 719.98px) {
+  .page-header {
+    grid-template-columns: minmax(0, 1fr);
+    align-items: start;
+  }
+  .page-header .figure {
+    justify-items: start;
+  }
+  .page-header-figures {
+    flex-wrap: wrap;
+  }
+}
+.page-header-actions {
+  grid-column: 1 / -1;
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-75);
+}
+/* الأسماء القديمة لرأس الصفحة (PageTitle و.page-head): نفس الشكل لحد ما الصفحات تتنقل لـ PageHeader. */
+.page-head {
+  display: flex;
+  align-items: flex-end;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: var(--space-200);
+  padding-block: var(--space-300) var(--space-400);
+  border-block-start: var(--hairline) solid var(--rule);
+}
+.page-title {
+  display: grid;
+  gap: var(--space-50);
+  min-inline-size: 0;
+}
+.page-title h1,
+.page-head > h1 {
+  font-size: clamp(var(--text-3xl), 4.5vw, var(--text-5xl));
+  line-height: var(--leading-tight);
+}
+.page-sub {
+  margin: 0;
+  color: var(--muted);
+}
+
+/* ============ الأرقام (Figure / Numeral): رقم بخط الأرقام + وحدة + عنوان ============ */
+.numeral {
+  font-family: var(--font-numeral);
+  font-weight: var(--weight-medium);
+  font-variant-numeric: tabular-nums lining-nums;
+  direction: ltr;
+  unicode-bidi: isolate;
+}
+.figure {
+  display: grid;
+  justify-items: start;
+  gap: var(--space-50);
+  margin: 0;
+}
+.figure-label {
+  color: var(--muted);
+  font: var(--body-5);
+}
+.figure-line {
+  display: flex;
+  align-items: baseline;
+  gap: var(--space-75);
+}
+.figure-value {
+  font: var(--figure-3);
+  font-variant-numeric: tabular-nums lining-nums;
+  direction: ltr;
+  unicode-bidi: isolate;
+}
+.figure-xl .figure-value {
+  font: var(--figure-2);
+}
+.figure-sm .figure-value {
+  font: var(--figure-4);
+}
+.figure-xs .figure-value {
+  font: var(--figure-5);
+}
+@media (min-width: 960px) {
+  .figure-xl .figure-value {
+    font: var(--figure-1);
+  }
+  .figure-lg .figure-value {
+    font: var(--figure-2);
+  }
+}
+.figure-unit {
+  font: var(--body-2);
+}
+.figure-xs .figure-unit,
+.figure-sm .figure-unit {
+  font: var(--body-5);
+}
+.figure-note {
+  color: var(--muted);
+  font: var(--body-6);
+}
+.figure-missing {
+  color: var(--muted);
+  font: var(--body-2);
+}
+/* في رأس الصفحة الرقم على حافة النهاية: العنوان والوحدة قبله على نفس السطر. رقمين: جنب بعض بخط شعري بينهم. */
+.page-header .figure {
+  justify-items: end;
+}
+.page-header-figures {
+  display: flex;
+  align-items: flex-end;
+  gap: var(--space-300);
+}
+/* الرقم بعد الجملة في ترتيب القراءة (الموبايل)، وعلى الشاشة الواسعة مكانه صف العنوان على حافة النهاية. */
+@media (min-width: 720px) {
+  .page-header {
+    /* الصف الأول بارتفاع الرقم دايماً: رأس الصفحة بنفس الارتفاع برقم أو من غير. */
+    grid-template-rows: minmax(var(--page-header-row), auto);
+  }
+  .page-header > h1 {
+    grid-area: 1 / 1;
+  }
+  .page-header-figures {
+    grid-area: 1 / 2;
+  }
+}
+.page-header-figure + .page-header-figure {
+  padding-inline-start: var(--space-300);
+  border-inline-start: var(--hairline) solid var(--rule-soft);
+}
+.figure-danger .figure-value {
+  color: var(--danger);
+}
+/* قائمة حقائق: العنوان على البداية والرقم على النهاية، بخطوط شعرية (هيرو الرئيسية، ملخصات). */
+.facts {
+  margin: 0;
+  border-block-start: var(--hairline) solid var(--rule);
+}
+.facts > div {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: var(--space-200);
+  min-block-size: var(--row);
+  padding-block: var(--space-75);
+  border-block-end: var(--hairline) solid var(--rule-soft);
+}
+.facts dt {
+  color: var(--muted);
+  font: var(--body-6);
+}
+.facts dd {
+  margin: 0;
+  font: var(--body-2);
+}
+/* المبلغ على حافة الصفحة: ذيل الحرف كان بيطلع 2px برّه الخانة ويسيب علامة بعد الانتقال لصفحة تانية. */
+.facts dd:has(> .value-money) {
+  overflow: clip;
+}
+
+/* ============ الأزرار (القسم 3): كبسولة، 44px (والصغير 36px)، وزن 500 ============ */
+/* الأساسي من غير variant هو الثانوي: حد 1px بلون حد الحقول. `btn-secondary` اسم صريح لنفس الشكل. */
+.btn {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: var(--space-75);
+  min-block-size: var(--control);
+  padding: var(--space-0) var(--space-300);
+  font: var(--button-md);
+  color: var(--text);
+  background-color: transparent;
+  border: var(--hairline) solid var(--field-border);
+  border-radius: var(--radius-pill);
+  cursor: pointer;
+  text-decoration: none;
+  white-space: nowrap;
+  -webkit-tap-highlight-color: transparent;
+  transition:
+    background-color var(--dur-1) var(--ease-out),
+    color var(--dur-1) var(--ease-out),
+    border-color var(--dur-1) var(--ease-out),
+    box-shadow var(--dur-2) var(--ease-out);
+}
+.btn:hover:not(:disabled, [aria-disabled='true']) {
+  color: var(--text);
+  background-color: var(--surface-2);
+  border-color: var(--accent);
+}
+/* الرئيسي: مصمت بلون التعبئة، نص أبيض، وتوهّج صغير مع المرور والتركيز. */
+.btn-primary {
+  color: var(--accent-text);
+  background-color: var(--accent-fill);
+  border-color: var(--accent-fill);
+}
+.btn-primary:hover:not(:disabled, [aria-disabled='true']) {
+  color: var(--accent-text);
+  background-color: var(--accent-fill-hover);
+  border-color: var(--accent-fill-hover);
+  box-shadow: var(--glow-sm);
+}
+.btn-primary:focus-visible {
+  box-shadow: var(--glow-sm);
+}
+/*
+ * زرار التوهّج (الدعوة الرئيسية في الصفحات العامة بس): تعبئة كحلي، حد 1.5px بلون الإبراز، توهّج، وسهم في آخره
+ * (المكوّن `GlowLink` / `GlowButton` بيحط السهم). هالة التوهّج الكبيرة عنصر ::after بيتغيّر بالشفافية بس.
+ */
+.btn-glow {
+  color: var(--text);
+  background-color: var(--surface);
+  border: var(--line-glow) solid var(--accent);
+  box-shadow: var(--glow-sm);
+}
+.btn-glow::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  border-radius: var(--radius-pill);
+  box-shadow: var(--glow-md);
+  opacity: 0;
+  pointer-events: none;
+  transition: opacity var(--dur-2) var(--ease-out);
+}
+.btn-glow:hover:not(:disabled, [aria-disabled='true']) {
+  color: var(--text);
+  background-color: var(--surface-2);
+  border-color: var(--accent-hover);
+}
+.btn-glow:hover:not(:disabled, [aria-disabled='true'])::after,
+.btn-glow:focus-visible::after {
+  opacity: 1;
+}
+/* إجراء بيقفل الوصول أو مش بيترجع بسهولة: مصمت بلون الخطر، ومع المرور بيبقى حد بس. */
+.btn-danger {
+  color: var(--danger-text);
+  background-color: var(--danger);
+  border-color: var(--danger);
+}
+.btn-danger:hover:not(:disabled, [aria-disabled='true']) {
+  color: var(--danger);
+  background-color: transparent;
+  border-color: var(--danger);
+}
+/* خطر بإطار: إجراء خطير بس مش أعلى حاجة في الصفحة (تعليق شركة من ملفها). التأكيد نفسه في النافذة بيفضل مليان. */
+.btn-danger-outline {
+  color: var(--danger);
+  background-color: transparent;
+  border-color: var(--danger);
+}
+.btn-danger-outline:hover:not(:disabled, [aria-disabled='true']) {
+  color: var(--danger-text);
+  background-color: var(--danger);
+  border-color: var(--danger);
+}
+.btn:disabled,
+.btn[aria-disabled='true'] {
+  color: var(--muted);
+  background-color: var(--surface-2);
+  border-color: var(--rule-soft);
+  box-shadow: none;
+  cursor: not-allowed;
+}
+.btn-small {
+  min-block-size: var(--control-sm);
+  padding-inline: var(--space-200);
+  font: var(--button-sm);
+}
+/* مساحة اللمس بتفضل 44px حتى لو الزرار الظاهر 36px. */
+.btn-small::after {
+  content: '';
+  position: absolute;
+  inset: calc(-1 * var(--space-50));
+}
+.btn-lg {
+  padding-inline: var(--space-400);
+  font: var(--button-lg);
+}
+.btn-block {
+  inline-size: 100%;
+}
+/* زرار نصي (إجراءات صفوف الجدول، «السابق / التالي»): نص تحته خط، من غير صندوق. */
+.btn-link,
+.text-link {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-50);
+  min-block-size: var(--control-sm);
+  padding: 0;
+  border: 0;
+  background: none;
+  color: var(--accent);
+  font: var(--body-5);
+  text-decoration-line: underline;
+  text-decoration-thickness: 1px;
+  text-underline-offset: 3px;
+  cursor: pointer;
+  transition: color var(--dur-1) var(--ease-out);
+}
+.btn-link:hover:not(:disabled),
+.text-link:hover {
+  color: var(--accent-hover);
+}
+.btn-link:disabled {
+  color: var(--muted);
+  text-decoration-line: none;
+  cursor: not-allowed;
+}
+.btn-link-danger,
+.btn-link-danger:hover:not(:disabled) {
+  color: var(--danger);
+}
+/* الزرار وهو شغّال: نقطة صغيرة بتنبض (شفافية بس). النص نفسه بيتغيّر لـ«جاري…» من الصفحة. */
+.btn[aria-busy='true']::before,
+.spinner {
+  content: '';
+  display: inline-block;
+  flex: none;
+  inline-size: var(--marker);
+  block-size: var(--marker);
+  border-radius: var(--radius-pill);
+  background-color: currentColor;
+  animation: pulse var(--dur-3) var(--ease-in-out) infinite alternate;
+}
+@keyframes pulse {
+  to {
+    opacity: 0.25;
+  }
+}
+/* زرار أيقونة (إغلاق، قائمة، الوضع الليلي): 44px، من غير خلفية. */
+.icon-btn {
+  display: inline-grid;
+  place-items: center;
+  inline-size: var(--control);
+  block-size: var(--control);
+  flex: none;
+  padding: 0;
+  color: var(--text);
+  background: transparent;
+  border: 0;
+  border-radius: var(--radius-pill);
+  cursor: pointer;
+  transition:
+    color var(--dur-1) var(--ease-out),
+    background-color var(--dur-1) var(--ease-out);
+}
+.icon-btn:hover {
+  color: var(--accent);
+  background-color: var(--surface-2);
+}
+.icon-btn svg {
+  inline-size: 1.25rem;
+  block-size: 1.25rem;
+}
+
+/* ============ الحالة (القسم 3): دايرة 8px + الكلمة. الكلمة موجودة دايماً، فاللون مش الحامل الوحيد ============ */
+.status {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-75);
+  font: var(--body-5);
+  white-space: nowrap;
+}
+.status::before {
+  content: '';
+  flex: none;
+  inline-size: var(--marker);
+  block-size: var(--marker);
+  border: var(--hairline) solid var(--ok);
+  border-radius: var(--radius-pill);
+  background-color: var(--ok);
+}
+.status-mark {
+  gap: 0;
+}
+/* نشط / تمام */
+.status-active::before,
+.status-ok::before {
+  border-color: var(--ok);
+  background-color: var(--ok);
+}
+/* تجربة / مستني: دايرة مفرّغة */
+.status-pending::before {
+  border-color: var(--muted);
+  background-color: transparent;
+}
+/* محتاج انتباه قريب */
+.status-attention::before,
+.status-warn::before {
+  border-color: var(--warn);
+  background-color: var(--warn);
+}
+.status-danger {
+  color: var(--danger);
+}
+.status-danger::before {
+  border-color: var(--danger);
+  background-color: var(--danger);
+}
+.status-ended,
+.status-muted {
+  color: var(--muted);
+}
+.status-ended::before,
+.status-muted::before {
+  border-color: var(--muted);
+  background-color: var(--muted);
+}
+
+/* ============ الشرايح (chips / badges): كبسولة بحد 1px، ومن غير تلوين غير --surface-2 ============ */
+.chip,
+.badge {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-50);
+  min-block-size: var(--chip);
+  padding: var(--space-0) var(--space-100);
+  border: var(--hairline) solid var(--field-border);
+  border-radius: var(--radius-pill);
+  color: var(--text);
+  background-color: transparent;
+  font: var(--caption-1);
+  white-space: nowrap;
+}
+.chip-fill,
+.badge-fill {
+  background-color: var(--surface-2);
+}
+.chip-accent,
+.badge-accent {
+  border-color: var(--accent);
+  color: var(--accent);
+}
+.chip-danger,
+.badge-danger {
+  border-color: var(--danger);
+  color: var(--danger);
+}
+.chip-muted,
+.badge-muted {
+  border-color: var(--rule);
+  color: var(--muted);
+}
+
+/*
+ * ============ الألواح (القسم 3): `.panel` لوح عادي، و`.panel-holo` لوح الهولوجرام (علامة ركن سماوي، وحده بينوّر
+ * مع المرور؛ للصفحات العامة بس). اللوحات الداخلية تستخدم `.panel` من غير توهّج.
+ */
+.panel {
+  position: relative;
+  min-inline-size: 0;
+  padding: var(--space-300);
+  border: var(--hairline) solid var(--rule);
+  border-radius: var(--radius-md);
+  background-color: var(--surface);
+  background-image: var(--grad-panel);
+}
+.panel-flush {
+  padding: var(--space-0);
+}
+.panel-tight {
+  padding: var(--space-200);
+}
+.panel-holo {
+  transition:
+    border-color var(--dur-2) var(--ease-out),
+    box-shadow var(--dur-2) var(--ease-out);
+}
+.panel-holo::before {
+  content: '';
+  position: absolute;
+  inset-block-start: calc(-1 * var(--hairline));
+  inset-inline-start: calc(-1 * var(--hairline));
+  inline-size: var(--space-300);
+  block-size: var(--space-300);
+  border-block-start: var(--bar) solid var(--accent);
+  border-inline-start: var(--bar) solid var(--accent);
+  border-start-start-radius: var(--radius-md);
+  pointer-events: none;
+}
+.panel-holo:hover,
+.panel-holo:focus-within {
+  border-color: var(--accent);
+  box-shadow: var(--glow-sm);
+}
+.panel-title {
+  margin: 0;
+  font: var(--heading-6);
+}
+.panel-text {
+  margin: 0;
+  color: var(--muted);
+}
+
+/* ============ النماذج (القسم 3): سطح، حد 1px، زوايا 8px؛ التركيز outline 2px + توهّج ============ */
+.form {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-300);
+}
+.field {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-75);
+  max-inline-size: var(--field-max);
+}
+.field-label {
+  font: var(--body-2);
+}
+.field-hint {
+  color: var(--muted);
+  font: var(--body-6);
+}
+/* خطأ الحقل: تحت الحقل نفسه، بنص بيبدأ بـ«خطأ:» (مش باللون بس). */
+.field-error {
+  color: var(--danger);
+  font: var(--body-5);
+}
+input:not([type='checkbox'], [type='radio']),
+select,
+textarea {
+  min-block-size: var(--control);
+  min-inline-size: 0;
+  padding: var(--space-75) var(--space-100);
+  font: var(--body-3);
+  color: var(--text);
+  background: var(--surface);
+  border: var(--hairline) solid var(--field-border);
+  border-radius: var(--radius-sm);
+  transition:
+    border-color var(--dur-1) var(--ease-out),
+    box-shadow var(--dur-2) var(--ease-out);
+}
+input:not([type='checkbox'], [type='radio']):focus-visible,
+select:focus-visible,
+textarea:focus-visible {
+  box-shadow: var(--glow-sm);
+}
+textarea {
+  resize: vertical;
+}
+select {
+  cursor: pointer;
+  border-radius: var(--radius-sm);
+}
+input:not([type='checkbox'], [type='radio']):hover:not(:disabled),
+select:hover:not(:disabled),
+textarea:hover:not(:disabled) {
+  border-color: var(--accent);
+}
+input:not([type='checkbox'], [type='radio']):user-invalid,
+input:not([type='checkbox'], [type='radio'])[aria-invalid='true'],
+select:user-invalid,
+select[aria-invalid='true'],
+textarea:user-invalid,
+textarea[aria-invalid='true'] {
+  border-color: var(--danger);
+  outline: 1px solid var(--danger);
+  outline-offset: -2px;
+}
+::placeholder {
+  color: var(--muted);
+  opacity: 1;
+}
+input:disabled,
+select:disabled,
+textarea:disabled,
+input:read-only:not([type='checkbox'], [type='radio']) {
+  background: var(--surface-2);
+  color: var(--muted);
+}
+input:disabled,
+select:disabled,
+textarea:disabled {
+  cursor: not-allowed;
+}
+/* قائمة الاختيار: العنصر الأصلي من غير شكل المتصفح، والسهم خطين شعريين على حافة النهاية. */
+.select {
+  position: relative;
+  display: inline-grid;
+  min-inline-size: 0;
+  max-inline-size: 100%;
+}
+.select > select {
+  appearance: none;
+  inline-size: 100%;
+  padding-inline-end: var(--space-500);
+}
+.select::after {
+  content: '';
+  position: absolute;
+  inset-block-start: calc(50% - 0.1875rem);
+  inset-inline-end: var(--space-200);
+  inline-size: 0.6875rem;
+  block-size: 0.375rem;
+  background-color: var(--text);
+  clip-path: polygon(0 0, 9% 0, 50% 82%, 91% 0, 100% 0, 50% 100%);
+  pointer-events: none;
+}
+.select:has(> select:disabled)::after {
+  background-color: var(--muted);
+}
+/*
+ * مربع الاختيار والراديو: العنصر الأصلي نفسه (appearance: none)، بحد 1px زي الحقول (الراديو دايرة).
+ * المربع المختار مليان بلون التعبئة وجواه علامة صح؛ الراديو المختار جواه دايرة أصغر مليانة.
+ */
+input[type='checkbox'],
+input[type='radio'] {
+  appearance: none;
+  position: relative;
+  display: inline-grid;
+  inline-size: 1.25rem;
+  block-size: 1.25rem;
+  flex: none;
+  margin: 0;
+  padding: var(--space-50);
+  border: var(--hairline) solid var(--field-border);
+  border-radius: var(--radius-sm);
+  background-color: var(--surface);
+  background-clip: content-box;
+  cursor: pointer;
+  transition: border-color var(--dur-1) var(--ease-out), background-color var(--dur-1) var(--ease-out);
+}
+input[type='checkbox']:hover:not(:disabled),
+input[type='radio']:hover:not(:disabled) {
+  border-color: var(--accent);
+}
+input[type='radio'] {
+  border-radius: var(--radius-pill);
+}
+input[type='radio']:checked {
+  border-color: var(--accent);
+  background-color: var(--accent);
+}
+input[type='checkbox']:checked {
+  padding: var(--space-0);
+  border-color: var(--accent-fill);
+  background-color: var(--accent-fill);
+}
+input[type='checkbox']:checked::before {
+  content: '';
+  background-color: var(--accent-text);
+  clip-path: polygon(16% 52%, 28% 40%, 42% 54%, 72% 22%, 84% 34%, 42% 78%);
+}
+input[type='checkbox']:disabled,
+input[type='radio']:disabled {
+  border-color: var(--rule-soft);
+  cursor: not-allowed;
+}
+input[type='checkbox']:checked:disabled,
+input[type='radio']:checked:disabled {
+  background-color: var(--muted);
+}
+.check {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-75);
+  min-block-size: var(--control);
+  max-inline-size: 100%;
+  font: var(--body-3);
+  cursor: pointer;
+}
+.check select {
+  flex: 0 1 auto;
+  min-inline-size: 0;
+  max-inline-size: 100%;
+}
+.narrow {
+  inline-size: 7rem;
+}
+.grid-2 {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: var(--space-200);
+  max-inline-size: var(--field-max);
+}
+/* مجموعة حقول: خط شعري فوقها وعنوانها (legend) كعنوان عادي. من غير صندوق. */
+.rows,
+.fieldset {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: var(--space-100);
+  min-inline-size: 0;
+  margin: 0;
+  padding: var(--space-200) var(--space-0) var(--space-0);
+  border: 0;
+  border-block-start: var(--hairline) solid var(--rule-soft);
+}
+.rows legend,
+.fieldset legend {
+  float: inline-start;
+  inline-size: 100%;
+  padding: 0;
+  font: var(--body-2);
+}
+.row {
+  display: flex;
+  align-items: center;
+  gap: var(--space-75);
+  inline-size: 100%;
+}
+.row > input:first-child {
+  flex: 1;
+}
+/* أزرار النموذج: على حافة البداية، والرئيسي أول واحد في ترتيب القراءة. */
+.form-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-75);
+}
+/* النماذج الطويلة على الشاشات الكبيرة: عنوان المجموعة في الشريط والحقول في المحتوى (استخدم Section). */
+.form-group + .form-group {
+  margin-block-start: var(--space-300);
+  padding-block-start: var(--space-300);
+  border-block-start: var(--hairline) solid var(--rule-soft);
+}
+
+/*
+ * ============ الملاحظات (5.7، تعديل 8.5): ملاحظة بخط شعري فوقها وكلمة صغيرة بتقول نوعها («ملاحظة»، «تنبيه»،
+ * «خطأ»، «تم»)، ثم النص. من غير شريط ملوّن على الجنب ومن غير صندوق.
+ */
+.error-note,
+.notice {
+  display: block;
+  max-inline-size: var(--prose-max);
+  margin: 0;
+  padding-block-start: var(--space-100);
+  border-block-start: var(--hairline) solid var(--field-border);
+  font: var(--body-5);
+}
+.error-note::before,
+.notice::before {
+  display: block;
+  margin-block-end: var(--space-25);
+  color: var(--muted);
+  font: var(--body-6);
+  content: 'ملاحظة';
+}
+.notice-warn::before {
+  content: 'تنبيه';
+}
+.notice-good::before {
+  content: 'تم';
+}
+.error-note {
+  color: var(--danger);
+  border-block-start-color: var(--danger);
+}
+.error-note::before {
+  color: var(--danger);
+  content: 'خطأ';
+}
+.notice-warn {
+  border-block-start-color: var(--warn);
+}
+.notice-good {
+  border-block-start-color: var(--ok);
+}
+.notice a {
+  font-weight: var(--weight-semibold);
+}
+.notice strong {
+  font-weight: var(--weight-semibold);
+}
+
+/* ============ الحالة الفاضية (5.7): خط شعري، جملة واحدة، إجراء واحد. من غير رسمة ولا أيقونة ============ */
+.empty {
+  display: grid;
+  justify-items: start;
+  gap: var(--space-75);
+  margin: 0;
+  padding-block: var(--space-200) var(--space-400);
+  border-block-start: var(--hairline) solid var(--rule-soft);
+}
+.empty-title {
+  margin: 0;
+  font: var(--body-2);
+}
+.empty-text {
+  margin: 0;
+  max-inline-size: var(--prose-max);
+  color: var(--muted);
+  font: var(--body-6);
+}
+.empty-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-75);
+  margin-block-start: var(--space-75);
+}
+
+/* ============ التحميل (5.7): بلوكات مسطّحة بشكل المحتوى، من غير لمعان ============ */
+.loading {
+  display: grid;
+  gap: var(--space-300);
+}
+.loading-grid {
+  grid-template-columns: repeat(auto-fill, minmax(min(100%, 280px), 1fr));
+}
+.skeleton-card {
+  display: grid;
+  gap: var(--space-100);
+  padding-block: var(--space-200);
+  border-block-start: var(--hairline) solid var(--rule-soft);
+}
+.skeleton-row {
+  display: grid;
+  grid-template-columns: 2fr 1fr 1fr;
+  align-items: center;
+  gap: var(--space-200);
+  min-block-size: var(--row);
+  border-block-end: var(--hairline) solid var(--rule-soft);
+}
+.skeleton-page {
+  display: grid;
+  gap: var(--space-300);
+}
+.skeleton-figures {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(7rem, 1fr));
+  gap: var(--space-300);
+}
+.skeleton-figure {
+  inline-size: 7rem;
+  block-size: 4.5rem;
+}
+.skeleton-strip {
+  inline-size: 100%;
+  block-size: 5rem;
+}
+.skeleton-calendar {
+  display: grid;
+  grid-template-columns: repeat(7, minmax(0, 1fr));
+  border-block-start: var(--hairline) solid var(--rule);
+}
+.skeleton-cell {
+  min-block-size: 5.5rem;
+  padding: var(--space-75);
+  border-block-end: var(--hairline) solid var(--rule-soft);
+}
+.skeleton-dot {
+  inline-size: 1.5rem;
+}
+.skeleton-pair {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 3fr);
+  gap: var(--gutter);
+  padding-block: var(--space-200);
+  border-block-start: var(--hairline) solid var(--rule-soft);
+}
+.skeleton-lines {
+  display: grid;
+  gap: var(--space-100);
+}
+.skeleton {
+  display: block;
+  block-size: 0.875rem;
+  border-radius: var(--radius-sm);
+  background-color: var(--surface-2);
+}
+.skeleton-title {
+  inline-size: 35%;
+  block-size: 1.5rem;
+}
+.skeleton-line {
+  inline-size: 80%;
+}
+.skeleton-line.short {
+  inline-size: 55%;
+}
+.skeleton-button {
+  inline-size: 7rem;
+  block-size: var(--control);
+}
+.boot {
+  display: flex;
+  align-items: center;
+  gap: var(--space-100);
+  min-block-size: 60vh;
+  padding: var(--space-400) var(--page-pad);
+  color: var(--muted);
+}
+
+/* ============ الجداول (القسم 3): جوه لوح. صف الرأس --surface-2، والصفوف بخط --rule-soft. من غير توهّج ولا حركة ============ */
+.table-wrap {
+  /* relative: نص قارئ الشاشة جوه الجدول (.sr-only) يفضل جوه منطقة التمرير. */
+  position: relative;
+  overflow-x: auto;
+  max-inline-size: var(--page-table);
+  border: var(--hairline) solid var(--rule);
+  border-radius: var(--radius-sm);
+  background-color: var(--surface);
+}
+.table-wrap:has(> .table-medium) {
+  max-inline-size: var(--page-table-medium);
+}
+.table-wrap:has(> .table-narrow) {
+  max-inline-size: var(--page-table-narrow);
+}
+/* سطر فوق الجدول بيقول إيه اللي معروض والعدد: «الشركات: 20,014». */
+.table-caption {
+  margin: 0;
+  padding: var(--space-100) var(--space-200);
+  font: var(--body-2);
+  text-align: start;
+  caption-side: top;
+}
+.table-caption .numeral {
+  font: var(--numeral-1);
+  font-weight: var(--weight-semibold);
+}
+/*
+ * الشبكة (المرجع 10.1): الجدول مفروش على عرض عموده كله. أعمدة النص مرنة وبتاخد العرض الفاضل بنسبة محتواها،
+ * أعمدة الأرقام وعمود الإجراءات بعرض محتواهم بس (1%)، وعمود الإجراءات آخر عمود فبيقف على حافة النهاية.
+ * الجدول ليه سقف عرض (--page-table، وأضيق للجداول القليلة الأعمدة) وخطوط الصفوف بتنتهي مع حافة الجدول نفسه،
+ * فمفيش خط بيكمّل فوق شريط فاضي.
+ */
+.table {
+  inline-size: 100%;
+  max-inline-size: var(--page-table);
+  border-collapse: collapse;
+  font: var(--body-6);
+}
+.table-medium {
+  max-inline-size: var(--page-table-medium);
+}
+.table-narrow {
+  max-inline-size: var(--page-table-narrow);
+}
+.table th,
+.table td {
+  block-size: var(--row);
+  padding: var(--space-75) var(--space-200);
+  text-align: start;
+  vertical-align: middle;
+  border-block-end: var(--hairline) solid var(--rule-soft);
+}
+/* آخر صف من غير خط: حد اللوح هو الخط. */
+.table tbody tr:last-child > * {
+  border-block-end-color: transparent;
+}
+@media (min-width: 720px) {
+  .table th,
+  .table td {
+    white-space: nowrap;
+  }
+  /* خانة نص طويل: بتتكسر على سطور بعرض ثابت بدل ما تمدّ الجدول. */
+  .table .cell-wrap {
+    min-inline-size: 16rem;
+    max-inline-size: 24rem;
+    white-space: normal;
+    overflow-wrap: anywhere;
+  }
+}
+.table thead th {
+  color: var(--muted);
+  background-color: var(--surface-2);
+  font: var(--body-5);
+  white-space: nowrap;
+  border-block-end: var(--hairline) solid var(--rule-soft);
+}
+.table tbody tr {
+  transition: background-color var(--dur-1) var(--ease-out);
+}
+.table tbody tr:hover {
+  background-color: var(--surface-2);
+}
+/* أول عمود هو اسم الصف. */
+.table tbody td:first-child,
+.table tbody th {
+  color: var(--text);
+  font: var(--body-4);
+}
+/*
+ * عمود أرقام: بخط الأرقام، مكتوب من الشمال لليمين ومحاذي للحافة اليمين الفعلية للخلية (حافة البداية في RTL)،
+ * لأن خانة الآحاد بتتراص هناك. ده الاستثناء الوحيد للـ logical properties، وموثّق في الاختبار.
+ */
+.table .num {
+  font: var(--numeral-2);
+  font-variant-numeric: tabular-nums lining-nums;
+  direction: ltr;
+  text-align: right;
+  white-space: nowrap;
+  /* عمود ضيق بعرض محتواه: الرقم تحت عنوانه على طول، والعرض الفاضل بيروح لأعمدة النص. */
+  inline-size: 1%;
+  /* الاتجاه هنا LTR، فحافة البداية هي الشمال: الفراغ بين الأعمدة على الشمال والأرقام على حشو الخلية اليمين. */
+  padding-inline: var(--space-300) var(--space-200);
+}
+/* عنوان عمود الأرقام: نفس حافة الأرقام بالظبط (اليمين الفعلي)، فالفراغ كله على الشمال. */
+.table thead .num {
+  font: var(--body-5);
+  direction: inherit;
+  padding-inline: var(--space-200) var(--space-300);
+}
+.table tbody td.num:first-child {
+  font: var(--numeral-2);
+}
+/* إجراءات الصف: أزرار نصية بعد آخر خانة بيانات على طول. */
+.cell-actions {
+  white-space: nowrap;
+}
+/* عمود الإجراءات: بعرض محتواه وعلى حافة النهاية (آخر عمود). */
+.table .cell-actions {
+  inline-size: 1%;
+}
+.cell-actions > * + * {
+  margin-inline-start: var(--space-200);
+}
+/* قائمة «المزيد» في الصف: details أصلي، والقائمة بتفتح تحت الزرار بحد شعري. */
+.row-menu {
+  position: relative;
+  display: inline-block;
+}
+.row-menu > summary {
+  list-style: none;
+  cursor: pointer;
+}
+.row-menu > summary::-webkit-details-marker {
+  display: none;
+}
+.row-menu-list {
+  position: absolute;
+  inset-block-start: 100%;
+  inset-inline-end: 0;
+  z-index: 5;
+  display: grid;
+  justify-items: start;
+  gap: var(--space-75);
+  min-inline-size: 10rem;
+  padding: var(--space-100) var(--space-200);
+  background-color: var(--surface-2);
+  border: var(--hairline) solid var(--rule);
+  border-radius: var(--radius-sm);
+  box-shadow: var(--elev-1);
+}
+/* الصفوف المضغوطة (تحت 720px): سطرين لكل صف، والصف كله رابط للتفصيل. */
+.rows,
+.rows-caption {
+  display: none;
+}
+.rows {
+  margin: 0;
+  padding: var(--space-0) var(--space-200);
+  list-style: none;
+}
+.rows-caption {
+  margin: 0;
+  padding: var(--space-100) var(--space-200);
+  font: var(--body-2);
+  border-block-end: var(--hairline) solid var(--rule-soft);
+}
+.row-item:last-child {
+  border-block-end-color: transparent;
+}
+.row-item {
+  border-block-end: var(--hairline) solid var(--rule-soft);
+}
+.row-body {
+  display: grid;
+  gap: var(--space-25);
+  padding-block: var(--space-100);
+  color: var(--text);
+  text-decoration: none;
+}
+.row-line {
+  display: flex;
+  align-items: baseline;
+  gap: var(--space-100);
+  min-inline-size: 0;
+}
+.row-title {
+  min-inline-size: 0;
+  overflow: hidden;
+  font: var(--body-1);
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.row-status {
+  flex: none;
+  font: var(--body-6);
+}
+.row-aside {
+  flex: none;
+  margin-inline-start: auto;
+  font: var(--body-5);
+  white-space: nowrap;
+}
+.row-meta {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-0) var(--space-75);
+  color: var(--muted);
+  font: var(--body-6);
+}
+.row-meta > span + span::before {
+  content: '·';
+  margin-inline-end: var(--space-75);
+}
+.row-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-200);
+  padding-block-end: var(--space-100);
+}
+@media (max-width: 719.98px) {
+  .table-swap > .table {
+    display: none;
+  }
+  .table-swap > .rows {
+    display: block;
+  }
+  .table-swap > .rows-caption {
+    display: block;
+  }
+}
+/* خلية من سطرين: الأساسي فوق والتفصيل تحته. */
+.cell-stack {
+  display: grid;
+  justify-items: start;
+  gap: var(--space-0);
+}
+.cell-main {
+  font-weight: var(--weight-semibold);
+}
+.cell-sub {
+  font: var(--body-6);
+  color: var(--muted);
+}
+/* القائمة جوه خانة: بعرض أطول اختيار (الخانة ما بتضغطهاش لحرف واحد). */
+.table td .select {
+  min-inline-size: max-content;
+}
+.table td select {
+  min-block-size: var(--control-sm);
+  padding-block: var(--space-25);
+  font: var(--body-5);
+}
+.table td.audit-details {
+  min-inline-size: 14rem;
+  max-inline-size: 24rem;
+  overflow-wrap: anywhere;
+}
+/* التنقل بين الصفحات: «السابق / التالي» والمدى. من غير أرقام في كبسولات. */
+.pager {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: var(--space-100) var(--space-300);
+  padding-block-start: var(--space-200);
+}
+.pager-range {
+  margin: 0;
+  color: var(--muted);
+  font: var(--body-6);
+}
+.pager-range .numeral {
+  font: var(--numeral-2);
+  color: var(--text);
+}
+/* تحت 720px الجدول بيبقى قايمة بخطوط: كل صف بلوك، وكل خلية «عنوان: قيمة» (العنوان من data-label). */
+@media (max-width: 719.98px) {
+  .table-stack thead {
+    position: absolute;
+    inline-size: 1px;
+    block-size: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+  }
+  .table-stack,
+  .table-stack tbody,
+  .table-stack tr,
+  .table-stack td,
+  .table-stack tbody th {
+    display: block;
+  }
+  .table-stack {
+    inline-size: 100%;
+  }
+  .table-stack > caption {
+    display: block;
+    border-block-end: var(--hairline) solid var(--rule-soft);
+  }
+  .table-stack tr {
+    padding: var(--space-100) var(--space-200);
+    border-block-end: var(--hairline) solid var(--rule-soft);
+  }
+  .table-stack tbody tr:last-child {
+    border-block-end-color: transparent;
+  }
+  .table-stack td,
+  .table-stack tbody th {
+    display: flex;
+    align-items: baseline;
+    justify-content: space-between;
+    gap: var(--space-200);
+    block-size: auto;
+    min-block-size: var(--control-sm);
+    padding: var(--space-50) var(--space-0);
+    border: 0;
+    text-align: start;
+  }
+  .table-stack td::before {
+    content: attr(data-label);
+    flex: none;
+    color: var(--muted);
+    font: var(--body-6);
+    direction: rtl;
+  }
+  .table-stack tbody td:first-child,
+  .table-stack tbody th {
+    font: var(--body-1);
+  }
+  .table-stack tbody td:first-child::before {
+    content: none;
+  }
+  .table-stack .cell-actions {
+    justify-content: flex-start;
+    text-align: start !important;
+  }
+  .table-stack .cell-actions::before {
+    content: none;
+  }
+}
+
+/* ============ النافذة (القسم 3): لوح على --overlay بعمق --elev-1، والإجراء الرئيسي أول واحد ============ */
+.modal {
+  inline-size: min(32rem, calc(100vw - 2rem));
+  /* --modal-fit: ارتفاع بتحسبه `fitModal` (lib/modal-fit.ts) للنافذة الطويلة، عشان شريط الأزرار ما يقطعش سطر في النص. */
+  --modal-fit: 100vh;
+  max-block-size: min(calc(100vh - 2rem), var(--modal-fit));
+  padding: 0;
+  border: var(--hairline) solid var(--rule);
+  border-radius: var(--radius-md);
+  background-color: var(--surface);
+  color: var(--text);
+  box-shadow: var(--elev-1);
+}
+.modal-wide {
+  inline-size: min(44rem, calc(100vw - 2rem));
+}
+.modal::backdrop {
+  background-color: var(--overlay);
+  backdrop-filter: blur(var(--blur));
+}
+.modal-body {
+  padding: var(--space-300);
+}
+.modal-header {
+  display: flex;
+  justify-content: space-between;
+  align-items: flex-start;
+  gap: var(--space-200);
+  margin-block-end: var(--space-300);
+  padding-block-end: var(--space-100);
+  border-block-end: var(--hairline) solid var(--rule-soft);
+}
+.modal-header h2 {
+  padding-block-start: var(--space-75);
+  font: var(--heading-5);
+}
+.modal-header .icon-btn {
+  margin-inline-end: calc(-1 * var(--space-100));
+}
+.modal-subject {
+  margin: 0;
+  font: var(--body-1);
+}
+.modal-text {
+  margin: 0;
+  color: var(--muted);
+}
+/*
+ * أزرار النافذة (5.7): الرئيسي أول واحد في ترتيب القراءة (حافة البداية) والثانوي «إلغاء» بعده. الشريط لازق
+ * في آخر النافذة: في النوافذ الطويلة المحتوى بيتمرّر تحته والأزرار بتفضل ظاهرة.
+ */
+.modal-actions {
+  position: sticky;
+  inset-block-end: 0;
+  z-index: 1;
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: flex-start;
+  gap: var(--space-75);
+  margin-block-end: calc(-1 * var(--space-300));
+  padding-block: var(--space-200) var(--space-300);
+  background-color: var(--surface);
+  /* حافة منطقة تمرير واضحة: المحتوى بيتمرّر تحت الشريط. */
+  border-block-start: var(--hairline) solid var(--rule);
+}
+.modal-section {
+  display: grid;
+  gap: var(--space-100);
+  margin-block-start: var(--space-400);
+  padding-block-start: var(--space-200);
+  border-block-start: var(--hairline) solid var(--rule);
+}
+.modal-section > h3 {
+  font: var(--heading-6);
+}
+.modal-section > h4 {
+  margin-block-start: var(--space-200);
+  padding-block-start: var(--space-200);
+  border-block-start: var(--hairline) solid var(--rule-soft);
+  font: var(--body-2);
+}
+.modal-section > h3 + h4 {
+  margin-block-start: var(--space-0);
+  padding-block-start: var(--space-0);
+  border-block-start: 0;
+}
+
+/* ============ صفحات الخطأ والشرايط (5.7) ============ */
+.error-page {
+  display: grid;
+  justify-items: start;
+  gap: var(--space-100);
+  max-inline-size: var(--page-max);
+  margin-inline: auto;
+  padding: var(--space-300) var(--page-pad) var(--space-700);
+  border-block-start: var(--hairline) solid var(--rule);
+}
+.error-page-code {
+  margin: 0;
+  font: var(--figure-2);
+  font-variant-numeric: tabular-nums lining-nums;
+}
+@media (min-width: 960px) {
+  .error-page-code {
+    font: var(--figure-1);
+  }
+}
+/* تحت شريط الموقع العام خط الشريط كفاية: خط تاني بعده بـ 33px بيبان غلطة. */
+.site-nav ~ .error-page,
+.site-nav ~ * .error-page {
+  border-block-start: 0;
+}
+.error-page h1 {
+  font: var(--heading-3);
+}
+.error-page h1:focus {
+  outline: none;
+}
+.error-page .muted {
+  max-inline-size: var(--prose-max);
+}
+.error-page-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-75);
+  margin-block-start: var(--space-200);
+}
+.crash {
+  min-block-size: 100vh;
+}
+/* شريط بعرض الصفحة (انقطاع الاتصال، الخادم مشغول): خط فوقه ونص عادي. */
+.banner,
+.offline-banner {
+  position: sticky;
+  inset-block-start: 0;
+  z-index: 60;
+  margin: 0;
+  padding: var(--space-100) var(--page-pad);
+  font: var(--body-5);
+  color: var(--text);
+  background-color: var(--surface-2);
+  border-block: var(--hairline) solid var(--rule);
+}
+
+/* ============ مسطرة الأيام (القسم 4): SVG بخصائص هندسية بس، والألوان من هنا ============ */
+.day-ruler {
+  display: block;
+  max-inline-size: 100%;
+  block-size: auto;
+  overflow: visible;
+}
+/* الألوان (القسم 3): التدريج --rule، خط القاعدة بحد الحقول (هو المقياس نفسه)، الباقي --accent، والمتأخر --danger. */
+.day-ruler-base {
+  stroke: var(--field-border);
+  stroke-width: 1;
+}
+.day-ruler-tick {
+  stroke: var(--field-border);
+  stroke-width: 1;
+}
+.day-ruler-elapsed,
+.day-ruler-tick-soft {
+  stroke: var(--rule);
+  stroke-width: 1;
+}
+.day-ruler-span {
+  stroke: var(--accent);
+  stroke-width: 2;
+}
+.day-ruler-over {
+  stroke: var(--danger);
+  stroke-width: 2;
+}
+.day-ruler-today {
+  stroke: var(--text);
+  stroke-width: 2;
+}
+.day-ruler-mark {
+  fill: var(--text);
+}
+.day-ruler-mark-attention {
+  fill: var(--accent);
+}
+.day-ruler-mark-danger {
+  fill: var(--danger);
+}
+.day-ruler-mark-ended {
+  fill: var(--muted);
+}
+/* كتابة المسطرة 14px في الرسمة: لما الرسمة تتصغّر جوه عمود أضيق بتفضل 12px على الأقل. */
+.day-ruler-num {
+  fill: var(--muted);
+  font: var(--numeral-2);
+}
+.day-ruler-word {
+  fill: var(--danger);
+  font: var(--caption-1);
+}
+.day-ruler-zone-tick {
+  stroke: var(--danger);
+  stroke-width: 1;
+}
+.day-ruler-zone {
+  stroke: var(--danger);
+  stroke-width: 1;
+  stroke-dasharray: 2 3;
+}
+.day-ruler-zone-quiet {
+  stroke: var(--field-border);
+}
+.day-ruler-today-soft {
+  stroke: var(--field-border);
+  stroke-width: 1;
+}
+/* الرسمة المرنة: بتتمدّد بعرض حاويتها (لحد سقف) وبتحافظ على نسبتها. */
+.day-ruler-fluid {
+  inline-size: 100%;
+}
+.countdown-ruler {
+  inline-size: 100%;
+  container-type: inline-size;
+}
+.day-ruler-wide {
+  display: none;
+  max-inline-size: 52rem;
+}
+.day-ruler-compact {
+  max-inline-size: 26rem;
+}
+@container (min-width: 35rem) {
+  .day-ruler-wide {
+    display: block;
+  }
+  .day-ruler-compact {
+    display: none;
+  }
+}
+[data-ruler-state='overdue'] .day-ruler-today {
+  stroke: var(--danger);
+}
+[data-ruler-state='cancelled'] .day-ruler-today,
+[data-ruler-state='expired'] .day-ruler-today {
+  stroke: var(--muted);
+}
+.ruler-block {
+  display: grid;
+  justify-items: start;
+  gap: var(--space-75);
+  margin: 0;
+}
+.ruler-caption {
+  margin: 0;
+  font: var(--body-5);
+}
+.ruler-caption .numeral {
+  font: var(--numeral-2);
+}
+.countdown {
+  display: grid;
+  justify-items: start;
+  gap: var(--space-200);
+}
+.countdown-words {
+  margin: 0;
+  font: var(--body-2);
+}
+.countdown[data-ruler-state='overdue'] .figure-value,
+.countdown[data-ruler-state='overdue'] .countdown-words {
+  color: var(--danger);
+}
+.countdown-end {
+  margin: 0;
+  color: var(--muted);
+  font: var(--body-6);
+}
+
+/* ============ العلامة (5.8) ============ */
+.brand {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-75);
+  color: var(--text);
+  text-decoration: none;
+  direction: ltr;
+}
+.brand-mark {
+  inline-size: 1.75rem;
+  block-size: 1.75rem;
+  flex: none;
+}
+/* العلامة «القمة»: بلاطة كحلي بحد أفتح، الحرف أبيض، ونقطة المحور سماوي. نفس الألوان في الوضعين. */
+.brand-tile {
+  fill: var(--brand-tile);
+  stroke: var(--brand-edge);
+}
+.brand-stroke {
+  fill: none;
+  stroke: var(--brand-ink);
+}
+.brand-dot {
+  fill: var(--brand-dot);
+}
+.brand-name {
+  font: var(--body-1);
+  font-size: var(--text-lg);
+}
+
+/* رابط «تخطَّ إلى المحتوى»: أول عنصر في الصفحة، وبيظهر لما ياخد التركيز بس. */
+.skip-link {
+  position: fixed;
+  inset-block-start: var(--space-75);
+  inset-inline-start: var(--space-75);
+  z-index: 100;
+  min-block-size: var(--control);
+  padding: var(--space-0) var(--space-200);
+  border: var(--hairline) solid var(--accent-text);
+  border-radius: var(--radius-pill);
+  background-color: var(--accent-fill);
+  color: var(--accent-text);
+  font: var(--button-sm);
+  cursor: pointer;
+  opacity: 0;
+  pointer-events: none;
+}
+.skip-link:focus-visible {
+  opacity: 1;
+  pointer-events: auto;
+  outline-color: var(--text);
+}
+
+/* لوحة «الأمان» في نافذة حسابي: قايمة الجلسات بخطوط شعرية. */
+.session-list {
+  display: grid;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  border-block-start: var(--hairline) solid var(--rule-soft);
+}
+.session-list li {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-100);
+  min-block-size: var(--row);
+  padding-block: var(--space-75);
+  border-block-end: var(--hairline) solid var(--rule-soft);
+}
+.session-info {
+  display: grid;
+  min-inline-size: 0;
+}
+.session-device {
+  font: var(--body-5);
+  overflow-wrap: anywhere;
+}
+.session-time {
+  color: var(--muted);
+  font: var(--body-6);
+}
+
+@media (max-width: 560px) {
+  .grid-2 {
+    grid-template-columns: 1fr;
+  }
+}
+
+/* ============ قيم مخلوطة الاتجاه (Value.tsx): تاريخ، تاريخ ووقت، فلوس ============ */
+/* معزولة عن اتجاه النص حواليها (الاتجاه نفسه من خاصية dir على العنصر)، وما بتتكسرش على سطرين. */
+.value {
+  unicode-bidi: isolate;
+  white-space: nowrap;
+}
+
+/* الرقم لما يبقى كلمة («يوم واحد»، «يومين»، «النهارده»): خط النص وبمقاس أصغر درجة من الرقم. */
+.figure .figure-value-words {
+  font: var(--heading-3);
+  direction: rtl;
+}
+.figure-xl .figure-value-words,
+.figure-lg .figure-value-words {
+  font: var(--heading-2);
+}
+.figure-sm .figure-value-words {
+  font: var(--heading-5);
+}
+.figure-xs .figure-value-words {
+  font: var(--heading-6);
+}
+@media (min-width: 960px) {
+  .figure-xl .figure-value-words {
+    font: var(--display-2);
+  }
+  .figure-lg .figure-value-words {
+    font: var(--heading-1);
+  }
+}
+
+/* وحدة العمود في عنوانه («سعر الباقة (ج.م. / شهر)»): بنفس خط العنوان، أهدى. */
+.th-unit {
+  font-weight: var(--weight-regular);
+}

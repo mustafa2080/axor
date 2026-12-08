@@ -1,0 +1,38 @@
+# AXOR API image. NOT built by the reviewer (no Docker on the review machine); test before use.
+# Build from the repository root:  docker build -f infra/deployment/Dockerfile.api -t axor-api .
+# The root .dockerignore keeps .env files, .git and node_modules out of the build context.
+#
+# Pin the base image by digest before production, so a rebuilt image cannot silently pick up a
+# different base:
+#   docker pull node:24-bookworm-slim
+#   docker inspect --format '{{index .RepoDigests 0}}' node:24-bookworm-slim
+# then write  FROM node:24-bookworm-slim@sha256:<that digest>  in BOTH stages below, and renew it
+# on purpose when you take security updates. (No digest is written here: the reviewer could not
+# pull the image, and an invented digest would be worse than none.)
+FROM node:24-bookworm-slim AS build
+WORKDIR /app
+# The exact pnpm named in package.json ("packageManager"), not whatever is newest.
+RUN corepack enable
+COPY pnpm-lock.yaml pnpm-workspace.yaml package.json ./
+COPY backend/package.json backend/
+COPY packages packages
+RUN pnpm install --frozen-lockfile --filter backend...
+COPY backend backend
+RUN pnpm --filter backend build && pnpm --filter backend deploy --prod /out
+
+FROM node:24-bookworm-slim
+ENV NODE_ENV=production API_HOST=0.0.0.0 API_PORT=4000
+WORKDIR /app
+COPY --from=build /out/node_modules node_modules
+COPY --from=build /app/backend/dist dist
+# The migration runner looks for the SQL files at ../../src/database/migrations from dist/database.
+COPY --from=build /app/backend/src/database/migrations src/database/migrations
+COPY --from=build /app/backend/package.json package.json
+USER node
+EXPOSE 4000
+HEALTHCHECK --interval=10s --timeout=3s --retries=3 \
+  CMD node -e "fetch('http://127.0.0.1:4000/api/v1/health').then(r=>process.exit(r.ok?0:1),()=>process.exit(1))"
+# SIGTERM starts the graceful drain (ADR-0041). Give the orchestrator a stop grace period longer than
+# SHUTDOWN_DRAIN_DELAY_MS + SHUTDOWN_TIMEOUT_MS.
+STOPSIGNAL SIGTERM
+CMD ["node", "dist/server.js"]

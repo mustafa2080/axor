@@ -1,0 +1,22 @@
+# Keeps secrets and bulk out of the Docker build context (infra/deployment/Dockerfile.api).
+.git
+.github
+.githooks
+**/node_modules
+**/dist
+**/coverage
+**/*.tsbuildinfo
+**/.env
+**/.env.*
+!.env.example
+**/*.pem
+**/*.key
+**/*.log
+**/*.sql.gz
+**/*.sql.enc
+**/*.dump
+axor_*.sql
+docs
+e2e
+frontend
+ai-design-skills

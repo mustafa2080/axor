@@ -1,0 +1,24 @@
+# AXOR: how every /api/ location talks to the API instances. Install as /etc/nginx/axor-proxy.conf
+# (it is included from nginx.conf.example). NOT run by the reviewer; test on staging.
+proxy_pass http://axor_api;
+proxy_http_version 1.1;
+proxy_set_header Connection "";
+proxy_set_header Host $host;
+# Overwrite, never append or pass through: the API trusts these when TRUST_PROXY is set. Use
+# TRUST_PROXY=1 (one hop) or the proxy's address, not `true`, and bind the API to 127.0.0.1 or a
+# private network so nothing reaches it except through this proxy.
+proxy_set_header X-Forwarded-For $remote_addr;
+proxy_set_header X-Forwarded-Proto $scheme;
+proxy_set_header X-Forwarded-Host $host;
+proxy_set_header X-Real-IP $remote_addr;
+proxy_hide_header X-Powered-By;
+
+proxy_connect_timeout 3s;
+# Longer than REQUEST_HANDLER_TIMEOUT_MS (30 s) so the API answers 504 itself.
+proxy_read_timeout 35s;
+# Try the other instance only when this one could not be reached at all, or refused with 503
+# before doing any work. NOT on `timeout`: a request that timed out may already have been carried
+# out, and repeating a PUT or DELETE would do it twice. nginx never repeats POST or PATCH here
+# (that would need `non_idempotent`, which must stay off).
+proxy_next_upstream error http_503;
+proxy_next_upstream_tries 2;

@@ -1,0 +1,5388 @@
+{
+  "label": "after",
+  "at": "2026-12-01T02:57:38.142Z",
+  "tickMs": 250,
+  "runs": [
+    {
+      "name": "db-paused",
+      "what": "Database frozen for 8s (connections stay open, nothing answers), then resumed",
+      "faultSeconds": 8,
+      "timeline": [
+        {
+          "t": 0,
+          "phase": "before",
+          "probes": {
+            "public": {
+              "statuses": {
+                "200": 4
+              },
+              "maxMs": 90,
+              "stale": 0
+            },
+            "signedIn": {
+              "statuses": {
+                "200": 4
+              },
+              "maxMs": 179,
+              "stale": 0
+            },
+            "ready": {
+              "statuses": {
+                "200": 4
+              },
+              "maxMs": 95,
+              "stale": 0
+            },
+            "live": {
+              "statuses": {
+                "200": 4
+              },
+              "maxMs": 75,
+              "stale": 0
+            }
+          }
+        },
+        {
+          "t": 1,
+          "phase": "before",
+          "probes": {
+            "public": {
+              "statuses": {
+                "200": 4
+              },
+              "maxMs": 78,
+              "stale": 0
+            },
+            "signedIn": {
+              "statuses": {
+                "200": 4
+              },
+              "maxMs": 276,
+              "stale": 0
+            },
+            "ready": {
+              "statuses": {
+                "200": 4
+              },
+              "maxMs": 275,
+              "stale": 0
+            },
+            "live": {
+              "statuses": {
+                "200": 4
+              },
+              "maxMs": 262,
+              "stale": 0
+            }
+          }
+        },
+        {
+          "t": 2,
+          "phase": "before",
+          "probes": {
+            "public": {
+              "statuses": {
+                "200": 4
+              },
+              "maxMs": 59,
+              "stale": 0
+            },
+            "signedIn": {
+              "statuses": {
+                "200": 4
+              },
+              "maxMs": 127,
+              "stale": 0
+            },
+            "ready": {
+              "statuses": {
+                "200": 4
+              },
+              "maxMs": 74,
+              "stale": 0
+            },
+            "live": {
+              "statuses": {
+                "200": 4
+              },
+              "maxMs": 64,
+              "stale": 0
+            }
+          }
+        },
+        {
+          "t": 3,
+          "phase": "before",
+          "probes": {
+            "public": {
+              "statuses": {
+                "200": 4
+              },
+              "maxMs": 20,
+              "stale": 0
+            },
+            "signedIn": {
+              "statuses": {
+                "200": 4
+              },
+              "maxMs": 77,
+              "stale": 0
+            },
+            "ready": {
+              "statuses": {
+                "200": 4
+              },
+              "maxMs": 65,
+              "stale": 0
+            },
+            "live": {
+              "statuses": {
+                "200": 4
+              },
+              "maxMs": 61,
+              "stale": 0
+            }
+          }
+        },
+        {
+          "t": 4,
+          "phase": "before",
+          "probes": {
+            "public": {
+              "statuses": {
+                "200": 4
+              },
+              "maxMs": 67,
+              "stale": 0
+            },
+            "signedIn": {
+              "statuses": {
+                "200": 4
+              },
+              "maxMs": 89,
+              "stale": 0
+            },
+            "ready": {
+              "statuses": {
+                "200": 4
+              },
+              "maxMs": 78,
+              "stale": 0
+            },
+            "live": {
+              "statuses": {
+                "200": 4
+              },
+              "maxMs": 73,
+              "stale": 0
+            }
+          }
+        },
+        {
+          "t": 5,
+          "phase": "fault",
+          "probes": {
+            "public": {
+              "statuses": {
+                "200": 4
+              },
+              "maxMs": 1507,
+              "stale": 3
+            },
+            "signedIn": {
+              "statuses": {
+                "200": 2,
+                "503": 2
+              },
+              "maxMs": 8306,
+              "stale": 0
+            },
+            "ready": {
+              "statuses": {
+                "503": 4
+              },
+              "maxMs": 2009,
+              "stale": 0
+            },
+            "live": {
+              "statuses": {
+                "200": 4
+              },
+              "maxMs": 6,
+              "stale": 0
+            }
+          }
+        },
+        {
+          "t": 6,
+          "phase": "fault",
+          "probes": {
+            "public": {
+              "statuses": {
+                "200": 4
+              },
+              "maxMs": 1508,
+              "stale": 4
+            },
+            "signedIn": {
+              "statuses": {
+                "200": 4
+              },
+              "maxMs": 7164,
+              "stale": 0
+            },
+            "ready": {
+              "statuses": {
+                "503": 4
+              },
+              "maxMs": 2009,
+              "stale": 0
+            },
+            "live": {
+              "statuses": {
+                "200": 4
+              },
+              "maxMs": 10,
+              "stale": 0
+            }
+          }
+        },
+        {
+          "t": 7,
+          "phase": "fault",
+          "probes": {
+            "public": {
+              "statuses": {
+                "200": 4
+              },
+              "maxMs": 1506,
+              "stale": 4
+            },
+            "signedIn": {
+              "statuses": {
+                "200": 4
+              },
+              "maxMs": 6386,
+              "stale": 0
+            },
+            "ready": {
+              "statuses": {
+                "503": 4
+              },
+              "maxMs": 2009,
+              "stale": 0
+            },
+            "live": {
+              "statuses": {
+                "200": 4
+              },
+              "maxMs": 9,
+              "stale": 0
+            }
+          }
+        },
+        {
+          "t": 8,
+          "phase": "fault",
+          "probes": {
+            "public": {
+              "statuses": {
+                "200": 4
+              },
+              "maxMs": 1507,
+              "stale": 4
+            },
+            "signedIn": {
+              "statuses": {
+                "200": 4
+              },
+              "maxMs": 5169,
+              "stale": 0
+            },
+            "ready": {
+              "statuses": {
+                "503": 4
+              },
+              "maxMs": 2011,
+              "stale": 0
+            },
+            "live": {
+              "statuses": {
+                "200": 4
+              },
+              "maxMs": 8,
+              "stale": 0
+            }
+          }
+        },
+        {
+          "t": 9,
+          "phase": "fault",
+          "probes": {
+            "public": {
+              "statuses": {
+                "200": 4
+              },
+              "maxMs": 1508,
+              "stale": 4
+            },
+            "signedIn": {
+              "statuses": {
+                "200": 4
+              },
+              "maxMs": 4173,
+              "stale": 0
+            },
+            "ready": {
+              "statuses": {
+                "503": 4
+              },
+              "maxMs": 2014,
+              "stale": 0
+            },
+            "live": {
+              "statuses": {
+                "200": 4
+              },
+              "maxMs": 11,
+              "stale": 0
+            }
+          }
+        },
+        {
+          "t": 10,
+          "phase": "fault",
+          "probes": {
+            "public": {
+              "statuses": {
+                "200": 4
+              },
+              "maxMs": 1508,
+              "stale": 4
+            },
+            "signedIn": {
+              "statuses": {
+                "200": 4
+              },
+              "maxMs": 3177,
+              "stale": 0
+            },
+            "ready": {
+              "statuses": {
+                "503": 4
+              },
+              "maxMs": 2008,
+              "stale": 0
+            },
+            "live": {
+              "statuses": {
+                "200": 4
+              },
+              "maxMs": 11,
+              "stale": 0
+            }
+          }
+        },
+        {
+          "t": 11,
+          "phase": "fault",
+          "probes": {
+            "public": {
+              "statuses": {
+                "200": 4
+              },
+              "maxMs": 1512,
+              "stale": 3
+            },
+            "signedIn": {
+              "statuses": {
+                "200": 4
+              },
+              "maxMs": 2183,
+              "stale": 0
+            },
+            "ready": {
+              "statuses": {
+                "200": 3,
+                "503": 1
+              },
+              "maxMs": 2018,
+              "stale": 0
+            },
+            "live": {
+              "statuses": {
+                "200": 4
+              },
+              "maxMs": 15,
+              "stale": 0
+            }
+          }
+        },
+        {
+          "t": 12,
+          "phase": "fault",
+          "probes": {
+            "public": {
+              "statuses": {
+                "200": 4
+              },
+              "maxMs": 1082,
+              "stale": 0
+            },
+            "signedIn": {
+              "statuses": {
+                "200": 4
+              },
+              "maxMs": 1191,
+              "stale": 0
+            },
+            "ready": {
+              "statuses": {
+                "200": 4
+              },
+              "maxMs": 1071,
+              "stale": 0
+            },
+            "live": {
+              "statuses": {
+                "200": 4
+              },
+              "maxMs": 11,
+              "stale": 0
+            }
+          }
+        },
+        {
+          "t": 13,
+          "phase": "after",
+          "probes": {
+            "public": {
+              "statuses": {
+                "200": 4
+              },
+              "maxMs": 80,
+              "stale": 0
+            },
+            "signedIn": {
+              "statuses": {
+                "200": 4
+              },
+              "maxMs": 196,
+              "stale": 0
+            },
+            "ready": {
+              "statuses": {
+                "200": 4
+              },
+              "maxMs": 91,
+              "stale": 0
+            },
+            "live": {
+              "statuses": {
+                "200": 4
+              },
+              "maxMs": 80,
+              "stale": 0
+            }
+          }
+        },
+        {
+          "t": 14,
+          "phase": "after",
+          "probes": {
+            "public": {
+              "statuses": {
+                "200": 4
+              },
+              "maxMs": 9,
+              "stale": 0
+            },
+            "signedIn": {
+              "statuses": {
+                "200": 4
+              },
+              "maxMs": 66,
+              "stale": 0
+            },
+            "ready": {
+              "statuses": {
+                "200": 4
+              },
+              "maxMs": 17,
+              "stale": 0
+            },
+            "live": {
+              "statuses": {
+                "200": 4
+              },
+              "maxMs": 15,
+              "stale": 0
+            }
+          }
+        },
+        {
+          "t": 15,
+          "phase": "after",
+          "probes": {
+            "public": {
+              "statuses": {
+                "200": 4
+              },
+              "maxMs": 162,
+              "stale": 0
+            },
+            "signedIn": {
+              "statuses": {
+                "200": 4
+              },
+              "maxMs": 171,
+              "stale": 0
+            },
+            "ready": {
+              "statuses": {
+                "200": 4
+              },
+              "maxMs": 165,
+              "stale": 0
+            },
+            "live": {
+              "statuses": {
+                "200": 4
+              },
+              "maxMs": 161,
+              "stale": 0
+            }
+          }
+        },
+        {
+          "t": 16,
+          "phase": "after",
+          "probes": {
+            "public": {
+              "statuses": {
+                "200": 4
+              },
+              "maxMs": 18,
+              "stale": 0
+            },
+            "signedIn": {
+              "statuses": {
+                "200": 4
+              },
+              "maxMs": 30,
+              "stale": 0
+            },
+            "ready": {
+              "statuses": {
+                "200": 4
+              },
+              "maxMs": 14,
+              "stale": 0
+            },
+            "live": {
+              "statuses": {
+                "200": 4
+              },
+              "maxMs": 12,
+              "stale": 0
+            }
+          }
+        },
+        {
+          "t": 17,
+          "phase": "after",
+          "probes": {
+            "public": {
+              "statuses": {
+                "200": 4
+              },
+              "maxMs": 69,
+              "stale": 0
+            },
+            "signedIn": {
+              "statuses": {
+                "200": 4
+              },
+              "maxMs": 76,
+              "stale": 0
+            },
+            "ready": {
+              "statuses": {
+                "200": 4
+              },
+              "maxMs": 72,
+              "stale": 0
+            },
+            "live": {
+              "statuses": {
+                "200": 4
+              },
+              "maxMs": 72,
+              "stale": 0
+            }
+          }
+        },
+        {
+          "t": 18,
+          "phase": "after",
+          "probes": {
+            "public": {
+              "statuses": {
+                "200": 4
+              },
+              "maxMs": 24,
+              "stale": 0
+            },
+            "signedIn": {
+              "statuses": {
+                "200": 4
+              },
+              "maxMs": 32,
+              "stale": 0
+            },
+            "ready": {
+              "statuses": {
+                "200": 4
+              },
+              "maxMs": 28,
+              "stale": 0
+            },
+            "live": {
+              "statuses": {
+                "200": 4
+              },
+              "maxMs": 27,
+              "stale": 0
+            }
+          }
+        },
+        {
+          "t": 19,
+          "phase": "after",
+          "probes": {
+            "public": {
+              "statuses": {
+                "200": 4
+              },
+              "maxMs": 5,
+              "stale": 0
+            },
+            "signedIn": {
+              "statuses": {
+                "200": 4
+              },
+              "maxMs": 17,
+              "stale": 0
+            },
+            "ready": {
+              "statuses": {
+                "200": 4
+              },
+              "maxMs": 11,
+              "stale": 0
+            },
+            "live": {
+              "statuses": {
+                "200": 4
+              },
+              "maxMs": 9,
+              "stale": 0
+            }
+          }
+        },
+        {
+          "t": 20,
+          "phase": "after",
+          "probes": {
+            "public": {
+              "statuses": {
+                "200": 4
+              },
+              "maxMs": 4,
+              "stale": 0
+            },
+            "signedIn": {
+              "statuses": {
+                "200": 4
+              },
+              "maxMs": 11,
+              "stale": 0
+            },
+            "ready": {
+              "statuses": {
+                "200": 4
+              },
+              "maxMs": 7,
+              "stale": 0
+            },
+            "live": {
+              "statuses": {
+                "200": 4
+              },
+              "maxMs": 6,
+              "stale": 0
+            }
+          }
+        },
+        {
+          "t": 21,
+          "phase": "after",
+          "probes": {
+            "public": {
+              "statuses": {
+                "200": 4
+              },
+              "maxMs": 5,
+              "stale": 0
+            },
+            "signedIn": {
+              "statuses": {
+                "200": 4
+              },
+              "maxMs": 16,
+              "stale": 0
+            },
+            "ready": {
+              "statuses": {
+                "200": 4
+              },
+              "maxMs": 13,
+              "stale": 0
+            },
+            "live": {
+              "statuses": {
+                "200": 4
+              },
+              "maxMs": 11,
+              "stale": 0
+            }
+          }
+        },
+        {
+          "t": 22,
+          "phase": "after",
+          "probes": {
+            "public": {
+              "statuses": {
+                "200": 4
+              },
+              "maxMs": 3,
+              "stale": 0
+            },
+            "signedIn": {
+              "statuses": {
+                "200": 4
+              },
+              "maxMs": 15,
+              "stale": 0
+            },
+            "ready": {
+              "statuses": {
+                "200": 4
+              },
+              "maxMs": 11,
+              "stale": 0
+            },
+            "live": {
+              "statuses": {
+                "200": 4
+              },
+              "maxMs": 9,
+              "stale": 0
+            }
+          }
+        },
+        {
+          "t": 23,
+          "phase": "after",
+          "probes": {
+            "public": {
+              "statuses": {
+                "200": 4
+              },
+              "maxMs": 10,
+              "stale": 0
+            },
+            "signedIn": {
+              "statuses": {
+                "200": 4
+              },
+              "maxMs": 27,
+              "stale": 0
+            },
+            "ready": {
+              "statuses": {
+                "200": 4
+              },
+              "maxMs": 23,
+              "stale": 0
+            },
+            "live": {
+              "statuses": {
+                "200": 4
+              },
+              "maxMs": 21,
+              "stale": 0
+            }
+          }
+        },
+        {
+          "t": 24,
+          "phase": "after",
+          "probes": {
+            "public": {
+              "statuses": {
+                "200": 4
+              },
+              "maxMs": 5,
+              "stale": 0
+            },
+            "signedIn": {
+              "statuses": {
+                "200": 4
+              },
+              "maxMs": 15,
+              "stale": 0
+            },
+            "ready": {
+              "statuses": {
+                "200": 4
+              },
+              "maxMs": 11,
+              "stale": 0
+            },
+            "live": {
+              "statuses": {
+                "200": 4
+              },
+              "maxMs": 9,
+              "stale": 0
+            }
+          }
+        },
+        {
+          "t": 25,
+          "phase": "after",
+          "probes": {
+            "public": {
+              "statuses": {
+                "200": 4
+              },
+              "maxMs": 5,
+              "stale": 0
+            },
+            "signedIn": {
+              "statuses": {
+                "200": 4
+              },
+              "maxMs": 15,
+              "stale": 0
+            },
+            "ready": {
+              "statuses": {
+                "200": 4
+              },
+              "maxMs": 8,
+              "stale": 0
+            },
+            "live": {
+              "statuses": {
+                "200": 4
+              },
+              "maxMs": 7,
+              "stale": 0
+            }
+          }
+        },
+        {
+          "t": 26,
+          "phase": "after",
+          "probes": {
+            "public": {
+              "statuses": {
+                "200": 4
+              },
+              "maxMs": 5,
+              "stale": 0
+            },
+            "signedIn": {
+              "statuses": {
+                "200": 4
+              },
+              "maxMs": 14,
+              "stale": 0
+            },
+            "ready": {
+              "statuses": {
+                "200": 4
+              },
+              "maxMs": 9,
+              "stale": 0
+            },
+            "live": {
+              "statuses": {
+                "200": 4
+              },
+              "maxMs": 7,
+              "stale": 0
+            }
+          }
+        },
+        {
+          "t": 27,
+          "phase": "after",
+          "probes": {
+            "public": {
+              "statuses": {
+                "200": 4
+              },
+              "maxMs": 4,
+              "stale": 0
+            },
+            "signedIn": {
+              "statuses": {
+                "200": 4
+              },
+              "maxMs": 14,
+              "stale": 0
+            },
+            "ready": {
+              "statuses": {
+                "200": 4
+              },
+              "maxMs": 7,
+              "stale": 0
+            },
+            "live": {
+              "statuses": {
+                "200": 4
+              },
+              "maxMs": 7,
+              "stale": 0
+            }
+          }
+        },
+        {
+          "t": 28,
+          "phase": "after",
+          "probes": {
+            "public": {
+              "statuses": {
+                "200": 4
+              },
+              "maxMs": 9,
+              "stale": 0
+            },
+            "signedIn": {
+              "statuses": {
+                "200": 4
+              },
+              "maxMs": 15,
+              "stale": 0
+            },
+            "ready": {
+              "statuses": {
+                "200": 4
+              },
+              "maxMs": 11,
+              "stale": 0
+            },
+            "live": {
+              "statuses": {
+                "200": 4
+              },
+              "maxMs": 7,
+              "stale": 0
+            }
+          }
+        },
+        {
+          "t": 29,
+          "phase": "after",
+          "probes": {
+            "public": {
+              "statuses": {
+                "200": 4
+              },
+              "maxMs": 5,
+              "stale": 0
+            },
+            "signedIn": {
+              "statuses": {
+                "200": 4
+              },
+              "maxMs": 14,
+              "stale": 0
+            },
+            "ready": {
+              "statuses": {
+                "200": 4
+              },
+              "maxMs": 10,
+              "stale": 0
+            },
+            "live": {
+              "statuses": {
+                "200": 4
+              },
+              "maxMs": 8,
+              "stale": 0
+            }
+          }
+        },
+        {
+          "t": 30,
+          "phase": "after",
+          "probes": {
+            "public": {
+              "statuses": {
+                "200": 4
+              },
+              "maxMs": 5,
+              "stale": 0
+            },
+            "signedIn": {
+              "statuses": {
+                "200": 4
+              },
+              "maxMs": 12,
+              "stale": 0
+            },
+            "ready": {
+              "statuses": {
+                "200": 4
+              },
+              "maxMs": 8,
+              "stale": 0
+            },
+            "live": {
+              "statuses": {
+                "200": 4
+              },
+              "maxMs": 8,
+              "stale": 0
+            }
+          }
+        },
+        {
+          "t": 31,
+          "phase": "after",
+          "probes": {
+            "public": {
+              "statuses": {
+                "200": 4
+              },
+              "maxMs": 5,
+              "stale": 0
+            },
+            "signedIn": {
+              "statuses": {
+                "200": 4
+              },
+              "maxMs": 19,
+              "stale": 0
+            },
+            "ready": {
+              "statuses": {
+                "200": 4
+              },
+              "maxMs": 15,
+              "stale": 0
+            },
+            "live": {
+              "statuses": {
+                "200": 4
+              },
+              "maxMs": 12,
+              "stale": 0
+            }
+          }
+        },
+        {
+          "t": 32,
+          "phase": "after",
+          "probes": {
+            "public": {
+              "statuses": {
+                "200": 4
+              },
+              "maxMs": 4,
+              "stale": 0
+            },
+            "signedIn": {
+              "statuses": {
+                "200": 4
+              },
+              "maxMs": 19,
+              "stale": 0
+            },
+            "ready": {
+              "statuses": {
+                "200": 4
+              },
+              "maxMs": 15,
+              "stale": 0
+            },
+            "live": {
+              "statuses": {
+                "200": 4
+              },
+              "maxMs": 13,
+              "stale": 0
+            }
+          }
+        },
+        {
+          "t": 33,
+          "phase": "after",
+          "probes": {
+            "public": {
+              "statuses": {
+                "200": 4
+              },
+              "maxMs": 10,
+              "stale": 0
+            },
+            "signedIn": {
+              "statuses": {
+                "200": 4
+              },
+              "maxMs": 17,
+              "stale": 0
+            },
+            "ready": {
+              "statuses": {
+                "200": 4
+              },
+              "maxMs": 13,
+              "stale": 0
+            },
+            "live": {
+              "statuses": {
+                "200": 4
+              },
+              "maxMs": 12,
+              "stale": 0
+            }
+          }
+        },
+        {
+          "t": 34,
+          "phase": "after",
+          "probes": {
+            "public": {
+              "statuses": {
+                "200": 4
+              },
+              "maxMs": 17,
+              "stale": 0
+            },
+            "signedIn": {
+              "statuses": {
+                "200": 4
+              },
+              "maxMs": 30,
+              "stale": 0
+            },
+            "ready": {
+              "statuses": {
+                "200": 4
+              },
+              "maxMs": 23,
+              "stale": 0
+            },
+            "live": {
+              "statuses": {
+                "200": 4
+              },
+              "maxMs": 20,
+              "stale": 0
+            }
+          }
+        },
+        {
+          "t": 35,
+          "phase": "after",
+          "probes": {
+            "public": {
+              "statuses": {
+                "200": 4
+              },
+              "maxMs": 15,
+              "stale": 0
+            },
+            "signedIn": {
+              "statuses": {
+                "200": 4
+              },
+              "maxMs": 20,
+              "stale": 0
+            },
+            "ready": {
+              "statuses": {
+                "200": 4
+              },
+              "maxMs": 16,
+              "stale": 0
+            },
+            "live": {
+              "statuses": {
+                "200": 4
+              },
+              "maxMs": 16,
+              "stale": 0
+            }
+          }
+        },
+        {
+          "t": 36,
+          "phase": "after",
+          "probes": {
+            "public": {
+              "statuses": {
+                "200": 4
+              },
+              "maxMs": 4,
+              "stale": 0
+            },
+            "signedIn": {
+              "statuses": {
+                "200": 4
+              },
+              "maxMs": 16,
+              "stale": 0
+            },
+            "ready": {
+              "statuses": {
+                "200": 4
+              },
+              "maxMs": 10,
+              "stale": 0
+            },
+            "live": {
+              "statuses": {
+                "200": 4
+              },
+              "maxMs": 9,
+              "stale": 0
+            }
+          }
+        },
+        {
+          "t": 37,
+          "phase": "after",
+          "probes": {
+            "public": {
+              "statuses": {
+                "200": 4
+              },
+              "maxMs": 4,
+              "stale": 0
+            },
+            "signedIn": {
+              "statuses": {
+                "200": 4
+              },
+              "maxMs": 20,
+              "stale": 0
+            },
+            "ready": {
+              "statuses": {
+                "200": 4
+              },
+              "maxMs": 15,
+              "stale": 0
+            },
+            "live": {
+              "statuses": {
+                "200": 4
+              },
+              "maxMs": 7,
+              "stale": 0
+            }
+          }
+        },
+        {
+          "t": 38,
+          "phase": "after",
+          "probes": {
+            "public": {
+              "statuses": {
+                "200": 4
+              },
+              "maxMs": 4,
+              "stale": 0
+            },
+            "signedIn": {
+              "statuses": {
+                "200": 4
+              },
+              "maxMs": 12,
+              "stale": 0
+            },
+            "ready": {
+              "statuses": {
+                "200": 4
+              },
+              "maxMs": 8,
+              "stale": 0
+            },
+            "live": {
+              "statuses": {
+                "200": 4
+              },
+              "maxMs": 7,
+              "stale": 0
+            }
+          }
+        },
+        {
+          "t": 39,
+          "phase": "after",
+          "probes": {
+            "public": {
+              "statuses": {
+                "200": 4
+              },
+              "maxMs": 7,
+              "stale": 0
+            },
+            "signedIn": {
+              "statuses": {
+                "200": 4
+              },
+              "maxMs": 11,
+              "stale": 0
+            },
+            "ready": {
+              "statuses": {
+                "200": 4
+              },
+              "maxMs": 9,
+              "stale": 0
+            },
+            "live": {
+              "statuses": {
+                "200": 4
+              },
+              "maxMs": 8,
+              "stale": 0
+            }
+          }
+        },
+        {
+          "t": 40,
+          "phase": "after",
+          "probes": {
+            "public": {
+              "statuses": {
+                "200": 4
+              },
+              "maxMs": 4,
+              "stale": 0
+            },
+            "signedIn": {
+              "statuses": {
+                "200": 4
+              },
+              "maxMs": 11,
+              "stale": 0
+            },
+            "ready": {
+              "statuses": {
+                "200": 4
+              },
+              "maxMs": 6,
+              "stale": 0
+            },
+            "live": {
+              "statuses": {
+                "200": 4
+              },
+              "maxMs": 5,
+              "stale": 0
+            }
+          }
+        },
+        {
+          "t": 41,
+          "phase": "after",
+          "probes": {
+            "public": {
+              "statuses": {
+                "200": 4
+              },
+              "maxMs": 4,
+              "stale": 0
+            },
+            "signedIn": {
+              "statuses": {
+                "200": 4
+              },
+              "maxMs": 14,
+              "stale": 0
+            },
+            "ready": {
+              "statuses": {
+                "200": 4
+              },
+              "maxMs": 7,
+              "stale": 0
+            },
+            "live": {
+              "statuses": {
+                "200": 4
+              },
+              "maxMs": 6,
+              "stale": 0
+            }
+          }
+        },
+        {
+          "t": 42,
+          "phase": "after",
+          "probes": {
+            "public": {
+              "statuses": {
+                "200": 4
+              },
+              "maxMs": 3,
+              "stale": 0
+            },
+            "signedIn": {
+              "statuses": {
+                "200": 4
+              },
+              "maxMs": 10,
+              "stale": 0
+            },
+            "ready": {
+              "statuses": {
+                "200": 4
+              },
+              "maxMs": 7,
+              "stale": 0
+            },
+            "live": {
+              "statuses": {
+                "200": 4
+              },
+              "maxMs": 6,
+              "stale": 0
+            }
+          }
+        },
+        {
+          "t": 43,
+          "phase": "after",
+          "probes": {
+            "public": {
+              "statuses": {
+                "200": 4
+              },
+              "maxMs": 6,
+              "stale": 0
+            },
+            "signedIn": {
+              "statuses": {
+                "200": 4
+              },
+              "maxMs": 13,
+              "stale": 0
+            },
+            "ready": {
+              "statuses": {
+                "200": 4
+              },
+              "maxMs": 10,
+              "stale": 0
+            },
+            "live": {
+              "statuses": {
+                "200": 4
+              },
+              "maxMs": 10,
+              "stale": 0
+            }
+          }
+        },
+        {
+          "t": 44,
+          "phase": "after",
+          "probes": {
+            "public": {
+              "statuses": {
+                "200": 4
+              },
+              "maxMs": 7,
+              "stale": 0
+            },
+            "signedIn": {
+              "statuses": {
+                "200": 4
+              },
+              "maxMs": 14,
+              "stale": 0
+            },
+            "ready": {
+              "statuses": {
+                "200": 4
+              },
+              "maxMs": 9,
+              "stale": 0
+            },
+            "live": {
+              "statuses": {
+                "200": 4
+              },
+              "maxMs": 9,
+              "stale": 0
+            }
+          }
+        },
+        {
+          "t": 45,
+          "phase": "after",
+          "probes": {
+            "public": {
+              "statuses": {
+                "200": 4
+              },
+              "maxMs": 5,
+              "stale": 0
+            },
+            "signedIn": {
+              "statuses": {
+                "200": 4
+              },
+              "maxMs": 20,
+              "stale": 0
+            },
+            "ready": {
+              "statuses": {
+                "200": 4
+              },
+              "maxMs": 20,
+              "stale": 0
+            },
+            "live": {
+              "statuses": {
+                "200": 4
+              },
+              "maxMs": 15,
+              "stale": 0
+            }
+          }
+        },
+        {
+          "t": 46,
+          "phase": "after",
+          "probes": {
+            "public": {
+              "statuses": {
+                "200": 4
+              },
+              "maxMs": 25,
+              "stale": 0
+            },
+            "signedIn": {
+              "statuses": {
+                "200": 4
+              },
+              "maxMs": 30,
+              "stale": 0
+            },
+            "ready": {
+              "statuses": {
+                "200": 4
+              },
+              "maxMs": 27,
+              "stale": 0
+            },
+            "live": {
+              "statuses": {
+                "200": 4
+              },
+              "maxMs": 25,
+              "stale": 0
+            }
+          }
+        },
+        {
+          "t": 47,
+          "phase": "after",
+          "probes": {
+            "public": {
+              "statuses": {
+                "200": 4
+              },
+              "maxMs": 4,
+              "stale": 0
+            },
+            "signedIn": {
+              "statuses": {
+                "200": 4
+              },
+              "maxMs": 10,
+              "stale": 0
+            },
+            "ready": {
+              "statuses": {
+                "200": 4
+              },
+              "maxMs": 6,
+              "stale": 0
+            },
+            "live": {
+              "statuses": {
+                "200": 4
+              },
+              "maxMs": 6,
+              "stale": 0
+            }
+          }
+        },
+        {
+          "t": 48,
+          "phase": "after",
+          "probes": {
+            "public": {
+              "statuses": {
+                "200": 4
+              },
+              "maxMs": 3,
+              "stale": 0
+            },
+            "signedIn": {
+              "statuses": {
+                "200": 4
+              },
+              "maxMs": 10,
+              "stale": 0
+            },
+            "ready": {
+              "statuses": {
+                "200": 4
+              },
+              "maxMs": 6,
+              "stale": 0
+            },
+            "live": {
+              "statuses": {
+                "200": 4
+              },
+              "maxMs": 5,
+              "stale": 0
+            }
+          }
+        },
+        {
+          "t": 49,
+          "phase": "after",
+          "probes": {
+            "public": {
+              "statuses": {
+                "200": 4
+              },
+              "maxMs": 8,
+              "stale": 0
+            },
+            "signedIn": {
+              "statuses": {
+                "200": 4
+              },
+              "maxMs": 19,
+              "stale": 0
+            },
+            "ready": {
+              "statuses": {
+                "200": 4
+              },
+              "maxMs": 12,
+              "stale": 0
+            },
+            "live": {
+              "statuses": {
+                "200": 4
+              },
+              "maxMs": 8,
+              "stale": 0
+            }
+          }
+        },
+        {
+          "t": 50,
+          "phase": "after",
+          "probes": {
+            "public": {
+              "statuses": {
+                "200": 4
+              },
+              "maxMs": 3,
+              "stale": 0
+            },
+            "signedIn": {
+              "statuses": {
+                "200": 4
+              },
+              "maxMs": 11,
+              "stale": 0
+            },
+            "ready": {
+              "statuses": {
+                "200": 4
+              },
+              "maxMs": 7,
+              "stale": 0
+            },
+            "live": {
+              "statuses": {
+                "200": 4
+              },
+              "maxMs": 6,
+              "stale": 0
+            }
+          }
+        },
+        {
+          "t": 51,
+          "phase": "after",
+          "probes": {
+            "public": {
+              "statuses": {
+                "200": 4
+              },
+              "maxMs": 3,
+              "stale": 0
+            },
+            "signedIn": {
+              "statuses": {
+                "200": 4
+              },
+              "maxMs": 10,
+              "stale": 0
+            },
+            "ready": {
+              "statuses": {
+                "200": 4
+              },
+              "maxMs": 7,
+              "stale": 0
+            },
+            "live": {
+              "statuses": {
+                "200": 4
+              },
+              "maxMs": 5,
+              "stale": 0
+            }
+          }
+        },
+        {
+          "t": 52,
+          "phase": "after",
+          "probes": {
+            "public": {
+              "statuses": {
+                "200": 4
+              },
+              "maxMs": 5,
+              "stale": 0
+            },
+            "signedIn": {
+              "statuses": {
+                "200": 4
+              },
+              "maxMs": 9,
+              "stale": 0
+            },
+            "ready": {
+              "statuses": {
+                "200": 4
+              },
+              "maxMs": 6,
+              "stale": 0
+            },
+            "live": {
+              "statuses": {
+                "200": 4
+              },
+              "maxMs": 5,
+              "stale": 0
+            }
+          }
+        }
+      ],
+      "summary": {
+        "public": {
+          "statuses": {
+            "200": 212
+          },
+          "servedStale": 26,
+          "slowestMs": 1512,
+          "firstNon200AtSecond": null,
+          "lastNon200AtSecond": null,
+          "secondsToRecoverAfterFault": 0
+        },
+        "signedIn": {
+          "statuses": {
+            "200": 210,
+            "503": 2
+          },
+          "servedStale": 0,
+          "slowestMs": 8306,
+          "firstNon200AtSecond": 5,
+          "lastNon200AtSecond": 5,
+          "secondsToRecoverAfterFault": 0
+        },
+        "ready": {
+          "statuses": {
+            "200": 187,
+            "503": 25
+          },
+          "servedStale": 0,
+          "slowestMs": 2018,
+          "firstNon200AtSecond": 5,
+          "lastNon200AtSecond": 11,
+          "secondsToRecoverAfterFault": 0
+        },
+        "live": {
+          "statuses": {
+            "200": 212
+          },
+          "servedStale": 0,
+          "slowestMs": 262,
+          "firstNon200AtSecond": null,
+          "lastNon200AtSecond": null,
+          "secondsToRecoverAfterFault": 0
+        },
+        "apiProcessSurvived": true
+      }
+    },
+    {
+      "name": "db-killed",
+      "what": "Database killed (SIGKILL), started again 8s later; the API is never restarted",
+      "faultSeconds": 8,
+      "timeline": [
+        {
+          "t": 0,
+          "phase": "before",
+          "probes": {
+            "public": {
+              "statuses": {
+                "200": 4
+              },
+              "maxMs": 34,
+              "stale": 0
+            },
+            "signedIn": {
+              "statuses": {
+                "200": 4
+              },
+              "maxMs": 45,
+              "stale": 0
+            },
+            "ready": {
+              "statuses": {
+                "200": 4
+              },
+              "maxMs": 25,
+              "stale": 0
+            },
+            "live": {
+              "statuses": {
+                "200": 4
+              },
+              "maxMs": 18,
+              "stale": 0
+            }
+          }
+        },
+        {
+          "t": 1,
+          "phase": "before",
+          "probes": {
+            "public": {
+              "statuses": {
+                "200": 4
+              },
+              "maxMs": 4,
+              "stale": 0
+            },
+            "signedIn": {
+              "statuses": {
+                "200": 4
+              },
+              "maxMs": 14,
+              "stale": 0
+            },
+            "ready": {
+              "statuses": {
+                "200": 4
+              },
+              "maxMs": 11,
+              "stale": 0
+            },
+            "live": {
+              "statuses": {
+                "200": 4
+              },
+              "maxMs": 9,
+              "stale": 0
+            }
+          }
+        },
+        {
+          "t": 2,
+          "phase": "before",
+          "probes": {
+            "public": {
+              "statuses": {
+                "200": 4
+              },
+              "maxMs": 7,
+              "stale": 0
+            },
+            "signedIn": {
+              "statuses": {
+                "200": 4
+              },
+              "maxMs": 21,
+              "stale": 0
+            },
+            "ready": {
+              "statuses": {
+                "200": 4
+              },
+              "maxMs": 12,
+              "stale": 0
+            },
+            "live": {
+              "statuses": {
+                "200": 4
+              },
+              "maxMs": 12,
+              "stale": 0
+            }
+          }
+        },
+        {
+          "t": 3,
+          "phase": "before",
+          "probes": {
+            "public": {
+              "statuses": {
+                "200": 4
+              },
+              "maxMs": 5,
+              "stale": 0
+            },
+            "signedIn": {
+              "statuses": {
+                "200": 4
+              },
+              "maxMs": 13,
+              "stale": 0
+            },
+            "ready": {
+              "statuses": {
+                "200": 4
+              },
+              "maxMs": 8,
+              "stale": 0
+            },
+            "live": {
+              "statuses": {
+                "200": 4
+              },
+              "maxMs": 6,
+              "stale": 0
+            }
+          }
+        },
+        {
+          "t": 4,
+          "phase": "before",
+          "probes": {
+            "public": {
+              "statuses": {
+                "200": 4
+              },
+              "maxMs": 6,
+              "stale": 0
+            },
+            "signedIn": {
+              "statuses": {
+                "200": 4
+              },
+              "maxMs": 12,
+              "stale": 0
+            },
+            "ready": {
+              "statuses": {
+                "200": 4
+              },
+              "maxMs": 12,
+              "stale": 0
+            },
+            "live": {
+              "statuses": {
+                "200": 4
+              },
+              "maxMs": 8,
+              "stale": 0
+            }
+          }
+        },
+        {
+          "t": 5,
+          "phase": "fault",
+          "probes": {
+            "public": {
+              "statuses": {
+                "200": 4
+              },
+              "maxMs": 10,
+              "stale": 3
+            },
+            "signedIn": {
+              "statuses": {
+                "503": 4
+              },
+              "maxMs": 54,
+              "stale": 0
+            },
+            "ready": {
+              "statuses": {
+                "503": 4
+              },
+              "maxMs": 50,
+              "stale": 0
+            },
+            "live": {
+              "statuses": {
+                "200": 4
+              },
+              "maxMs": 15,
+              "stale": 0
+            }
+          }
+        },
+        {
+          "t": 6,
+          "phase": "fault",
+          "probes": {
+            "public": {
+              "statuses": {
+                "200": 4
+              },
+              "maxMs": 12,
+              "stale": 4
+            },
+            "signedIn": {
+              "statuses": {
+                "503": 4
+              },
+              "maxMs": 24,
+              "stale": 0
+            },
+            "ready": {
+              "statuses": {
+                "503": 4
+              },
+              "maxMs": 30,
+              "stale": 0
+            },
+            "live": {
+              "statuses": {
+                "200": 4
+              },
+              "maxMs": 22,
+              "stale": 0
+            }
+          }
+        },
+        {
+          "t": 7,
+          "phase": "fault",
+          "probes": {
+            "public": {
+              "statuses": {
+                "200": 4
+              },
+              "maxMs": 9,
+              "stale": 4
+            },
+            "signedIn": {
+              "statuses": {
+                "503": 4
+              },
+              "maxMs": 15,
+              "stale": 0
+            },
+            "ready": {
+              "statuses": {
+                "503": 4
+              },
+              "maxMs": 14,
+              "stale": 0
+            },
+            "live": {
+              "statuses": {
+                "200": 4
+              },
+              "maxMs": 12,
+              "stale": 0
+            }
+          }
+        },
+        {
+          "t": 8,
+          "phase": "fault",
+          "probes": {
+            "public": {
+              "statuses": {
+                "200": 4
+              },
+              "maxMs": 10,
+              "stale": 4
+            },
+            "signedIn": {
+              "statuses": {
+                "503": 4
+              },
+              "maxMs": 19,
+              "stale": 0
+            },
+            "ready": {
+              "statuses": {
+                "503": 4
+              },
+              "maxMs": 17,
+              "stale": 0
+            },
+            "live": {
+              "statuses": {
+                "200": 4
+              },
+              "maxMs": 13,
+              "stale": 0
+            }
+          }
+        },
+        {
+          "t": 9,
+          "phase": "fault",
+          "probes": {
+            "public": {
+              "statuses": {
+                "200": 4
+              },
+              "maxMs": 24,
+              "stale": 4
+            },
+            "signedIn": {
+              "statuses": {
+                "503": 4
+              },
+              "maxMs": 27,
+              "stale": 0
+            },
+            "ready": {
+              "statuses": {
+                "503": 4
+              },
+              "maxMs": 25,
+              "stale": 0
+            },
+            "live": {
+              "statuses": {
+                "200": 4
+              },
+              "maxMs": 11,
+              "stale": 0
+            }
+          }
+        },
+        {
+          "t": 10,
+          "phase": "fault",
+          "probes": {
+            "public": {
+              "statuses": {
+                "200": 4
+              },
+              "maxMs": 11,
+              "stale": 4
+            },
+            "signedIn": {
+              "statuses": {
+                "503": 4
+              },
+              "maxMs": 22,
+              "stale": 0
+            },
+            "ready": {
+              "statuses": {
+                "503": 4
+              },
+              "maxMs": 22,
+              "stale": 0
+            },
+            "live": {
+              "statuses": {
+                "200": 4
+              },
+              "maxMs": 11,
+              "stale": 0
+            }
+          }
+        },
+        {
+          "t": 11,
+          "phase": "fault",
+          "probes": {
+            "public": {
+              "statuses": {
+                "200": 4
+              },
+              "maxMs": 8,
+              "stale": 4
+            },
+            "signedIn": {
+              "statuses": {
+                "503": 4
+              },
+              "maxMs": 36,
+              "stale": 0
+            },
+            "ready": {
+              "statuses": {
+                "503": 4
+              },
+              "maxMs": 35,
+              "stale": 0
+            },
+            "live": {
+              "statuses": {
+                "200": 4
+              },
+              "maxMs": 31,
+              "stale": 0
+            }
+          }
+        },
+        {
+          "t": 12,
+          "phase": "fault",
+          "probes": {
+            "public": {
+              "statuses": {
+                "200": 4
+              },
+              "maxMs": 12,
+              "stale": 4
+            },
+            "signedIn": {
+              "statuses": {
+                "503": 4
+              },
+              "maxMs": 25,
+              "stale": 0
+            },
+            "ready": {
+              "statuses": {
+                "503": 4
+              },
+              "maxMs": 23,
+              "stale": 0
+            },
+            "live": {
+              "statuses": {
+                "200": 4
+              },
+              "maxMs": 17,
+              "stale": 0
+            }
+          }
+        },
+        {
+          "t": 13,
+          "phase": "after",
+          "probes": {
+            "public": {
+              "statuses": {
+                "200": 4
+              },
+              "maxMs": 52,
+              "stale": 4
+            },
+            "signedIn": {
+              "statuses": {
+                "503": 4
+              },
+              "maxMs": 61,
+              "stale": 0
+            },
+            "ready": {
+              "statuses": {
+                "503": 4
+              },
+              "maxMs": 54,
+              "stale": 0
+            },
+            "live": {
+              "statuses": {
+                "200": 4
+              },
+              "maxMs": 49,
+              "stale": 0
+            }
+          }
+        },
+        {
+          "t": 14,
+          "phase": "after",
+          "probes": {
+            "public": {
+              "statuses": {
+                "200": 4
+              },
+              "maxMs": 43,
+              "stale": 0
+            },
+            "signedIn": {
+              "statuses": {
+                "200": 4
+              },
+              "maxMs": 48,
+              "stale": 0
+            },
+            "ready": {
+              "statuses": {
+                "200": 4
+              },
+              "maxMs": 12,
+              "stale": 0
+            },
+            "live": {
+              "statuses": {
+                "200": 4
+              },
+              "maxMs": 8,
+              "stale": 0
+            }
+          }
+        },
+        {
+          "t": 15,
+          "phase": "after",
+          "probes": {
+            "public": {
+              "statuses": {
+                "200": 4
+              },
+              "maxMs": 8,
+              "stale": 0
+            },
+            "signedIn": {
+              "statuses": {
+                "200": 4
+              },
+              "maxMs": 18,
+              "stale": 0
+            },
+            "ready": {
+              "statuses": {
+                "200": 4
+              },
+              "maxMs": 14,
+              "stale": 0
+            },
+            "live": {
+              "statuses": {
+                "200": 4
+              },
+              "maxMs": 12,
+              "stale": 0
+            }
+          }
+        },
+        {
+          "t": 16,
+          "phase": "after",
+          "probes": {
+            "public": {
+              "statuses": {
+                "200": 4
+              },
+              "maxMs": 5,
+              "stale": 0
+            },
+            "signedIn": {
+              "statuses": {
+                "200": 4
+              },
+              "maxMs": 18,
+              "stale": 0
+            },
+            "ready": {
+              "statuses": {
+                "200": 4
+              },
+              "maxMs": 11,
+              "stale": 0
+            },
+            "live": {
+              "statuses": {
+                "200": 4
+              },
+              "maxMs": 9,
+              "stale": 0
+            }
+          }
+        },
+        {
+          "t": 17,
+          "phase": "after",
+          "probes": {
+            "public": {
+              "statuses": {
+                "200": 4
+              },
+              "maxMs": 3,
+              "stale": 0
+            },
+            "signedIn": {
+              "statuses": {
+                "200": 4
+              },
+              "maxMs": 15,
+              "stale": 0
+            },
+            "ready": {
+              "statuses": {
+                "200": 4
+              },
+              "maxMs": 9,
+              "stale": 0
+            },
+            "live": {
+              "statuses": {
+                "200": 4
+              },
+              "maxMs": 8,
+              "stale": 0
+            }
+          }
+        },
+        {
+          "t": 18,
+          "phase": "after",
+          "probes": {
+            "public": {
+              "statuses": {
+                "200": 4
+              },
+              "maxMs": 5,
+              "stale": 0
+            },
+            "signedIn": {
+              "statuses": {
+                "200": 4
+              },
+              "maxMs": 20,
+              "stale": 0
+            },
+            "ready": {
+              "statuses": {
+                "200": 4
+              },
+              "maxMs": 10,
+              "stale": 0
+            },
+            "live": {
+              "statuses": {
+                "200": 4
+              },
+              "maxMs": 8,
+              "stale": 0
+            }
+          }
+        },
+        {
+          "t": 19,
+          "phase": "after",
+          "probes": {
+            "public": {
+              "statuses": {
+                "200": 4
+              },
+              "maxMs": 7,
+              "stale": 0
+            },
+            "signedIn": {
+              "statuses": {
+                "200": 4
+              },
+              "maxMs": 12,
+              "stale": 0
+            },
+            "ready": {
+              "statuses": {
+                "200": 4
+              },
+              "maxMs": 10,
+              "stale": 0
+            },
+            "live": {
+              "statuses": {
+                "200": 4
+              },
+              "maxMs": 8,
+              "stale": 0
+            }
+          }
+        },
+        {
+          "t": 20,
+          "phase": "after",
+          "probes": {
+            "public": {
+              "statuses": {
+                "200": 4
+              },
+              "maxMs": 4,
+              "stale": 0
+            },
+            "signedIn": {
+              "statuses": {
+                "200": 4
+              },
+              "maxMs": 22,
+              "stale": 0
+            },
+            "ready": {
+              "statuses": {
+                "200": 4
+              },
+              "maxMs": 14,
+              "stale": 0
+            },
+            "live": {
+              "statuses": {
+                "200": 4
+              },
+              "maxMs": 9,
+              "stale": 0
+            }
+          }
+        },
+        {
+          "t": 21,
+          "phase": "after",
+          "probes": {
+            "public": {
+              "statuses": {
+                "200": 4
+              },
+              "maxMs": 4,
+              "stale": 0
+            },
+            "signedIn": {
+              "statuses": {
+                "200": 4
+              },
+              "maxMs": 12,
+              "stale": 0
+            },
+            "ready": {
+              "statuses": {
+                "200": 4
+              },
+              "maxMs": 7,
+              "stale": 0
+            },
+            "live": {
+              "statuses": {
+                "200": 4
+              },
+              "maxMs": 7,
+              "stale": 0
+            }
+          }
+        },
+        {
+          "t": 22,
+          "phase": "after",
+          "probes": {
+            "public": {
+              "statuses": {
+                "200": 4
+              },
+              "maxMs": 4,
+              "stale": 0
+            },
+            "signedIn": {
+              "statuses": {
+                "200": 4
+              },
+              "maxMs": 13,
+              "stale": 0
+            },
+            "ready": {
+              "statuses": {
+                "200": 4
+              },
+              "maxMs": 9,
+              "stale": 0
+            },
+            "live": {
+              "statuses": {
+                "200": 4
+              },
+              "maxMs": 9,
+              "stale": 0
+            }
+          }
+        },
+        {
+          "t": 23,
+          "phase": "after",
+          "probes": {
+            "public": {
+              "statuses": {
+                "200": 4
+              },
+              "maxMs": 8,
+              "stale": 0
+            },
+            "signedIn": {
+              "statuses": {
+                "200": 4
+              },
+              "maxMs": 21,
+              "stale": 0
+            },
+            "ready": {
+              "statuses": {
+                "200": 4
+              },
+              "maxMs": 14,
+              "stale": 0
+            },
+            "live": {
+              "statuses": {
+                "200": 4
+              },
+              "maxMs": 15,
+              "stale": 0
+            }
+          }
+        },
+        {
+          "t": 24,
+          "phase": "after",
+          "probes": {
+            "public": {
+              "statuses": {
+                "200": 4
+              },
+              "maxMs": 8,
+              "stale": 0
+            },
+            "signedIn": {
+              "statuses": {
+                "200": 4
+              },
+              "maxMs": 29,
+              "stale": 0
+            },
+            "ready": {
+              "statuses": {
+                "200": 4
+              },
+              "maxMs": 25,
+              "stale": 0
+            },
+            "live": {
+              "statuses": {
+                "200": 4
+              },
+              "maxMs": 14,
+              "stale": 0
+            }
+          }
+        },
+        {
+          "t": 25,
+          "phase": "after",
+          "probes": {
+            "public": {
+              "statuses": {
+                "200": 4
+              },
+              "maxMs": 3,
+              "stale": 0
+            },
+            "signedIn": {
+              "statuses": {
+                "200": 4
+              },
+              "maxMs": 12,
+              "stale": 0
+            },
+            "ready": {
+              "statuses": {
+                "200": 4
+              },
+              "maxMs": 8,
+              "stale": 0
+            },
+            "live": {
+              "statuses": {
+                "200": 4
+              },
+              "maxMs": 6,
+              "stale": 0
+            }
+          }
+        },
+        {
+          "t": 26,
+          "phase": "after",
+          "probes": {
+            "public": {
+              "statuses": {
+                "200": 4
+              },
+              "maxMs": 3,
+              "stale": 0
+            },
+            "signedIn": {
+              "statuses": {
+                "200": 4
+              },
+              "maxMs": 19,
+              "stale": 0
+            },
+            "ready": {
+              "statuses": {
+                "200": 4
+              },
+              "maxMs": 14,
+              "stale": 0
+            },
+            "live": {
+              "statuses": {
+                "200": 4
+              },
+              "maxMs": 14,
+              "stale": 0
+            }
+          }
+        },
+        {
+          "t": 27,
+          "phase": "after",
+          "probes": {
+            "public": {
+              "statuses": {
+                "200": 4
+              },
+              "maxMs": 5,
+              "stale": 0
+            },
+            "signedIn": {
+              "statuses": {
+                "200": 4
+              },
+              "maxMs": 13,
+              "stale": 0
+            },
+            "ready": {
+              "statuses": {
+                "200": 4
+              },
+              "maxMs": 8,
+              "stale": 0
+            },
+            "live": {
+              "statuses": {
+                "200": 4
+              },
+              "maxMs": 8,
+              "stale": 0
+            }
+          }
+        },
+        {
+          "t": 28,
+          "phase": "after",
+          "probes": {
+            "public": {
+              "statuses": {
+                "200": 4
+              },
+              "maxMs": 6,
+              "stale": 0
+            },
+            "signedIn": {
+              "statuses": {
+                "200": 4
+              },
+              "maxMs": 16,
+              "stale": 0
+            },
+            "ready": {
+              "statuses": {
+                "200": 4
+              },
+              "maxMs": 12,
+              "stale": 0
+            },
+            "live": {
+              "statuses": {
+                "200": 4
+              },
+              "maxMs": 10,
+              "stale": 0
+            }
+          }
+        },
+        {
+          "t": 29,
+          "phase": "after",
+          "probes": {
+            "public": {
+              "statuses": {
+                "200": 4
+              },
+              "maxMs": 13,
+              "stale": 0
+            },
+            "signedIn": {
+              "statuses": {
+                "200": 4
+              },
+              "maxMs": 17,
+              "stale": 0
+            },
+            "ready": {
+              "statuses": {
+                "200": 4
+              },
+              "maxMs": 12,
+              "stale": 0
+            },
+            "live": {
+              "statuses": {
+                "200": 4
+              },
+              "maxMs": 7,
+              "stale": 0
+            }
+          }
+        },
+        {
+          "t": 30,
+          "phase": "after",
+          "probes": {
+            "public": {
+              "statuses": {
+                "200": 4
+              },
+              "maxMs": 5,
+              "stale": 0
+            },
+            "signedIn": {
+              "statuses": {
+                "200": 4
+              },
+              "maxMs": 14,
+              "stale": 0
+            },
+            "ready": {
+              "statuses": {
+                "200": 4
+              },
+              "maxMs": 11,
+              "stale": 0
+            },
+            "live": {
+              "statuses": {
+                "200": 4
+              },
+              "maxMs": 11,
+              "stale": 0
+            }
+          }
+        },
+        {
+          "t": 31,
+          "phase": "after",
+          "probes": {
+            "public": {
+              "statuses": {
+                "200": 4
+              },
+              "maxMs": 3,
+              "stale": 0
+            },
+            "signedIn": {
+              "statuses": {
+                "200": 4
+              },
+              "maxMs": 14,
+              "stale": 0
+            },
+            "ready": {
+              "statuses": {
+                "200": 4
+              },
+              "maxMs": 14,
+              "stale": 0
+            },
+            "live": {
+              "statuses": {
+                "200": 4
+              },
+              "maxMs": 11,
+              "stale": 0
+            }
+          }
+        },
+        {
+          "t": 32,
+          "phase": "after",
+          "probes": {
+            "public": {
+              "statuses": {
+                "200": 4
+              },
+              "maxMs": 4,
+              "stale": 0
+            },
+            "signedIn": {
+              "statuses": {
+                "200": 4
+              },
+              "maxMs": 12,
+              "stale": 0
+            },
+            "ready": {
+              "statuses": {
+                "200": 4
+              },
+              "maxMs": 8,
+              "stale": 0
+            },
+            "live": {
+              "statuses": {
+                "200": 4
+              },
+              "maxMs": 8,
+              "stale": 0
+            }
+          }
+        },
+        {
+          "t": 33,
+          "phase": "after",
+          "probes": {
+            "public": {
+              "statuses": {
+                "200": 4
+              },
+              "maxMs": 3,
+              "stale": 0
+            },
+            "signedIn": {
+              "statuses": {
+                "200": 4
+              },
+              "maxMs": 12,
+              "stale": 0
+            },
+            "ready": {
+              "statuses": {
+                "200": 4
+              },
+              "maxMs": 7,
+              "stale": 0
+            },
+            "live": {
+              "statuses": {
+                "200": 4
+              },
+              "maxMs": 6,
+              "stale": 0
+            }
+          }
+        },
+        {
+          "t": 34,
+          "phase": "after",
+          "probes": {
+            "public": {
+              "statuses": {
+                "200": 4
+              },
+              "maxMs": 3,
+              "stale": 0
+            },
+            "signedIn": {
+              "statuses": {
+                "200": 4
+              },
+              "maxMs": 10,
+              "stale": 0
+            },
+            "ready": {
+              "statuses": {
+                "200": 4
+              },
+              "maxMs": 10,
+              "stale": 0
+            },
+            "live": {
+              "statuses": {
+                "200": 4
+              },
+              "maxMs": 8,
+              "stale": 0
+            }
+          }
+        },
+        {
+          "t": 35,
+          "phase": "after",
+          "probes": {
+            "public": {
+              "statuses": {
+                "200": 4
+              },
+              "maxMs": 7,
+              "stale": 0
+            },
+            "signedIn": {
+              "statuses": {
+                "200": 4
+              },
+              "maxMs": 29,
+              "stale": 0
+            },
+            "ready": {
+              "statuses": {
+                "200": 4
+              },
+              "maxMs": 16,
+              "stale": 0
+            },
+            "live": {
+              "statuses": {
+                "200": 4
+              },
+              "maxMs": 13,
+              "stale": 0
+            }
+          }
+        },
+        {
+          "t": 36,
+          "phase": "after",
+          "probes": {
+            "public": {
+              "statuses": {
+                "200": 4
+              },
+              "maxMs": 4,
+              "stale": 0
+            },
+            "signedIn": {
+              "statuses": {
+                "200": 4
+              },
+              "maxMs": 15,
+              "stale": 0
+            },
+            "ready": {
+              "statuses": {
+                "200": 4
+              },
+              "maxMs": 11,
+              "stale": 0
+            },
+            "live": {
+              "statuses": {
+                "200": 4
+              },
+              "maxMs": 11,
+              "stale": 0
+            }
+          }
+        },
+        {
+          "t": 37,
+          "phase": "after",
+          "probes": {
+            "public": {
+              "statuses": {
+                "200": 4
+              },
+              "maxMs": 2,
+              "stale": 0
+            },
+            "signedIn": {
+              "statuses": {
+                "200": 4
+              },
+              "maxMs": 12,
+              "stale": 0
+            },
+            "ready": {
+              "statuses": {
+                "200": 4
+              },
+              "maxMs": 6,
+              "stale": 0
+            },
+            "live": {
+              "statuses": {
+                "200": 4
+              },
+              "maxMs": 7,
+              "stale": 0
+            }
+          }
+        },
+        {
+          "t": 38,
+          "phase": "after",
+          "probes": {
+            "public": {
+              "statuses": {
+                "200": 4
+              },
+              "maxMs": 3,
+              "stale": 0
+            },
+            "signedIn": {
+              "statuses": {
+                "200": 4
+              },
+              "maxMs": 13,
+              "stale": 0
+            },
+            "ready": {
+              "statuses": {
+                "200": 4
+              },
+              "maxMs": 9,
+              "stale": 0
+            },
+            "live": {
+              "statuses": {
+                "200": 4
+              },
+              "maxMs": 8,
+              "stale": 0
+            }
+          }
+        },
+        {
+          "t": 39,
+          "phase": "after",
+          "probes": {
+            "public": {
+              "statuses": {
+                "200": 4
+              },
+              "maxMs": 3,
+              "stale": 0
+            },
+            "signedIn": {
+              "statuses": {
+                "200": 4
+              },
+              "maxMs": 35,
+              "stale": 0
+            },
+            "ready": {
+              "statuses": {
+                "200": 4
+              },
+              "maxMs": 14,
+              "stale": 0
+            },
+            "live": {
+              "statuses": {
+                "200": 4
+              },
+              "maxMs": 13,
+              "stale": 0
+            }
+          }
+        },
+        {
+          "t": 40,
+          "phase": "after",
+          "probes": {
+            "public": {
+              "statuses": {
+                "200": 4
+              },
+              "maxMs": 13,
+              "stale": 0
+            },
+            "signedIn": {
+              "statuses": {
+                "200": 4
+              },
+              "maxMs": 14,
+              "stale": 0
+            },
+            "ready": {
+              "statuses": {
+                "200": 4
+              },
+              "maxMs": 8,
+              "stale": 0
+            },
+            "live": {
+              "statuses": {
+                "200": 4
+              },
+              "maxMs": 8,
+              "stale": 0
+            }
+          }
+        },
+        {
+          "t": 41,
+          "phase": "after",
+          "probes": {
+            "public": {
+              "statuses": {
+                "200": 4
+              },
+              "maxMs": 5,
+              "stale": 0
+            },
+            "signedIn": {
+              "statuses": {
+                "200": 4
+              },
+              "maxMs": 11,
+              "stale": 0
+            },
+            "ready": {
+              "statuses": {
+                "200": 4
+              },
+              "maxMs": 7,
+              "stale": 0
+            },
+            "live": {
+              "statuses": {
+                "200": 4
+              },
+              "maxMs": 6,
+              "stale": 0
+            }
+          }
+        },
+        {
+          "t": 42,
+          "phase": "after",
+          "probes": {
+            "public": {
+              "statuses": {
+                "200": 4
+              },
+              "maxMs": 3,
+              "stale": 0
+            },
+            "signedIn": {
+              "statuses": {
+                "200": 4
+              },
+              "maxMs": 11,
+              "stale": 0
+            },
+            "ready": {
+              "statuses": {
+                "200": 4
+              },
+              "maxMs": 7,
+              "stale": 0
+            },
+            "live": {
+              "statuses": {
+                "200": 4
+              },
+              "maxMs": 6,
+              "stale": 0
+            }
+          }
+        },
+        {
+          "t": 43,
+          "phase": "after",
+          "probes": {
+            "public": {
+              "statuses": {
+                "200": 4
+              },
+              "maxMs": 3,
+              "stale": 0
+            },
+            "signedIn": {
+              "statuses": {
+                "200": 4
+              },
+              "maxMs": 12,
+              "stale": 0
+            },
+            "ready": {
+              "statuses": {
+                "200": 4
+              },
+              "maxMs": 8,
+              "stale": 0
+            },
+            "live": {
+              "statuses": {
+                "200": 4
+              },
+              "maxMs": 8,
+              "stale": 0
+            }
+          }
+        },
+        {
+          "t": 44,
+          "phase": "after",
+          "probes": {
+            "public": {
+              "statuses": {
+                "200": 4
+              },
+              "maxMs": 3,
+              "stale": 0
+            },
+            "signedIn": {
+              "statuses": {
+                "200": 4
+              },
+              "maxMs": 10,
+              "stale": 0
+            },
+            "ready": {
+              "statuses": {
+                "200": 4
+              },
+              "maxMs": 6,
+              "stale": 0
+            },
+            "live": {
+              "statuses": {
+                "200": 4
+              },
+              "maxMs": 5,
+              "stale": 0
+            }
+          }
+        },
+        {
+          "t": 45,
+          "phase": "after",
+          "probes": {
+            "public": {
+              "statuses": {
+                "200": 4
+              },
+              "maxMs": 9,
+              "stale": 0
+            },
+            "signedIn": {
+              "statuses": {
+                "200": 4
+              },
+              "maxMs": 12,
+              "stale": 0
+            },
+            "ready": {
+              "statuses": {
+                "200": 4
+              },
+              "maxMs": 7,
+              "stale": 0
+            },
+            "live": {
+              "statuses": {
+                "200": 4
+              },
+              "maxMs": 6,
+              "stale": 0
+            }
+          }
+        },
+        {
+          "t": 46,
+          "phase": "after",
+          "probes": {
+            "public": {
+              "statuses": {
+                "200": 4
+              },
+              "maxMs": 3,
+              "stale": 0
+            },
+            "signedIn": {
+              "statuses": {
+                "200": 4
+              },
+              "maxMs": 12,
+              "stale": 0
+            },
+            "ready": {
+              "statuses": {
+                "200": 4
+              },
+              "maxMs": 7,
+              "stale": 0
+            },
+            "live": {
+              "statuses": {
+                "200": 4
+              },
+              "maxMs": 7,
+              "stale": 0
+            }
+          }
+        },
+        {
+          "t": 47,
+          "phase": "after",
+          "probes": {
+            "public": {
+              "statuses": {
+                "200": 4
+              },
+              "maxMs": 3,
+              "stale": 0
+            },
+            "signedIn": {
+              "statuses": {
+                "200": 4
+              },
+              "maxMs": 10,
+              "stale": 0
+            },
+            "ready": {
+              "statuses": {
+                "200": 4
+              },
+              "maxMs": 7,
+              "stale": 0
+            },
+            "live": {
+              "statuses": {
+                "200": 4
+              },
+              "maxMs": 5,
+              "stale": 0
+            }
+          }
+        },
+        {
+          "t": 48,
+          "phase": "after",
+          "probes": {
+            "public": {
+              "statuses": {
+                "200": 4
+              },
+              "maxMs": 4,
+              "stale": 0
+            },
+            "signedIn": {
+              "statuses": {
+                "200": 4
+              },
+              "maxMs": 14,
+              "stale": 0
+            },
+            "ready": {
+              "statuses": {
+                "200": 4
+              },
+              "maxMs": 8,
+              "stale": 0
+            },
+            "live": {
+              "statuses": {
+                "200": 4
+              },
+              "maxMs": 8,
+              "stale": 0
+            }
+          }
+        },
+        {
+          "t": 49,
+          "phase": "after",
+          "probes": {
+            "public": {
+              "statuses": {
+                "200": 4
+              },
+              "maxMs": 3,
+              "stale": 0
+            },
+            "signedIn": {
+              "statuses": {
+                "200": 4
+              },
+              "maxMs": 10,
+              "stale": 0
+            },
+            "ready": {
+              "statuses": {
+                "200": 4
+              },
+              "maxMs": 7,
+              "stale": 0
+            },
+            "live": {
+              "statuses": {
+                "200": 4
+              },
+              "maxMs": 6,
+              "stale": 0
+            }
+          }
+        },
+        {
+          "t": 50,
+          "phase": "after",
+          "probes": {
+            "public": {
+              "statuses": {
+                "200": 4
+              },
+              "maxMs": 9,
+              "stale": 0
+            },
+            "signedIn": {
+              "statuses": {
+                "200": 4
+              },
+              "maxMs": 14,
+              "stale": 0
+            },
+            "ready": {
+              "statuses": {
+                "200": 4
+              },
+              "maxMs": 9,
+              "stale": 0
+            },
+            "live": {
+              "statuses": {
+                "200": 4
+              },
+              "maxMs": 7,
+              "stale": 0
+            }
+          }
+        },
+        {
+          "t": 51,
+          "phase": "after",
+          "probes": {
+            "public": {
+              "statuses": {
+                "200": 4
+              },
+              "maxMs": 3,
+              "stale": 0
+            },
+            "signedIn": {
+              "statuses": {
+                "200": 4
+              },
+              "maxMs": 13,
+              "stale": 0
+            },
+            "ready": {
+              "statuses": {
+                "200": 4
+              },
+              "maxMs": 7,
+              "stale": 0
+            },
+            "live": {
+              "statuses": {
+                "200": 4
+              },
+              "maxMs": 5,
+              "stale": 0
+            }
+          }
+        },
+        {
+          "t": 52,
+          "phase": "after",
+          "probes": {
+            "public": {
+              "statuses": {
+                "200": 4
+              },
+              "maxMs": 3,
+              "stale": 0
+            },
+            "signedIn": {
+              "statuses": {
+                "200": 4
+              },
+              "maxMs": 13,
+              "stale": 0
+            },
+            "ready": {
+              "statuses": {
+                "200": 4
+              },
+              "maxMs": 9,
+              "stale": 0
+            },
+            "live": {
+              "statuses": {
+                "200": 4
+              },
+              "maxMs": 7,
+              "stale": 0
+            }
+          }
+        }
+      ],
+      "summary": {
+        "public": {
+          "statuses": {
+            "200": 212
+          },
+          "servedStale": 35,
+          "slowestMs": 52,
+          "firstNon200AtSecond": null,
+          "lastNon200AtSecond": null,
+          "secondsToRecoverAfterFault": 0
+        },
+        "signedIn": {
+          "statuses": {
+            "200": 176,
+            "503": 36
+          },
+          "servedStale": 0,
+          "slowestMs": 61,
+          "firstNon200AtSecond": 5,
+          "lastNon200AtSecond": 13,
+          "secondsToRecoverAfterFault": 1
+        },
+        "ready": {
+          "statuses": {
+            "200": 176,
+            "503": 36
+          },
+          "servedStale": 0,
+          "slowestMs": 54,
+          "firstNon200AtSecond": 5,
+          "lastNon200AtSecond": 13,
+          "secondsToRecoverAfterFault": 1
+        },
+        "live": {
+          "statuses": {
+            "200": 212
+          },
+          "servedStale": 0,
+          "slowestMs": 49,
+          "firstNon200AtSecond": null,
+          "lastNon200AtSecond": null,
+          "secondsToRecoverAfterFault": 0
+        },
+        "apiProcessSurvived": true,
+        "restartCommandIssued": true
+      }
+    },
+    {
+      "name": "instance-killed",
+      "what": "Two instances behind a balancer that probes readiness once a second; one instance is killed without warning",
+      "faultSeconds": 8,
+      "timeline": [
+        {
+          "t": 0,
+          "phase": "before",
+          "probes": {
+            "public": {
+              "statuses": {
+                "200": 4
+              },
+              "maxMs": 48,
+              "stale": 0
+            },
+            "signedIn": {
+              "statuses": {
+                "200": 4
+              },
+              "maxMs": 59,
+              "stale": 0
+            },
+            "ready": {
+              "statuses": {
+                "200": 4
+              },
+              "maxMs": 43,
+              "stale": 0
+            },
+            "live": {
+              "statuses": {
+                "200": 4
+              },
+              "maxMs": 37,
+              "stale": 0
+            }
+          }
+        },
+        {
+          "t": 1,
+          "phase": "before",
+          "probes": {
+            "public": {
+              "statuses": {
+                "200": 4
+              },
+              "maxMs": 6,
+              "stale": 0
+            },
+            "signedIn": {
+              "statuses": {
+                "200": 4
+              },
+              "maxMs": 19,
+              "stale": 0
+            },
+            "ready": {
+              "statuses": {
+                "200": 4
+              },
+              "maxMs": 12,
+              "stale": 0
+            },
+            "live": {
+              "statuses": {
+                "200": 4
+              },
+              "maxMs": 11,
+              "stale": 0
+            }
+          }
+        },
+        {
+          "t": 2,
+          "phase": "before",
+          "probes": {
+            "public": {
+              "statuses": {
+                "200": 4
+              },
+              "maxMs": 4,
+              "stale": 0
+            },
+            "signedIn": {
+              "statuses": {
+                "200": 4
+              },
+              "maxMs": 14,
+              "stale": 0
+            },
+            "ready": {
+              "statuses": {
+                "200": 4
+              },
+              "maxMs": 13,
+              "stale": 0
+            },
+            "live": {
+              "statuses": {
+                "200": 4
+              },
+              "maxMs": 10,
+              "stale": 0
+            }
+          }
+        },
+        {
+          "t": 3,
+          "phase": "before",
+          "probes": {
+            "public": {
+              "statuses": {
+                "200": 4
+              },
+              "maxMs": 6,
+              "stale": 0
+            },
+            "signedIn": {
+              "statuses": {
+                "200": 4
+              },
+              "maxMs": 13,
+              "stale": 0
+            },
+            "ready": {
+              "statuses": {
+                "200": 4
+              },
+              "maxMs": 10,
+              "stale": 0
+            },
+            "live": {
+              "statuses": {
+                "200": 4
+              },
+              "maxMs": 8,
+              "stale": 0
+            }
+          }
+        },
+        {
+          "t": 4,
+          "phase": "before",
+          "probes": {
+            "public": {
+              "statuses": {
+                "200": 4
+              },
+              "maxMs": 15,
+              "stale": 0
+            },
+            "signedIn": {
+              "statuses": {
+                "200": 4
+              },
+              "maxMs": 22,
+              "stale": 0
+            },
+            "ready": {
+              "statuses": {
+                "200": 4
+              },
+              "maxMs": 17,
+              "stale": 0
+            },
+            "live": {
+              "statuses": {
+                "200": 4
+              },
+              "maxMs": 16,
+              "stale": 0
+            }
+          }
+        },
+        {
+          "t": 5,
+          "phase": "fault",
+          "probes": {
+            "public": {
+              "statuses": {
+                "200": 3,
+                "no-answer": 1
+              },
+              "maxMs": 35,
+              "stale": 0
+            },
+            "signedIn": {
+              "statuses": {
+                "200": 3,
+                "no-answer": 1
+              },
+              "maxMs": 35,
+              "stale": 0
+            },
+            "ready": {
+              "statuses": {
+                "200": 4
+              },
+              "maxMs": 20,
+              "stale": 0
+            },
+            "live": {
+              "statuses": {
+                "200": 4
+              },
+              "maxMs": 22,
+              "stale": 0
+            }
+          }
+        },
+        {
+          "t": 6,
+          "phase": "fault",
+          "probes": {
+            "public": {
+              "statuses": {
+                "200": 4
+              },
+              "maxMs": 5,
+              "stale": 0
+            },
+            "signedIn": {
+              "statuses": {
+                "200": 4
+              },
+              "maxMs": 16,
+              "stale": 0
+            },
+            "ready": {
+              "statuses": {
+                "200": 4
+              },
+              "maxMs": 9,
+              "stale": 0
+            },
+            "live": {
+              "statuses": {
+                "200": 4
+              },
+              "maxMs": 8,
+              "stale": 0
+            }
+          }
+        },
+        {
+          "t": 7,
+          "phase": "fault",
+          "probes": {
+            "public": {
+              "statuses": {
+                "200": 4
+              },
+              "maxMs": 3,
+              "stale": 0
+            },
+            "signedIn": {
+              "statuses": {
+                "200": 4
+              },
+              "maxMs": 12,
+              "stale": 0
+            },
+            "ready": {
+              "statuses": {
+                "200": 4
+              },
+              "maxMs": 8,
+              "stale": 0
+            },
+            "live": {
+              "statuses": {
+                "200": 4
+              },
+              "maxMs": 7,
+              "stale": 0
+            }
+          }
+        },
+        {
+          "t": 8,
+          "phase": "fault",
+          "probes": {
+            "public": {
+              "statuses": {
+                "200": 4
+              },
+              "maxMs": 3,
+              "stale": 0
+            },
+            "signedIn": {
+              "statuses": {
+                "200": 4
+              },
+              "maxMs": 12,
+              "stale": 0
+            },
+            "ready": {
+              "statuses": {
+                "200": 4
+              },
+              "maxMs": 7,
+              "stale": 0
+            },
+            "live": {
+              "statuses": {
+                "200": 4
+              },
+              "maxMs": 7,
+              "stale": 0
+            }
+          }
+        },
+        {
+          "t": 9,
+          "phase": "fault",
+          "probes": {
+            "public": {
+              "statuses": {
+                "200": 4
+              },
+              "maxMs": 4,
+              "stale": 0
+            },
+            "signedIn": {
+              "statuses": {
+                "200": 4
+              },
+              "maxMs": 13,
+              "stale": 0
+            },
+            "ready": {
+              "statuses": {
+                "200": 4
+              },
+              "maxMs": 10,
+              "stale": 0
+            },
+            "live": {
+              "statuses": {
+                "200": 4
+              },
+              "maxMs": 9,
+              "stale": 0
+            }
+          }
+        },
+        {
+          "t": 10,
+          "phase": "fault",
+          "probes": {
+            "public": {
+              "statuses": {
+                "200": 4
+              },
+              "maxMs": 8,
+              "stale": 0
+            },
+            "signedIn": {
+              "statuses": {
+                "200": 4
+              },
+              "maxMs": 12,
+              "stale": 0
+            },
+            "ready": {
+              "statuses": {
+                "200": 4
+              },
+              "maxMs": 9,
+              "stale": 0
+            },
+            "live": {
+              "statuses": {
+                "200": 4
+              },
+              "maxMs": 7,
+              "stale": 0
+            }
+          }
+        },
+        {
+          "t": 11,
+          "phase": "fault",
+          "probes": {
+            "public": {
+              "statuses": {
+                "200": 4
+              },
+              "maxMs": 3,
+              "stale": 0
+            },
+            "signedIn": {
+              "statuses": {
+                "200": 4
+              },
+              "maxMs": 12,
+              "stale": 0
+            },
+            "ready": {
+              "statuses": {
+                "200": 4
+              },
+              "maxMs": 11,
+              "stale": 0
+            },
+            "live": {
+              "statuses": {
+                "200": 4
+              },
+              "maxMs": 9,
+              "stale": 0
+            }
+          }
+        },
+        {
+          "t": 12,
+          "phase": "fault",
+          "probes": {
+            "public": {
+              "statuses": {
+                "200": 4
+              },
+              "maxMs": 4,
+              "stale": 0
+            },
+            "signedIn": {
+              "statuses": {
+                "200": 4
+              },
+              "maxMs": 11,
+              "stale": 0
+            },
+            "ready": {
+              "statuses": {
+                "200": 4
+              },
+              "maxMs": 7,
+              "stale": 0
+            },
+            "live": {
+              "statuses": {
+                "200": 4
+              },
+              "maxMs": 7,
+              "stale": 0
+            }
+          }
+        },
+        {
+          "t": 13,
+          "phase": "after",
+          "probes": {
+            "public": {
+              "statuses": {
+                "200": 4
+              },
+              "maxMs": 5,
+              "stale": 0
+            },
+            "signedIn": {
+              "statuses": {
+                "200": 4
+              },
+              "maxMs": 18,
+              "stale": 0
+            },
+            "ready": {
+              "statuses": {
+                "200": 4
+              },
+              "maxMs": 10,
+              "stale": 0
+            },
+            "live": {
+              "statuses": {
+                "200": 4
+              },
+              "maxMs": 8,
+              "stale": 0
+            }
+          }
+        },
+        {
+          "t": 14,
+          "phase": "after",
+          "probes": {
+            "public": {
+              "statuses": {
+                "200": 4
+              },
+              "maxMs": 12,
+              "stale": 0
+            },
+            "signedIn": {
+              "statuses": {
+                "200": 4
+              },
+              "maxMs": 19,
+              "stale": 0
+            },
+            "ready": {
+              "statuses": {
+                "200": 4
+              },
+              "maxMs": 13,
+              "stale": 0
+            },
+            "live": {
+              "statuses": {
+                "200": 4
+              },
+              "maxMs": 11,
+              "stale": 0
+            }
+          }
+        },
+        {
+          "t": 15,
+          "phase": "after",
+          "probes": {
+            "public": {
+              "statuses": {
+                "200": 4
+              },
+              "maxMs": 6,
+              "stale": 0
+            },
+            "signedIn": {
+              "statuses": {
+                "200": 4
+              },
+              "maxMs": 17,
+              "stale": 0
+            },
+            "ready": {
+              "statuses": {
+                "200": 4
+              },
+              "maxMs": 11,
+              "stale": 0
+            },
+            "live": {
+              "statuses": {
+                "200": 4
+              },
+              "maxMs": 8,
+              "stale": 0
+            }
+          }
+        },
+        {
+          "t": 16,
+          "phase": "after",
+          "probes": {
+            "public": {
+              "statuses": {
+                "200": 4
+              },
+              "maxMs": 12,
+              "stale": 0
+            },
+            "signedIn": {
+              "statuses": {
+                "200": 4
+              },
+              "maxMs": 16,
+              "stale": 0
+            },
+            "ready": {
+              "statuses": {
+                "200": 4
+              },
+              "maxMs": 10,
+              "stale": 0
+            },
+            "live": {
+              "statuses": {
+                "200": 4
+              },
+              "maxMs": 7,
+              "stale": 0
+            }
+          }
+        },
+        {
+          "t": 17,
+          "phase": "after",
+          "probes": {
+            "public": {
+              "statuses": {
+                "200": 4
+              },
+              "maxMs": 4,
+              "stale": 0
+            },
+            "signedIn": {
+              "statuses": {
+                "200": 4
+              },
+              "maxMs": 20,
+              "stale": 0
+            },
+            "ready": {
+              "statuses": {
+                "200": 4
+              },
+              "maxMs": 16,
+              "stale": 0
+            },
+            "live": {
+              "statuses": {
+                "200": 4
+              },
+              "maxMs": 15,
+              "stale": 0
+            }
+          }
+        },
+        {
+          "t": 18,
+          "phase": "after",
+          "probes": {
+            "public": {
+              "statuses": {
+                "200": 4
+              },
+              "maxMs": 5,
+              "stale": 0
+            },
+            "signedIn": {
+              "statuses": {
+                "200": 4
+              },
+              "maxMs": 17,
+              "stale": 0
+            },
+            "ready": {
+              "statuses": {
+                "200": 4
+              },
+              "maxMs": 9,
+              "stale": 0
+            },
+            "live": {
+              "statuses": {
+                "200": 4
+              },
+              "maxMs": 7,
+              "stale": 0
+            }
+          }
+        },
+        {
+          "t": 19,
+          "phase": "after",
+          "probes": {
+            "public": {
+              "statuses": {
+                "200": 4
+              },
+              "maxMs": 4,
+              "stale": 0
+            },
+            "signedIn": {
+              "statuses": {
+                "200": 4
+              },
+              "maxMs": 14,
+              "stale": 0
+            },
+            "ready": {
+              "statuses": {
+                "200": 4
+              },
+              "maxMs": 11,
+              "stale": 0
+            },
+            "live": {
+              "statuses": {
+                "200": 4
+              },
+              "maxMs": 9,
+              "stale": 0
+            }
+          }
+        },
+        {
+          "t": 20,
+          "phase": "after",
+          "probes": {
+            "public": {
+              "statuses": {
+                "200": 4
+              },
+              "maxMs": 4,
+              "stale": 0
+            },
+            "signedIn": {
+              "statuses": {
+                "200": 4
+              },
+              "maxMs": 12,
+              "stale": 0
+            },
+            "ready": {
+              "statuses": {
+                "200": 4
+              },
+              "maxMs": 8,
+              "stale": 0
+            },
+            "live": {
+              "statuses": {
+                "200": 4
+              },
+              "maxMs": 8,
+              "stale": 0
+            }
+          }
+        },
+        {
+          "t": 21,
+          "phase": "after",
+          "probes": {
+            "public": {
+              "statuses": {
+                "200": 4
+              },
+              "maxMs": 7,
+              "stale": 0
+            },
+            "signedIn": {
+              "statuses": {
+                "200": 4
+              },
+              "maxMs": 25,
+              "stale": 0
+            },
+            "ready": {
+              "statuses": {
+                "200": 4
+              },
+              "maxMs": 10,
+              "stale": 0
+            },
+            "live": {
+              "statuses": {
+                "200": 4
+              },
+              "maxMs": 9,
+              "stale": 0
+            }
+          }
+        },
+        {
+          "t": 22,
+          "phase": "after",
+          "probes": {
+            "public": {
+              "statuses": {
+                "200": 4
+              },
+              "maxMs": 4,
+              "stale": 0
+            },
+            "signedIn": {
+              "statuses": {
+                "200": 4
+              },
+              "maxMs": 14,
+              "stale": 0
+            },
+            "ready": {
+              "statuses": {
+                "200": 4
+              },
+              "maxMs": 12,
+              "stale": 0
+            },
+            "live": {
+              "statuses": {
+                "200": 4
+              },
+              "maxMs": 8,
+              "stale": 0
+            }
+          }
+        }
+      ],
+      "summary": {
+        "public": {
+          "statuses": {
+            "200": 91,
+            "no-answer": 1
+          },
+          "servedStale": 0,
+          "slowestMs": 48,
+          "firstNon200AtSecond": 5,
+          "lastNon200AtSecond": 5,
+          "secondsToRecoverAfterFault": 0
+        },
+        "signedIn": {
+          "statuses": {
+            "200": 91,
+            "no-answer": 1
+          },
+          "servedStale": 0,
+          "slowestMs": 59,
+          "firstNon200AtSecond": 5,
+          "lastNon200AtSecond": 5,
+          "secondsToRecoverAfterFault": 0
+        },
+        "ready": {
+          "statuses": {
+            "200": 92
+          },
+          "servedStale": 0,
+          "slowestMs": 43,
+          "firstNon200AtSecond": null,
+          "lastNon200AtSecond": null,
+          "secondsToRecoverAfterFault": 0
+        },
+        "live": {
+          "statuses": {
+            "200": 92
+          },
+          "servedStale": 0,
+          "slowestMs": 37,
+          "firstNon200AtSecond": null,
+          "lastNon200AtSecond": null,
+          "secondsToRecoverAfterFault": 0
+        },
+        "survivorAlive": true,
+        "victimExited": true
+      }
+    },
+    {
+      "name": "instance-drained",
+      "what": "Two instances behind a balancer that probes readiness once a second; one instance is asked to stop (rolling restart) with a 3s drain",
+      "faultSeconds": 8,
+      "timeline": [
+        {
+          "t": 0,
+          "phase": "before",
+          "probes": {
+            "public": {
+              "statuses": {
+                "200": 4
+              },
+              "maxMs": 46,
+              "stale": 0
+            },
+            "signedIn": {
+              "statuses": {
+                "200": 4
+              },
+              "maxMs": 60,
+              "stale": 0
+            },
+            "ready": {
+              "statuses": {
+                "200": 4
+              },
+              "maxMs": 56,
+              "stale": 0
+            },
+            "live": {
+              "statuses": {
+                "200": 4
+              },
+              "maxMs": 51,
+              "stale": 0
+            }
+          }
+        },
+        {
+          "t": 1,
+          "phase": "before",
+          "probes": {
+            "public": {
+              "statuses": {
+                "200": 4
+              },
+              "maxMs": 7,
+              "stale": 0
+            },
+            "signedIn": {
+              "statuses": {
+                "200": 4
+              },
+              "maxMs": 20,
+              "stale": 0
+            },
+            "ready": {
+              "statuses": {
+                "200": 4
+              },
+              "maxMs": 9,
+              "stale": 0
+            },
+            "live": {
+              "statuses": {
+                "200": 4
+              },
+              "maxMs": 7,
+              "stale": 0
+            }
+          }
+        },
+        {
+          "t": 2,
+          "phase": "before",
+          "probes": {
+            "public": {
+              "statuses": {
+                "200": 4
+              },
+              "maxMs": 6,
+              "stale": 0
+            },
+            "signedIn": {
+              "statuses": {
+                "200": 4
+              },
+              "maxMs": 15,
+              "stale": 0
+            },
+            "ready": {
+              "statuses": {
+                "200": 4
+              },
+              "maxMs": 9,
+              "stale": 0
+            },
+            "live": {
+              "statuses": {
+                "200": 4
+              },
+              "maxMs": 7,
+              "stale": 0
+            }
+          }
+        },
+        {
+          "t": 3,
+          "phase": "before",
+          "probes": {
+            "public": {
+              "statuses": {
+                "200": 4
+              },
+              "maxMs": 4,
+              "stale": 0
+            },
+            "signedIn": {
+              "statuses": {
+                "200": 4
+              },
+              "maxMs": 14,
+              "stale": 0
+            },
+            "ready": {
+              "statuses": {
+                "200": 4
+              },
+              "maxMs": 8,
+              "stale": 0
+            },
+            "live": {
+              "statuses": {
+                "200": 4
+              },
+              "maxMs": 6,
+              "stale": 0
+            }
+          }
+        },
+        {
+          "t": 4,
+          "phase": "before",
+          "probes": {
+            "public": {
+              "statuses": {
+                "200": 4
+              },
+              "maxMs": 6,
+              "stale": 0
+            },
+            "signedIn": {
+              "statuses": {
+                "200": 4
+              },
+              "maxMs": 15,
+              "stale": 0
+            },
+            "ready": {
+              "statuses": {
+                "200": 4
+              },
+              "maxMs": 8,
+              "stale": 0
+            },
+            "live": {
+              "statuses": {
+                "200": 4
+              },
+              "maxMs": 7,
+              "stale": 0
+            }
+          }
+        },
+        {
+          "t": 5,
+          "phase": "fault",
+          "probes": {
+            "public": {
+              "statuses": {
+                "200": 4
+              },
+              "maxMs": 10,
+              "stale": 0
+            },
+            "signedIn": {
+              "statuses": {
+                "200": 4
+              },
+              "maxMs": 16,
+              "stale": 0
+            },
+            "ready": {
+              "statuses": {
+                "200": 4
+              },
+              "maxMs": 14,
+              "stale": 0
+            },
+            "live": {
+              "statuses": {
+                "200": 4
+              },
+              "maxMs": 12,
+              "stale": 0
+            }
+          }
+        },
+        {
+          "t": 6,
+          "phase": "fault",
+          "probes": {
+            "public": {
+              "statuses": {
+                "200": 4
+              },
+              "maxMs": 4,
+              "stale": 0
+            },
+            "signedIn": {
+              "statuses": {
+                "200": 4
+              },
+              "maxMs": 12,
+              "stale": 0
+            },
+            "ready": {
+              "statuses": {
+                "200": 4
+              },
+              "maxMs": 11,
+              "stale": 0
+            },
+            "live": {
+              "statuses": {
+                "200": 4
+              },
+              "maxMs": 8,
+              "stale": 0
+            }
+          }
+        },
+        {
+          "t": 7,
+          "phase": "fault",
+          "probes": {
+            "public": {
+              "statuses": {
+                "200": 4
+              },
+              "maxMs": 4,
+              "stale": 0
+            },
+            "signedIn": {
+              "statuses": {
+                "200": 4
+              },
+              "maxMs": 15,
+              "stale": 0
+            },
+            "ready": {
+              "statuses": {
+                "200": 4
+              },
+              "maxMs": 10,
+              "stale": 0
+            },
+            "live": {
+              "statuses": {
+                "200": 4
+              },
+              "maxMs": 9,
+              "stale": 0
+            }
+          }
+        },
+        {
+          "t": 8,
+          "phase": "fault",
+          "probes": {
+            "public": {
+              "statuses": {
+                "200": 4
+              },
+              "maxMs": 5,
+              "stale": 0
+            },
+            "signedIn": {
+              "statuses": {
+                "200": 4
+              },
+              "maxMs": 27,
+              "stale": 0
+            },
+            "ready": {
+              "statuses": {
+                "200": 4
+              },
+              "maxMs": 14,
+              "stale": 0
+            },
+            "live": {
+              "statuses": {
+                "200": 4
+              },
+              "maxMs": 10,
+              "stale": 0
+            }
+          }
+        },
+        {
+          "t": 9,
+          "phase": "fault",
+          "probes": {
+            "public": {
+              "statuses": {
+                "200": 4
+              },
+              "maxMs": 5,
+              "stale": 0
+            },
+            "signedIn": {
+              "statuses": {
+                "200": 4
+              },
+              "maxMs": 13,
+              "stale": 0
+            },
+            "ready": {
+              "statuses": {
+                "200": 4
+              },
+              "maxMs": 9,
+              "stale": 0
+            },
+            "live": {
+              "statuses": {
+                "200": 4
+              },
+              "maxMs": 7,
+              "stale": 0
+            }
+          }
+        },
+        {
+          "t": 10,
+          "phase": "fault",
+          "probes": {
+            "public": {
+              "statuses": {
+                "200": 4
+              },
+              "maxMs": 7,
+              "stale": 0
+            },
+            "signedIn": {
+              "statuses": {
+                "200": 4
+              },
+              "maxMs": 12,
+              "stale": 0
+            },
+            "ready": {
+              "statuses": {
+                "200": 4
+              },
+              "maxMs": 10,
+              "stale": 0
+            },
+            "live": {
+              "statuses": {
+                "200": 4
+              },
+              "maxMs": 8,
+              "stale": 0
+            }
+          }
+        },
+        {
+          "t": 11,
+          "phase": "fault",
+          "probes": {
+            "public": {
+              "statuses": {
+                "200": 4
+              },
+              "maxMs": 4,
+              "stale": 0
+            },
+            "signedIn": {
+              "statuses": {
+                "200": 4
+              },
+              "maxMs": 12,
+              "stale": 0
+            },
+            "ready": {
+              "statuses": {
+                "200": 4
+              },
+              "maxMs": 8,
+              "stale": 0
+            },
+            "live": {
+              "statuses": {
+                "200": 4
+              },
+              "maxMs": 6,
+              "stale": 0
+            }
+          }
+        },
+        {
+          "t": 12,
+          "phase": "fault",
+          "probes": {
+            "public": {
+              "statuses": {
+                "200": 4
+              },
+              "maxMs": 4,
+              "stale": 0
+            },
+            "signedIn": {
+              "statuses": {
+                "200": 4
+              },
+              "maxMs": 12,
+              "stale": 0
+            },
+            "ready": {
+              "statuses": {
+                "200": 4
+              },
+              "maxMs": 8,
+              "stale": 0
+            },
+            "live": {
+              "statuses": {
+                "200": 4
+              },
+              "maxMs": 7,
+              "stale": 0
+            }
+          }
+        },
+        {
+          "t": 13,
+          "phase": "after",
+          "probes": {
+            "public": {
+              "statuses": {
+                "200": 4
+              },
+              "maxMs": 5,
+              "stale": 0
+            },
+            "signedIn": {
+              "statuses": {
+                "200": 4
+              },
+              "maxMs": 15,
+              "stale": 0
+            },
+            "ready": {
+              "statuses": {
+                "200": 4
+              },
+              "maxMs": 10,
+              "stale": 0
+            },
+            "live": {
+              "statuses": {
+                "200": 4
+              },
+              "maxMs": 8,
+              "stale": 0
+            }
+          }
+        },
+        {
+          "t": 14,
+          "phase": "after",
+          "probes": {
+            "public": {
+              "statuses": {
+                "200": 4
+              },
+              "maxMs": 4,
+              "stale": 0
+            },
+            "signedIn": {
+              "statuses": {
+                "200": 4
+              },
+              "maxMs": 12,
+              "stale": 0
+            },
+            "ready": {
+              "statuses": {
+                "200": 4
+              },
+              "maxMs": 10,
+              "stale": 0
+            },
+            "live": {
+              "statuses": {
+                "200": 4
+              },
+              "maxMs": 8,
+              "stale": 0
+            }
+          }
+        },
+        {
+          "t": 15,
+          "phase": "after",
+          "probes": {
+            "public": {
+              "statuses": {
+                "200": 4
+              },
+              "maxMs": 4,
+              "stale": 0
+            },
+            "signedIn": {
+              "statuses": {
+                "200": 4
+              },
+              "maxMs": 14,
+              "stale": 0
+            },
+            "ready": {
+              "statuses": {
+                "200": 4
+              },
+              "maxMs": 10,
+              "stale": 0
+            },
+            "live": {
+              "statuses": {
+                "200": 4
+              },
+              "maxMs": 8,
+              "stale": 0
+            }
+          }
+        },
+        {
+          "t": 16,
+          "phase": "after",
+          "probes": {
+            "public": {
+              "statuses": {
+                "200": 4
+              },
+              "maxMs": 13,
+              "stale": 0
+            },
+            "signedIn": {
+              "statuses": {
+                "200": 4
+              },
+              "maxMs": 17,
+              "stale": 0
+            },
+            "ready": {
+              "statuses": {
+                "200": 4
+              },
+              "maxMs": 11,
+              "stale": 0
+            },
+            "live": {
+              "statuses": {
+                "200": 4
+              },
+              "maxMs": 9,
+              "stale": 0
+            }
+          }
+        },
+        {
+          "t": 17,
+          "phase": "after",
+          "probes": {
+            "public": {
+              "statuses": {
+                "200": 4
+              },
+              "maxMs": 4,
+              "stale": 0
+            },
+            "signedIn": {
+              "statuses": {
+                "200": 4
+              },
+              "maxMs": 13,
+              "stale": 0
+            },
+            "ready": {
+              "statuses": {
+                "200": 4
+              },
+              "maxMs": 12,
+              "stale": 0
+            },
+            "live": {
+              "statuses": {
+                "200": 4
+              },
+              "maxMs": 11,
+              "stale": 0
+            }
+          }
+        },
+        {
+          "t": 18,
+          "phase": "after",
+          "probes": {
+            "public": {
+              "statuses": {
+                "200": 4
+              },
+              "maxMs": 4,
+              "stale": 0
+            },
+            "signedIn": {
+              "statuses": {
+                "200": 4
+              },
+              "maxMs": 12,
+              "stale": 0
+            },
+            "ready": {
+              "statuses": {
+                "200": 4
+              },
+              "maxMs": 9,
+              "stale": 0
+            },
+            "live": {
+              "statuses": {
+                "200": 4
+              },
+              "maxMs": 8,
+              "stale": 0
+            }
+          }
+        },
+        {
+          "t": 19,
+          "phase": "after",
+          "probes": {
+            "public": {
+              "statuses": {
+                "200": 4
+              },
+              "maxMs": 4,
+              "stale": 0
+            },
+            "signedIn": {
+              "statuses": {
+                "200": 4
+              },
+              "maxMs": 13,
+              "stale": 0
+            },
+            "ready": {
+              "statuses": {
+                "200": 4
+              },
+              "maxMs": 8,
+              "stale": 0
+            },
+            "live": {
+              "statuses": {
+                "200": 4
+              },
+              "maxMs": 8,
+              "stale": 0
+            }
+          }
+        },
+        {
+          "t": 20,
+          "phase": "after",
+          "probes": {
+            "public": {
+              "statuses": {
+                "200": 4
+              },
+              "maxMs": 7,
+              "stale": 0
+            },
+            "signedIn": {
+              "statuses": {
+                "200": 4
+              },
+              "maxMs": 15,
+              "stale": 0
+            },
+            "ready": {
+              "statuses": {
+                "200": 4
+              },
+              "maxMs": 9,
+              "stale": 0
+            },
+            "live": {
+              "statuses": {
+                "200": 4
+              },
+              "maxMs": 8,
+              "stale": 0
+            }
+          }
+        },
+        {
+          "t": 21,
+          "phase": "after",
+          "probes": {
+            "public": {
+              "statuses": {
+                "200": 4
+              },
+              "maxMs": 7,
+              "stale": 0
+            },
+            "signedIn": {
+              "statuses": {
+                "200": 4
+              },
+              "maxMs": 20,
+              "stale": 0
+            },
+            "ready": {
+              "statuses": {
+                "200": 4
+              },
+              "maxMs": 17,
+              "stale": 0
+            },
+            "live": {
+              "statuses": {
+                "200": 4
+              },
+              "maxMs": 15,
+              "stale": 0
+            }
+          }
+        },
+        {
+          "t": 22,
+          "phase": "after",
+          "probes": {
+            "public": {
+              "statuses": {
+                "200": 4
+              },
+              "maxMs": 4,
+              "stale": 0
+            },
+            "signedIn": {
+              "statuses": {
+                "200": 4
+              },
+              "maxMs": 13,
+              "stale": 0
+            },
+            "ready": {
+              "statuses": {
+                "200": 4
+              },
+              "maxMs": 9,
+              "stale": 0
+            },
+            "live": {
+              "statuses": {
+                "200": 4
+              },
+              "maxMs": 7,
+              "stale": 0
+            }
+          }
+        }
+      ],
+      "summary": {
+        "public": {
+          "statuses": {
+            "200": 92
+          },
+          "servedStale": 0,
+          "slowestMs": 46,
+          "firstNon200AtSecond": null,
+          "lastNon200AtSecond": null,
+          "secondsToRecoverAfterFault": 0
+        },
+        "signedIn": {
+          "statuses": {
+            "200": 92
+          },
+          "servedStale": 0,
+          "slowestMs": 60,
+          "firstNon200AtSecond": null,
+          "lastNon200AtSecond": null,
+          "secondsToRecoverAfterFault": 0
+        },
+        "ready": {
+          "statuses": {
+            "200": 92
+          },
+          "servedStale": 0,
+          "slowestMs": 56,
+          "firstNon200AtSecond": null,
+          "lastNon200AtSecond": null,
+          "secondsToRecoverAfterFault": 0
+        },
+        "live": {
+          "statuses": {
+            "200": 92
+          },
+          "servedStale": 0,
+          "slowestMs": 51,
+          "firstNon200AtSecond": null,
+          "lastNon200AtSecond": null,
+          "secondsToRecoverAfterFault": 0
+        },
+        "survivorAlive": true,
+        "victimExited": true
+      }
+    }
+  ]
+}

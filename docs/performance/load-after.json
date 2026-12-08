@@ -1,0 +1,706 @@
+{
+  "label": "after",
+  "at": "2026-11-30T01:01:12.451Z",
+  "node": "v24.22.1",
+  "instances": 1,
+  "secondsPerStage": 8,
+  "serverEnv": [],
+  "scenarios": [
+    {
+      "name": "public-catalog",
+      "what": "GET catalog products, one product plans, site home (no sign-in)",
+      "stages": [
+        {
+          "connections": 10,
+          "seconds": 8,
+          "requests": 5275,
+          "rps": 659.3,
+          "okRps": 659.3,
+          "p50": 6.2,
+          "p95": 67.8,
+          "p99": 85.7,
+          "max": 179.4,
+          "errorPct": 0,
+          "statuses": {
+            "200": 5275
+          },
+          "dbConnectionsMax": 5,
+          "dbRunningMax": 4,
+          "rssMaxMb": 291,
+          "loopP99MaxMs": 108,
+          "cpuAvgPct": 47
+        },
+        {
+          "connections": 50,
+          "seconds": 8,
+          "requests": 17029,
+          "rps": 2124.9,
+          "okRps": 2124.9,
+          "p50": 15.8,
+          "p95": 64,
+          "p99": 94.4,
+          "max": 390,
+          "errorPct": 0,
+          "statuses": {
+            "200": 17029
+          },
+          "dbConnectionsMax": 5,
+          "dbRunningMax": 1,
+          "rssMaxMb": 344,
+          "loopP99MaxMs": 94,
+          "cpuAvgPct": 83
+        },
+        {
+          "connections": 200,
+          "seconds": 8.1,
+          "requests": 21704,
+          "rps": 2690.1,
+          "okRps": 2690.1,
+          "p50": 61.4,
+          "p95": 116,
+          "p99": 161.2,
+          "max": 5317.6,
+          "errorPct": 0,
+          "statuses": {
+            "200": 21704
+          },
+          "dbConnectionsMax": 5,
+          "dbRunningMax": 0,
+          "rssMaxMb": 368,
+          "loopP99MaxMs": 159,
+          "cpuAvgPct": 85
+        },
+        {
+          "connections": 500,
+          "seconds": 8.2,
+          "requests": 23086,
+          "rps": 2827.8,
+          "okRps": 2827.8,
+          "p50": 164.9,
+          "p95": 276.6,
+          "p99": 356.5,
+          "max": 1971.5,
+          "errorPct": 0,
+          "statuses": {
+            "200": 23086
+          },
+          "dbConnectionsMax": 5,
+          "dbRunningMax": 0,
+          "rssMaxMb": 397,
+          "loopP99MaxMs": 289,
+          "cpuAvgPct": 87
+        }
+      ]
+    },
+    {
+      "name": "company-dashboard",
+      "what": "GET auth/me, subscriptions, members/usage as a company owner",
+      "stages": [
+        {
+          "connections": 10,
+          "seconds": 8,
+          "requests": 2707,
+          "rps": 337.7,
+          "okRps": 337.7,
+          "p50": 23.1,
+          "p95": 63.2,
+          "p99": 81.5,
+          "max": 107.2,
+          "errorPct": 0,
+          "statuses": {
+            "200": 2707
+          },
+          "dbConnectionsMax": 10,
+          "dbRunningMax": 1,
+          "rssMaxMb": 301,
+          "loopP99MaxMs": 53,
+          "cpuAvgPct": 95
+        },
+        {
+          "connections": 50,
+          "seconds": 8.1,
+          "requests": 3116,
+          "rps": 385.6,
+          "okRps": 385.6,
+          "p50": 123.3,
+          "p95": 187.5,
+          "p99": 209.6,
+          "max": 271.7,
+          "errorPct": 0,
+          "statuses": {
+            "200": 3116
+          },
+          "dbConnectionsMax": 10,
+          "dbRunningMax": 1,
+          "rssMaxMb": 339,
+          "loopP99MaxMs": 53,
+          "cpuAvgPct": 86
+        },
+        {
+          "connections": 200,
+          "seconds": 8.2,
+          "requests": 3998,
+          "rps": 486.4,
+          "okRps": 486.4,
+          "p50": 403.6,
+          "p95": 543.4,
+          "p99": 589.8,
+          "max": 634.4,
+          "errorPct": 0,
+          "statuses": {
+            "200": 3998
+          },
+          "dbConnectionsMax": 10,
+          "dbRunningMax": 1,
+          "rssMaxMb": 341,
+          "loopP99MaxMs": 49,
+          "cpuAvgPct": 81
+        },
+        {
+          "connections": 500,
+          "seconds": 8.7,
+          "requests": 3985,
+          "rps": 457.8,
+          "okRps": 457.8,
+          "p50": 1041.7,
+          "p95": 1409.2,
+          "p99": 1532,
+          "max": 1604.8,
+          "errorPct": 0,
+          "statuses": {
+            "200": 3985
+          },
+          "dbConnectionsMax": 10,
+          "dbRunningMax": 8,
+          "rssMaxMb": 371,
+          "loopP99MaxMs": 84,
+          "cpuAvgPct": 84
+        }
+      ]
+    },
+    {
+      "name": "members-list",
+      "what": "GET members (50 a page): 1 in 5 from the 2,000-person company at a random page, the rest small companies",
+      "stages": [
+        {
+          "connections": 10,
+          "seconds": 8,
+          "requests": 3163,
+          "rps": 395,
+          "okRps": 395,
+          "p50": 15.5,
+          "p95": 65.8,
+          "p99": 84.6,
+          "max": 108.6,
+          "errorPct": 0,
+          "statuses": {
+            "200": 3163
+          },
+          "dbConnectionsMax": 10,
+          "dbRunningMax": 1,
+          "rssMaxMb": 323,
+          "loopP99MaxMs": 65,
+          "cpuAvgPct": 79
+        },
+        {
+          "connections": 50,
+          "seconds": 8.1,
+          "requests": 3279,
+          "rps": 406.5,
+          "okRps": 406.5,
+          "p50": 112.9,
+          "p95": 185.5,
+          "p99": 208.7,
+          "max": 271.9,
+          "errorPct": 0,
+          "statuses": {
+            "200": 3279
+          },
+          "dbConnectionsMax": 10,
+          "dbRunningMax": 2,
+          "rssMaxMb": 357,
+          "loopP99MaxMs": 62,
+          "cpuAvgPct": 69
+        },
+        {
+          "connections": 200,
+          "seconds": 8.3,
+          "requests": 3156,
+          "rps": 382.5,
+          "okRps": 382.5,
+          "p50": 499.9,
+          "p95": 767.2,
+          "p99": 801,
+          "max": 1181.3,
+          "errorPct": 0,
+          "statuses": {
+            "200": 3156
+          },
+          "dbConnectionsMax": 10,
+          "dbRunningMax": 3,
+          "rssMaxMb": 357,
+          "loopP99MaxMs": 78,
+          "cpuAvgPct": 61
+        },
+        {
+          "connections": 500,
+          "seconds": 8.8,
+          "requests": 4553,
+          "rps": 516.9,
+          "okRps": 294.1,
+          "p50": 978.5,
+          "p95": 2187.5,
+          "p99": 2286.4,
+          "max": 2489.7,
+          "errorPct": 43.1,
+          "statuses": {
+            "200": 2590,
+            "429": 1963
+          },
+          "dbConnectionsMax": 10,
+          "dbRunningMax": 7,
+          "rssMaxMb": 390,
+          "loopP99MaxMs": 112,
+          "cpuAvgPct": 67
+        }
+      ]
+    },
+    {
+      "name": "admin-lists",
+      "what": "Platform staff: companies page, company search, audit log page, subscriptions page, overview",
+      "stages": [
+        {
+          "connections": 10,
+          "seconds": 8.1,
+          "requests": 1047,
+          "rps": 130,
+          "okRps": 130,
+          "p50": 83.6,
+          "p95": 122.8,
+          "p99": 179.8,
+          "max": 258.6,
+          "errorPct": 0,
+          "statuses": {
+            "200": 1047
+          },
+          "dbConnectionsMax": 10,
+          "dbRunningMax": 7,
+          "rssMaxMb": 308,
+          "loopP99MaxMs": 61,
+          "cpuAvgPct": 59
+        },
+        {
+          "connections": 50,
+          "seconds": 8.4,
+          "requests": 1257,
+          "rps": 149.6,
+          "okRps": 149.6,
+          "p50": 288.5,
+          "p95": 607.2,
+          "p99": 713.9,
+          "max": 865.7,
+          "errorPct": 0,
+          "statuses": {
+            "200": 1257
+          },
+          "dbConnectionsMax": 10,
+          "dbRunningMax": 8,
+          "rssMaxMb": 343,
+          "loopP99MaxMs": 72,
+          "cpuAvgPct": 50
+        },
+        {
+          "connections": 200,
+          "seconds": 8.8,
+          "requests": 1400,
+          "rps": 159.2,
+          "okRps": 158.1,
+          "p50": 1099.8,
+          "p95": 2231.9,
+          "p99": 2490.8,
+          "max": 2516.4,
+          "errorPct": 0.7,
+          "statuses": {
+            "200": 1390,
+            "503": 10
+          },
+          "dbConnectionsMax": 10,
+          "dbRunningMax": 8,
+          "rssMaxMb": 355,
+          "loopP99MaxMs": 89,
+          "cpuAvgPct": 50
+        },
+        {
+          "connections": 500,
+          "seconds": 9.7,
+          "requests": 1745,
+          "rps": 179.3,
+          "okRps": 179.3,
+          "p50": 2750,
+          "p95": 3060.5,
+          "p99": 3085,
+          "max": 3112.6,
+          "errorPct": 0,
+          "statuses": {
+            "200": 1745
+          },
+          "dbConnectionsMax": 10,
+          "dbRunningMax": 10,
+          "rssMaxMb": 392,
+          "loopP99MaxMs": 173,
+          "cpuAvgPct": 54
+        }
+      ]
+    },
+    {
+      "name": "login",
+      "what": "POST auth/login with a correct password (Argon2id verify, new session row, audit row)",
+      "stages": [
+        {
+          "connections": 10,
+          "seconds": 8.2,
+          "requests": 304,
+          "rps": 37.2,
+          "okRps": 37.2,
+          "p50": 224.1,
+          "p95": 568,
+          "p99": 679.8,
+          "max": 713.7,
+          "errorPct": 0,
+          "statuses": {
+            "200": 304
+          },
+          "dbConnectionsMax": 10,
+          "dbRunningMax": 2,
+          "rssMaxMb": 290,
+          "loopP99MaxMs": 80,
+          "cpuAvgPct": 116
+        },
+        {
+          "connections": 50,
+          "seconds": 9.4,
+          "requests": 441,
+          "rps": 46.9,
+          "okRps": 46.9,
+          "p50": 990.1,
+          "p95": 1409.2,
+          "p99": 1486.3,
+          "max": 1503.5,
+          "errorPct": 0,
+          "statuses": {
+            "200": 441
+          },
+          "dbConnectionsMax": 10,
+          "dbRunningMax": 3,
+          "rssMaxMb": 331,
+          "loopP99MaxMs": 80,
+          "cpuAvgPct": 115
+        },
+        {
+          "connections": 200,
+          "seconds": 9.7,
+          "requests": 1096,
+          "rps": 113.3,
+          "okRps": 42.1,
+          "p50": 990.4,
+          "p95": 3398.1,
+          "p99": 3513.1,
+          "max": 3681.3,
+          "errorPct": 62.9,
+          "statuses": {
+            "200": 407,
+            "503": 689
+          },
+          "dbConnectionsMax": 10,
+          "dbRunningMax": 6,
+          "rssMaxMb": 366,
+          "loopP99MaxMs": 86,
+          "cpuAvgPct": 121
+        },
+        {
+          "connections": 500,
+          "seconds": 11.7,
+          "requests": 1631,
+          "rps": 139.4,
+          "okRps": 38.3,
+          "p50": 2704.3,
+          "p95": 5807.7,
+          "p99": 6020.8,
+          "max": 6209.4,
+          "errorPct": 72.5,
+          "statuses": {
+            "200": 448,
+            "503": 1183
+          },
+          "dbConnectionsMax": 10,
+          "dbRunningMax": 4,
+          "rssMaxMb": 373,
+          "loopP99MaxMs": 106,
+          "cpuAvgPct": 112
+        }
+      ]
+    },
+    {
+      "name": "refresh",
+      "what": "POST auth/refresh: each connection rotates its own session (signed in before the clock starts)",
+      "stages": [
+        {
+          "connections": 10,
+          "seconds": 8,
+          "requests": 1746,
+          "rps": 217.9,
+          "okRps": 217.9,
+          "p50": 40.1,
+          "p95": 80.6,
+          "p99": 102.1,
+          "max": 163,
+          "errorPct": 0,
+          "statuses": {
+            "200": 1746
+          },
+          "dbConnectionsMax": 10,
+          "dbRunningMax": 2,
+          "rssMaxMb": 311,
+          "loopP99MaxMs": 56,
+          "cpuAvgPct": 83
+        },
+        {
+          "connections": 50,
+          "seconds": 8.1,
+          "requests": 2235,
+          "rps": 276.2,
+          "okRps": 276.2,
+          "p50": 176,
+          "p95": 296.3,
+          "p99": 318,
+          "max": 417.1,
+          "errorPct": 0,
+          "statuses": {
+            "200": 2235
+          },
+          "dbConnectionsMax": 10,
+          "dbRunningMax": 4,
+          "rssMaxMb": 313,
+          "loopP99MaxMs": 60,
+          "cpuAvgPct": 75
+        },
+        {
+          "connections": 200,
+          "seconds": 8.4,
+          "requests": 2454,
+          "rps": 291.9,
+          "okRps": 291.9,
+          "p50": 670.4,
+          "p95": 800.9,
+          "p99": 1198,
+          "max": 1304.1,
+          "errorPct": 0,
+          "statuses": {
+            "200": 2454
+          },
+          "dbConnectionsMax": 10,
+          "dbRunningMax": 5,
+          "rssMaxMb": 336,
+          "loopP99MaxMs": 47,
+          "cpuAvgPct": 74
+        },
+        {
+          "connections": 500,
+          "seconds": 8.9,
+          "requests": 2587,
+          "rps": 289.1,
+          "okRps": 289.1,
+          "p50": 1697.7,
+          "p95": 2631.1,
+          "p99": 3501.7,
+          "max": 3611.1,
+          "errorPct": 0,
+          "statuses": {
+            "200": 2587
+          },
+          "dbConnectionsMax": 10,
+          "dbRunningMax": 3,
+          "rssMaxMb": 359,
+          "loopP99MaxMs": 56,
+          "cpuAvgPct": 75
+        }
+      ]
+    },
+    {
+      "name": "start-trial",
+      "what": "POST subscriptions/trial: a different company owner every request (transaction with a trial claim)",
+      "stages": [
+        {
+          "connections": 10,
+          "seconds": 8,
+          "requests": 1150,
+          "rps": 143.1,
+          "okRps": 143.1,
+          "p50": 67.4,
+          "p95": 117.9,
+          "p99": 172.7,
+          "max": 204.8,
+          "errorPct": 0,
+          "statuses": {
+            "201": 1150
+          },
+          "dbConnectionsMax": 10,
+          "dbRunningMax": 3,
+          "rssMaxMb": 272,
+          "loopP99MaxMs": 54,
+          "cpuAvgPct": 82
+        },
+        {
+          "connections": 50,
+          "seconds": 8.2,
+          "requests": 1316,
+          "rps": 160.3,
+          "okRps": 160.3,
+          "p50": 300.7,
+          "p95": 395.4,
+          "p99": 413,
+          "max": 470.7,
+          "errorPct": 0,
+          "statuses": {
+            "201": 1316
+          },
+          "dbConnectionsMax": 10,
+          "dbRunningMax": 2,
+          "rssMaxMb": 311,
+          "loopP99MaxMs": 54,
+          "cpuAvgPct": 74
+        },
+        {
+          "connections": 200,
+          "seconds": 8.8,
+          "requests": 1516,
+          "rps": 172.6,
+          "okRps": 156.6,
+          "p50": 1211.3,
+          "p95": 1313.7,
+          "p99": 1485.9,
+          "max": 1560.1,
+          "errorPct": 9.2,
+          "statuses": {
+            "201": 1376,
+            "429": 140
+          },
+          "dbConnectionsMax": 10,
+          "dbRunningMax": 6,
+          "rssMaxMb": 318,
+          "loopP99MaxMs": 371,
+          "cpuAvgPct": 73
+        },
+        {
+          "connections": 500,
+          "seconds": 10.2,
+          "requests": 2221,
+          "rps": 216.9,
+          "okRps": 173.9,
+          "p50": 2471.8,
+          "p95": 2874.8,
+          "p99": 2912.8,
+          "max": 2998.8,
+          "errorPct": 19.8,
+          "statuses": {
+            "201": 1781,
+            "429": 440
+          },
+          "dbConnectionsMax": 10,
+          "dbRunningMax": 10,
+          "rssMaxMb": 320,
+          "loopP99MaxMs": 275,
+          "cpuAvgPct": 73
+        }
+      ]
+    },
+    {
+      "name": "register",
+      "what": "POST auth/register: new company and owner every request (Argon2id hash, 3 inserts, audit)",
+      "stages": [
+        {
+          "connections": 10,
+          "seconds": 8.1,
+          "requests": 337,
+          "rps": 41.5,
+          "okRps": 41.5,
+          "p50": 222.2,
+          "p95": 303.4,
+          "p99": 403.6,
+          "max": 475.4,
+          "errorPct": 0,
+          "statuses": {
+            "201": 337
+          },
+          "dbConnectionsMax": 10,
+          "dbRunningMax": 2,
+          "rssMaxMb": 290,
+          "loopP99MaxMs": 71,
+          "cpuAvgPct": 116
+        },
+        {
+          "connections": 50,
+          "seconds": 8.8,
+          "requests": 400,
+          "rps": 45.4,
+          "okRps": 45.4,
+          "p50": 1101.3,
+          "p95": 1262.8,
+          "p99": 1288.7,
+          "max": 1316.8,
+          "errorPct": 0,
+          "statuses": {
+            "201": 400
+          },
+          "dbConnectionsMax": 10,
+          "dbRunningMax": 4,
+          "rssMaxMb": 343,
+          "loopP99MaxMs": 78,
+          "cpuAvgPct": 116
+        },
+        {
+          "connections": 200,
+          "seconds": 10.3,
+          "requests": 953,
+          "rps": 92.8,
+          "okRps": 40.6,
+          "p50": 1101.3,
+          "p95": 3732.4,
+          "p99": 3899.9,
+          "max": 3991.8,
+          "errorPct": 56.2,
+          "statuses": {
+            "201": 417,
+            "503": 536
+          },
+          "dbConnectionsMax": 10,
+          "dbRunningMax": 4,
+          "rssMaxMb": 379,
+          "loopP99MaxMs": 74,
+          "cpuAvgPct": 107
+        },
+        {
+          "connections": 500,
+          "seconds": 11.4,
+          "requests": 1224,
+          "rps": 107.2,
+          "okRps": 39.6,
+          "p50": 3281.1,
+          "p95": 7689.8,
+          "p99": 7920.1,
+          "max": 8077.8,
+          "errorPct": 63.1,
+          "statuses": {
+            "201": 452,
+            "503": 772
+          },
+          "dbConnectionsMax": 10,
+          "dbRunningMax": 3,
+          "rssMaxMb": 383,
+          "loopP99MaxMs": 100,
+          "cpuAvgPct": 109
+        }
+      ]
+    }
+  ]
+}

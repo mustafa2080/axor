@@ -1,0 +1,18 @@
+{
+  "0000_baseline": "06d75cc843166f2d86c6bccd194730896b522d37dcf2dbf552904e2f335badab",
+  "0001_initial_schema": "f8d1b3d4e2dd5c2a69aa649c4bd39158f222bffe295d0479f12e66ee012ad9f1",
+  "0002_add_password_changed_at": "fe15efee9b1a047c485f4566650939a15980908c4d0e78d3d5e83d751ad504e2",
+  "0003_users_full_name": "48650bbe8886ee26679e932bb4a483b0805ca3c0dd991e665881fbf01ae8dfeb",
+  "0004_query_plan_indexes": "bd1772209b6e09a67e5d9271bdffed278e867a08a1754988104aa642e8f931c0",
+  "0005_refresh_sessions_expires_idx": "803d69ef49fdc9f512b9b5c86258d19d318e148102bec1381aadbabcf3922377",
+  "0006_idempotency_keys": "906f70119d9eb3a18be7b1042ad55f1e8dc9885dd76952e79da6487386873c26",
+  "0007_site_settings": "bec030d739ab09660acd5cbc943d5d21742acbf7e5bc8a1f36c61ea4205caeb1",
+  "0008_subscriptions_trial_end_idx": "9af01cf6b9008c05cb6e807b0dfc047638b6c4b65c0645b4eb76b36df37a6bfb",
+  "0009_auth_tokens": "7a568d231f5741fe48be3f94118a9de4f201d148704bd634d5bb52026520a8bf",
+  "0010_perf_indexes": "672e81c137491f6cf80ca359468907b0417121b7c50d4cb48e4f8d64ef21c75b",
+  "0011_tenants_name_fulltext": "462ff0ea04a12d6441676c529c7a3fce1b33d2fc2e259c3cb81cbac26d86e402",
+  "0012_subscription_events_to_status_not_null": "517e99d701332a6025ce6c5599809447dac4a93c58a720fe87d2f27236ab0c4a",
+  "0013_shared_counters_and_job_leases": "ed4cd9156e4bbe455d14d8d1fc25c416c5d69e9e1d52aa268a23a0552cc3745b",
+  "0014_tenant_contact_renewals": "b1c1cba713898c0a5f131d8861da6ea6d4753400882f8ae8793004eada67442a",
+  "0015_must_change_password": "3dd2215d099455278994b345b8f5d6736a9f78ffdf80c16a5474d8d5640e474c"
+}

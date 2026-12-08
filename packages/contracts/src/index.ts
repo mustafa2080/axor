@@ -1,0 +1,483 @@
+// Wire shapes of the AXOR API (ADR-0045). Types only. Dates are ISO strings: this is what the
+// browser receives after JSON, not what a repository returns.
+
+export type TenantStatus = 'active' | 'suspended' | 'closed';
+export type TenantRole = 'owner' | 'admin' | 'member' | 'read_only';
+export type MemberStatus = 'active' | 'invited' | 'disabled';
+export type SubscriptionStatus = 'trialing' | 'active' | 'past_due' | 'canceled' | 'expired';
+export type BillingPeriod = 'monthly' | 'yearly';
+
+/** A limit of `null` means "no limit". */
+export type PlanLimits = Record<string, number | null>;
+export type PlanFeatures = Record<string, boolean>;
+
+/** GET /admin/tenants, POST /admin/tenants/:id/suspend|reactivate */
+export interface AdminTenant {
+  id: string;
+  name: string;
+  status: TenantStatus;
+  closedAt: string | null;
+  createdAt: string;
+  userCount: number;
+}
+
+/** One subscription of a company in the staff companies list. */
+export interface AdminTenantPlan {
+  productCode: string;
+  productName: string;
+  planCode: string;
+  status: SubscriptionStatus;
+  /** Whether it gives access right now (status AND end date). Computed by the server. */
+  entitled: boolean;
+}
+
+/**
+ * The company's subscription that comes first in the renewals list (`within=all` with overdue):
+ * the same `Renewal` fields as everywhere else, plus which subscription it is.
+ */
+export interface AdminTenantRenewal extends Renewal {
+  subscriptionId: string;
+  productCode: string;
+  productName: string;
+  planCode: string;
+}
+
+/** One row of GET /admin/tenants (ADR-0054): `AdminTenant` plus plans and the nearest renewal. */
+export interface AdminTenantListItem extends AdminTenant {
+  subscriptionCount: number;
+  /** One entry per subscription, ordered by system name; empty when the company has none. */
+  plans: AdminTenantPlan[];
+  /** null when nothing is waiting for a renewal (no subscription, all canceled, or ended long ago). */
+  nearestRenewal: AdminTenantRenewal | null;
+}
+
+export type AdminTenantsSort = 'created' | 'renewal';
+
+/** `meta` of GET /admin/tenants. Pass `nextCursor` back as `cursor`; null on the last page. */
+export interface AdminTenantsMeta {
+  limit: number;
+  /** Rows skipped by the older number paging; 0 when paging by cursor. */
+  offset: number;
+  sort: AdminTenantsSort;
+  /** Companies matching the filters, the same on every page. */
+  total: number;
+  nextCursor: string | null;
+}
+
+/** GET /members, PATCH /members/:id/role, POST /members/:id/disable|enable */
+export interface Member {
+  id: string;
+  email: string;
+  /** The name the member chose; null when none. */
+  fullName: string | null;
+  status: MemberStatus;
+  tenantRole: TenantRole;
+  emailVerifiedAt: string | null;
+  createdAt: string;
+}
+
+/** GET /members/usage. `limit: null` means no limit. */
+export interface MembersUsage {
+  seats: { used: number; limit: number | null };
+}
+
+/** GET /admin/subscriptions and the staff actions on one subscription. */
+export interface AdminSubscription {
+  id: string;
+  tenantId: string;
+  tenantName: string;
+  productCode: string;
+  planCode: string;
+  status: SubscriptionStatus;
+  /** Whether the company may use the system right now (status AND end date). Computed by the server. */
+  entitled: boolean;
+  trialEndsAt: string | null;
+  currentPeriodEnd: string | null;
+  canceledAt: string | null;
+  createdAt: string;
+  /** The same countdown object as `CompanySubscription.renewal`; never compute days in the client. */
+  renewal: Renewal;
+}
+
+export interface CompanyPlanTerms {
+  priceMinor: number;
+  currency: string;
+  billingPeriod: BillingPeriod;
+  trialDays: number;
+  limits: PlanLimits;
+  features: PlanFeatures;
+}
+
+/** GET /subscriptions, POST /subscriptions/trial, POST /subscriptions/:productCode/cancel. No internal ids. */
+export interface CompanySubscription {
+  productCode: string;
+  productName: string;
+  planCode: string;
+  status: SubscriptionStatus;
+  entitled: boolean;
+  trialEndsAt: string | null;
+  currentPeriodEnd: string | null;
+  canceledAt: string | null;
+  version: (CompanyPlanTerms & { version: number; pinned: boolean }) | null;
+  /** The renewal countdown, computed by the server at the time of the request. */
+  renewal: Renewal;
+}
+
+/** One row of GET /admin/audit-logs. */
+export interface AuditEntry {
+  id: string;
+  createdAt: string;
+  action: string;
+  actorUserId: string | null;
+  actorEmail: string | null;
+  tenantId: string | null;
+  tenantName: string | null;
+  targetType: string | null;
+  targetId: string | null;
+  /**
+   * The target's name for people: company name, user email, system name (for a system or a
+   * subscription to it) or plan code. null when there is nothing to show; fall back to the type.
+   */
+  targetLabel: string | null;
+  metadata: Record<string, unknown> | null;
+  requestId: string | null;
+}
+
+export type StatusCounts<S extends string> = Record<S, number> & { total: number };
+
+/** GET /admin/overview. Numbers only: no company name or email. */
+export interface PlatformOverview {
+  tenants: StatusCounts<TenantStatus>;
+  subscriptions: StatusCounts<SubscriptionStatus>;
+  trialsEndingSoon: number;
+  trialsEndingSoonDays: number;
+}
+
+// ---------------------------------------------------------------------------------------------
+// Round 5: renewal countdown, company profile, platform control dashboard (docs/api/dashboard.md)
+// ---------------------------------------------------------------------------------------------
+
+export type PlatformRole = 'owner' | 'admin' | 'support';
+
+/**
+ * Where a subscription stands (ADR-0047).
+ *  - `trial` / `active`: running, with an end date in the future.
+ *  - `no_end_date`: running, but no end date is recorded.
+ *  - `expired`: ended (also a running status whose end date has passed).
+ *  - `past_due`, `canceled`: the stored status.
+ */
+export type RenewalState = 'trial' | 'active' | 'past_due' | 'canceled' | 'expired' | 'no_end_date';
+/** How urgent the renewal is. `none`: nothing to wait for (canceled, or no end date). */
+export type RenewalBand = 'overdue' | 'within_7' | 'within_14' | 'within_30' | 'later' | 'none';
+
+export interface Renewal {
+  /** Trial end for a trial, period end otherwise; null when no date is recorded. */
+  endsAt: string | null;
+  /**
+   * Whole calendar days until `endsAt` in the platform time zone: 0 = ends today, negative = that
+   * many days ago, null when there is no date. Always an integer.
+   */
+  daysRemaining: number | null;
+  state: RenewalState;
+  band: RenewalBand;
+}
+
+/** A company's contact details. Every field is optional; null means "not given". */
+export interface CompanyContact {
+  email: string | null;
+  phone: string | null;
+  city: string | null;
+  address: string | null;
+  commercialRegistrationNo: string | null;
+}
+
+/**
+ * Body of PATCH /company/profile and (with `staffNote`) PATCH /admin/tenants/:id. Send only the
+ * fields to change; null or blank text clears a field.
+ */
+export type CompanyContactPatch = Partial<CompanyContact>;
+export type AdminCompanyPatch = CompanyContactPatch & { staffNote?: string | null };
+
+/** `limit: null` means no limit. */
+export interface SeatUsage {
+  used: number;
+  limit: number | null;
+}
+
+/** GET /company/profile, PATCH /company/profile. Never contains the staff note. */
+export interface CompanyProfile {
+  name: string;
+  status: TenantStatus;
+  createdAt: string;
+  contact: CompanyContact;
+  seats: SeatUsage;
+  subscriptions: CompanySubscription[];
+}
+
+/** GET /admin/dashboard. Numbers only. */
+export interface PlatformDashboard {
+  generatedAt: string;
+  timeZone: string;
+  /** Today in the platform time zone, YYYY-MM-DD. */
+  today: string;
+  companies: StatusCounts<TenantStatus> & { newLast30Days: number };
+  subscriptions: StatusCounts<SubscriptionStatus>;
+  renewals: {
+    overdue: number;
+    /** Cumulative: within14 includes within7, within30 includes both. */
+    within7: number;
+    within14: number;
+    within30: number;
+    overdueLookbackDays: number;
+  };
+  trialsEnding: { within7: number; within14: number; within30: number };
+  seatsInUse: number;
+}
+
+export interface RenewalPrice {
+  priceMinor: number;
+  currency: string;
+  billingPeriod: BillingPeriod;
+}
+
+/** One row of GET /admin/renewals and one item of a calendar day. */
+export interface RenewalItem {
+  subscriptionId: string;
+  tenantId: string;
+  tenantName: string;
+  tenantStatus: TenantStatus;
+  productCode: string;
+  productName: string;
+  planCode: string;
+  status: SubscriptionStatus;
+  entitled: boolean;
+  renewal: Renewal;
+  /** null when the plan has no valid version, so no price is known. */
+  price: RenewalPrice | null;
+}
+
+/** `meta` of the keyset-paged lists: pass `nextCursor` back as `cursor`; null on the last page. */
+export interface CursorMeta {
+  limit: number;
+  nextCursor: string | null;
+}
+
+export interface RenewalCalendarDay {
+  /** YYYY-MM-DD in the platform time zone. */
+  date: string;
+  count: number;
+  trials: number;
+  /** At most `itemsPerDay` items, earliest first; `count` is always exact. */
+  items: RenewalItem[];
+}
+
+/** GET /admin/renewals/calendar/day?date=YYYY-MM-DD: every subscription ending that day, up to `limit`. */
+export interface RenewalCalendarDayItems {
+  date: string;
+  timeZone: string;
+  limit: number;
+  items: RenewalItem[];
+}
+
+/** GET /admin/renewals/calendar */
+export interface RenewalCalendar {
+  month: string;
+  timeZone: string;
+  itemsPerDay: number;
+  total: number;
+  days: RenewalCalendarDay[];
+}
+
+export interface ForecastAmount {
+  currency: string;
+  count: number;
+  /** Sum of plan prices in the smallest unit of `currency`. Never converted. */
+  amountMinor: number;
+}
+
+export interface ForecastGroup {
+  count: number;
+  /** Counted in `count` but in no amount: the plan has no valid price. */
+  unpriced: number;
+  amounts: ForecastAmount[];
+}
+
+export interface ForecastWeek {
+  index: number;
+  from: string;
+  to: string;
+  trial: ForecastGroup;
+  paid: ForecastGroup;
+}
+
+/** GET /admin/renewals/forecast */
+export interface RenewalForecast {
+  timeZone: string;
+  days: number;
+  from: string;
+  to: string;
+  weeks: ForecastWeek[];
+  totals: { trial: ForecastGroup; paid: ForecastGroup };
+}
+
+export type HealthLevel = 'good' | 'attention' | 'at_risk' | 'critical';
+export type HealthReasonCode =
+  | 'company_suspended'
+  | 'company_closed'
+  | 'no_subscription'
+  | 'no_entitled_subscription'
+  | 'renewal_overdue'
+  | 'renewal_within_7'
+  | 'renewal_within_14'
+  | 'no_recent_sign_in'
+  | 'seats_full'
+  | 'seats_nearly_full';
+
+export interface CompanyHealth {
+  level: HealthLevel;
+  /** Most severe first; empty when the level is `good`. */
+  reasons: Array<{ code: HealthReasonCode; severity: Exclude<HealthLevel, 'good'> }>;
+}
+
+/** A company's subscription as staff see it: the company view plus the id staff act on. */
+export interface AdminCompanySubscription extends CompanySubscription {
+  id: string;
+  createdAt: string;
+}
+
+/** GET /admin/tenants/:id, PATCH /admin/tenants/:id */
+export interface AdminCompanyProfile {
+  id: string;
+  name: string;
+  status: TenantStatus;
+  closedAt: string | null;
+  createdAt: string;
+  contact: CompanyContact;
+  /** Internal staff note; never sent to the company. */
+  staffNote: string | null;
+  members: { active: number; invited: number; disabled: number; total: number };
+  seats: SeatUsage;
+  subscriptions: AdminCompanySubscription[];
+  /** Newest sign-in or session refresh of any member on record; null when none. */
+  lastMemberActivityAt: string | null;
+  health: CompanyHealth;
+}
+
+/** One row of GET /admin/tenants/:id/members */
+export interface AdminCompanyMember {
+  id: string;
+  email: string;
+  fullName: string | null;
+  role: TenantRole;
+  status: MemberStatus;
+  createdAt: string;
+  /** Newest sign-in or session refresh on record; null when none. */
+  lastSeenAt: string | null;
+}
+
+/** One row of GET /admin/tenants/:id/events */
+export interface AdminCompanyEvent {
+  id: string;
+  subscriptionId: string;
+  productCode: string;
+  type: string;
+  fromStatus: SubscriptionStatus | null;
+  toStatus: SubscriptionStatus;
+  actorUserId: string | null;
+  actorEmail: string | null;
+  createdAt: string;
+}
+
+/** GET /admin/search */
+export interface AdminSearchResult {
+  companies: Array<{ id: string; name: string; status: TenantStatus }>;
+  users: Array<{
+    id: string;
+    email: string;
+    fullName: string | null;
+    status: MemberStatus;
+    role: TenantRole;
+    tenantId: string;
+    tenantName: string;
+  }>;
+}
+
+/** GET /admin/platform-users and the staff management actions. */
+export interface PlatformUser {
+  id: string;
+  email: string;
+  fullName: string | null;
+  role: PlatformRole;
+  status: MemberStatus;
+  createdAt: string;
+  lastSeenAt: string | null;
+  /** Still on the initial password the owner chose (ADR-0048). */
+  mustChangePassword: boolean;
+}
+
+/**
+ * The `user` of POST /auth/login, /auth/register, /auth/refresh, /auth/change-password and the
+ * whole answer of GET and PATCH /auth/me.
+ */
+export interface SessionUser {
+  id: string;
+  email: string;
+  fullName: string | null;
+  emailVerified: boolean;
+  /**
+   * True while the password was chosen by somebody else (ADR-0048). Every endpoint except
+   * GET /auth/me and POST /auth/change-password answers 403 `PASSWORD_CHANGE_REQUIRED` until the
+   * person changes it; the web app should route to the change-password screen.
+   */
+  mustChangePassword: boolean;
+  kind: 'platform' | 'tenant';
+  role: PlatformRole | TenantRole;
+  tenantId: string | null;
+}
+
+/** GET /admin/permissions: role -> permission names, from the server's real table. */
+export interface PermissionMatrix {
+  tenant: Record<TenantRole, readonly string[]>;
+  platform: Record<PlatformRole, readonly string[]>;
+}
+
+/** GET /admin/settings: effective, non-secret configuration. */
+export interface PlatformSettings {
+  environment: string;
+  timeZone: string;
+  instances: number;
+  sharedState: 'memory' | 'database';
+  accountEmail: { enabled: boolean; transport: string };
+  renewalReminders: { enabled: boolean; leadDays: number[] };
+  sessions: { accessTokenTtlSeconds: number; refreshTokenTtlDays: number };
+  trials: { source: 'plan_version' };
+}
+
+/** Body of POST /admin/subscriptions/:id/renew: exactly one of `days` or `until`. */
+export interface RenewSubscriptionRequest {
+  days?: number;
+  until?: string;
+  /** The end date the screen was showing; a mismatch answers 409 and changes nothing. */
+  expectedPeriodEnd?: string | null;
+}
+
+/** Body of POST /admin/subscriptions/:id/change-plan */
+export interface ChangePlanRequest {
+  planCode: string;
+}
+
+/** Body of POST /admin/platform-users */
+export interface CreatePlatformUserRequest {
+  email: string;
+  fullName?: string | null;
+  role: PlatformRole;
+  /** The initial password; must satisfy the password policy. Never returned. */
+  password: string;
+  /** The acting owner's own password (step-up). */
+  currentPassword: string;
+}
+
+/** The error body of every failed request. */
+export interface ApiErrorBody {
+  error: { code: string; message: string; details?: unknown };
+}
