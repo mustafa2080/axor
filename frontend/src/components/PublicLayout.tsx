@@ -3,9 +3,11 @@ import type { ReactNode } from 'react'
 import { LOGIN_HREF, PUBLIC_ACCOUNT_LINKS, PUBLIC_INFO_LINKS, PUBLIC_NAV, isCurrentPublicLink } from '../lib/public-nav.ts'
 import { MARKETING_PATHS } from '../lib/site-routes.ts'
 import { lockDarkTheme } from '../lib/useTheme.ts'
-import { CloseIcon, MenuIcon } from './icons.tsx'
+import { AiField, AiOrb, PageField } from '../three/AiField.tsx'
+import { pageVariantOf } from '../lib/page-variant.ts'
+import { IconChevronForward } from './icons.tsx'
 import { SkipLink } from './SkipLink.tsx'
-import { BrandMark, CircuitTrace } from './ui.tsx'
+import { BrandMark, CircuitTrace, GridBackdrop } from './ui.tsx'
 
 // سنة الحقوق بتتحسب مرة واحدة وقت تحميل الصفحة (مش في كل render).
 const COPYRIGHT_YEAR = new Date().getFullYear()
@@ -39,10 +41,19 @@ export function PublicLayout({
   children: ReactNode
 }) {
   const [open, setOpen] = useState(false)
+  const [scrolled, setScrolled] = useState(false)
   const toggle = useRef<HTMLButtonElement>(null)
   const close = () => setOpen(false)
   // داكن طول ما الإطار معروض؛ ولما يتشال الاختيار المخزّن بيرجع (اللوحات بتحترمه).
   useLayoutEffect(lockDarkTheme, [])
+
+  // الشريط بيتغيّر شوية أول ما الصفحة تتمرّر (ظل وخط أوضح)، عشان يبان فوق المحتوى.
+  useEffect(() => {
+    const onScroll = () => setScrolled(window.scrollY > 8)
+    onScroll()
+    window.addEventListener('scroll', onScroll, { passive: true })
+    return () => window.removeEventListener('scroll', onScroll)
+  }, [])
 
   useEffect(() => {
     if (!open) return
@@ -67,11 +78,21 @@ export function PublicLayout({
   }, [open])
 
   const current = (href: string) => (isCurrentPublicLink(href, address) ? 'page' : undefined)
+  // الرئيسية بس: خلفية 3D ورا الصفحة كلها (النافبار والأقسام والـ footer) ونواة AI في الشريط.
+  const home = address === MARKETING_PATHS.home
+  // باقي الصفحات: نفس الخلفية بمجسّم مميّز لكل صفحة (null = صفحة قراية أو نماذج من غير 3D).
+  const variant = pageVariantOf(address)
 
   return (
     <div className="public-shell">
       <SkipLink />
-      <header className="site-nav">
+      {home ? <AiField /> : null}
+      {variant === null ? null : <PageField key={variant} variant={variant} />}
+      <header className="site-nav" data-scrolled={scrolled ? 'true' : 'false'}>
+        {/* خط ضوء بيجري على حافة الشريط التحتانية (زينة). */}
+        <svg className="site-nav-scan" viewBox="0 0 100 2" preserveAspectRatio="none" aria-hidden="true" focusable="false">
+          <path d="M0 1H100" pathLength={1} />
+        </svg>
         <div className="site-nav-inner">
           <a href={MARKETING_PATHS.home} className="site-brand" aria-label="AXOR، الرئيسية" onClick={close}>
             <BrandMark />
@@ -85,11 +106,13 @@ export function PublicLayout({
               ))}
             </span>
             <span className="site-links-actions">
+              {home || variant !== null ? <AiOrb /> : null}
               <a href={LOGIN_HREF} aria-current={current(LOGIN_HREF)}>
                 دخول
               </a>
               <a className="btn btn-primary" href={MARKETING_PATHS.plans}>
                 ابدأ تجربتك
+                <IconChevronForward size={16} />
               </a>
             </span>
           </nav>
@@ -102,24 +125,45 @@ export function PublicLayout({
             aria-controls="pub-menu"
             aria-label={open ? 'إغلاق القائمة' : 'فتح القائمة'}
           >
-            <span className="menu-open">
-              <MenuIcon />
+            {/* تلات خطوط بأطوال مختلفة بتتلم على النص وتختفي، وعلامة X مضيّة بتظهر مكانها. */}
+            <span className="menu-bars" aria-hidden="true">
+              <span />
+              <span />
+              <span />
             </span>
-            <span className="menu-close">
-              <CloseIcon />
-            </span>
+            <svg className="menu-x" viewBox="0 0 24 24" aria-hidden="true" focusable="false">
+              <path d="M6 6L18 18M18 6L6 18" pathLength={1} />
+            </svg>
           </button>
         </div>
       </header>
-      <nav className="site-panel" id="pub-menu" aria-label="قائمة الموبايل" data-open={open ? 'true' : 'false'}>
-        {PUBLIC_NAV.map((link) => (
-          <a key={link.href} href={link.href} aria-current={current(link.href)} onClick={close}>
-            {link.label}
-          </a>
-        ))}
+      <nav className="site-panel has-backdrop" id="pub-menu" aria-label="قائمة الموبايل" data-open={open ? 'true' : 'false'}>
+        <GridBackdrop />
+        {/* رأس اللوحة: نواة AI مجسّمة بتلف (بتتحمّل بس والقائمة مفتوحة) وسطر تعريف. */}
+        <div className="site-panel-head" aria-hidden="true">
+          {open ? <AiOrb className="ai-orb-menu" /> : <span className="ai-orb-menu" />}
+          <p className="site-panel-tag">
+            <span className="latin-caps">AXOR</span>
+            <span>أنظمة شركتك تحت حساب واحد</span>
+          </p>
+        </div>
+        <ul className="site-panel-links">
+          {PUBLIC_NAV.map((link, index) => (
+            <li key={link.href}>
+              <a href={link.href} aria-current={current(link.href)} onClick={close}>
+                <span className="site-panel-no" aria-hidden="true">
+                  {String(index + 1).padStart(2, '0')}
+                </span>
+                <span className="site-panel-label">{link.label}</span>
+                <IconChevronForward size={20} />
+              </a>
+            </li>
+          ))}
+        </ul>
         <span className="site-panel-actions">
           <a className="btn btn-primary" href={MARKETING_PATHS.plans} onClick={close}>
             ابدأ تجربتك
+            <IconChevronForward size={16} />
           </a>
           <a className="btn" href={LOGIN_HREF} onClick={close}>
             دخول
@@ -129,13 +173,17 @@ export function PublicLayout({
       <div className="public-main" inert={open}>
         {children}
       </div>
-      <footer className="site-footer band-dark" inert={open}>
+      <footer className="site-footer band-dark" id="site-footer" inert={open}>
         <CircuitTrace variant="line" className="site-footer-trace" />
         <div className="site-footer-inner">
           <div className="site-footer-brand">
             <BrandMark />
-            <p className="site-footer-note">أنظمة شركتك تحت حساب واحد.</p>
+            <p className="site-footer-note">أنظمة شركتك تحت حساب واحد: سجّل مرة، واختار الأنظمة والباقات اللي تناسبك.</p>
             {tagline === null || tagline.trim() === '' ? null : <p className="site-footer-tagline latin-caps">{tagline}</p>}
+            <a className="btn btn-primary site-footer-cta" href={MARKETING_PATHS.plans}>
+              ابدأ تجربتك
+              <IconChevronForward size={16} />
+            </a>
           </div>
           <nav className="site-footer-links" aria-label="روابط الموقع">
             {FOOTER_GROUPS.map((group) => (
@@ -157,6 +205,9 @@ export function PublicLayout({
         <div className="site-footer-base">
           <p className="site-footer-legal">© {COPYRIGHT_YEAR} AXOR. كل الحقوق محفوظة.</p>
         </div>
+        <p className="site-footer-word latin-caps" aria-hidden="true">
+          AXOR
+        </p>
       </footer>
     </div>
   )

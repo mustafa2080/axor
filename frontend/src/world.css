@@ -1375,3 +1375,18 @@
     justify-self: center;
   }
 }
+
+/* ============ ظهور الأقسام مع التمرير ============
+   بيتحرك على الـ GPU بس (شفافية وإزاحة)، من غير JS ولا تأثير على الـ CLS. المتصفح اللي مش بيدعم
+   `animation-timeline` أو الزائر اللي مفعّل «تقليل الحركة» بيشوف الأقسام ثابتة. */
+@supports (animation-timeline: view()) {
+  @media (prefers-reduced-motion: no-preference) {
+    .world-section,
+    .world-onward,
+    .world-split > .world-heading {
+      animation: reveal var(--dur-3) var(--ease-out) both;
+      animation-timeline: view();
+      animation-range: entry 0% entry 40%;
+    }
+  }
+}

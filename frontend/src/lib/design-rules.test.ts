@@ -546,6 +546,9 @@ describe('design rules: motion', () => {
       .filter((d) => /^animation/.test(d.prop) && !inReducedMotion(d))
       .filter((d) => {
         if (d.prop === 'animation-delay') return !/^var\(--dur-(1|2|3|4)\)$/.test(plain(d.value))
+        // Scroll-driven reveal of public sections: the one allowed timeline and range, only under `@supports` + no-preference.
+        if (d.prop === 'animation-timeline') return plain(d.value) !== 'view()' || !/animation-timeline: view\(\)/.test(d.context)
+        if (d.prop === 'animation-range') return plain(d.value) !== 'entry 0% entry 40%' || !/animation-timeline: view\(\)/.test(d.context)
         if (d.prop !== 'animation') return true
         const [name, ...rest] = split(plain(d.value), ' ')
         return !(KEYFRAMES.includes(name ?? '') && rest.length >= 2 && rest.every((token) => word.test(token)))

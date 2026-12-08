@@ -1,5 +1,5 @@
 import type { MouseEvent, ReactNode } from 'react'
-import { IconBarChart, IconBox, IconBuilding, IconChevronForward, IconCircleCheck, IconForward, IconLayers, IconRepeat, IconShieldCheck, IconTruck } from '../components/icons.tsx'
+import { IconBox, IconBuilding, IconChevronForward, IconCircleCheck, IconForward, IconLayers, IconRepeat, IconShieldCheck, IconTruck } from '../components/icons.tsx'
 import type { IconProps } from '../components/icons.tsx'
 import { CircuitTrace, GlowLink, GridBackdrop } from '../components/ui.tsx'
 import { DEFAULT_HOME } from '../lib/home-content.ts'
@@ -35,8 +35,8 @@ export const HOME_FAQ_MIN = 4
 
 /** عرض صورة المعرض في الشبكة: عمودين على الموبايل، وأربعة على الشاشات الواسعة. */
 const PHOTO_SIZES = '(min-width: 960px) 25vw, 50vw'
-/** النص البديل لروبوت الهيرو (نفس وصف المرشد في عالم AXOR). */
-const HERO_ROBOT_ALT = 'روبوت أبيض ودود بعيون سماوية مدوّرة بيشاور على لوح فيه أنظمة AXOR'
+/** النص البديل لمجسّم الهيرو (المساعد الذكي، android.ts). */
+const HERO_ROBOT_ALT = 'مساعد ذكي آلي بخوذة بيضا وواجهة زجاج بعيون سماوية، طاير فوق منصة ضي وبيقدّم كرة بيانات مضيّة'
 /** صورة الهيرو بعرض الشاشة؛ وصورة قسم «صورة ونص» نص الصفحة من 960px. */
 const HERO_SIZES = '100vw'
 const SPLIT_SIZES = '(min-width: 1280px) 608px, (min-width: 960px) 48vw, 100vw'
@@ -121,13 +121,6 @@ function HeroHolo({ catalog }: { catalog: CatalogState | null }) {
               ))}
         </ul>
       </div>
-      <span className="web-hero-holo web-hero-holo-b float float-late" aria-hidden="true">
-        <IconBarChart size={40} />
-        <span className="web-hero-holo-lines" />
-      </span>
-      <span className="web-hero-holo web-hero-holo-c float" aria-hidden="true">
-        <IconShieldCheck size={40} />
-      </span>
     </>
   )
 }
@@ -317,7 +310,7 @@ export function HomeView({
               بعد أول رسم، والـ HTML الجاهز فيه الصورة الثابتة بس. في معاينة لوحة الإدارة مكانه فاضي (مفيش WebGL
               في اللوحات). */}
           <div className="web-hero-robot">
-            {preview ? null : <RobotStage clip="point" pose="pointing" alt={HERO_ROBOT_ALT} floor yaw={0.3} />}
+            {preview ? null : <RobotStage model="android" clip="point" alt={HERO_ROBOT_ALT} yaw={0.25} />}
             {preview ? null : <HeroHolo catalog={catalog} />}
           </div>
           {/* العنوان (h1) والنص والأزرار موجودين من أول لحظة، حتى في الـ HTML الجاهز اللي من غير بيانات: وهو بيحمّل
@@ -396,7 +389,7 @@ export function HomeView({
           </Block>
 
           {splits.items.length === 0 ? null : (
-            <div className="web-splits">
+            <div className="web-splits" id="home-splits">
               {splits.items.map((split, index) => (
                 <SplitSection key={`${index}-${split.title}`} split={split} index={index} preview={preview} catalog={catalog} />
               ))}

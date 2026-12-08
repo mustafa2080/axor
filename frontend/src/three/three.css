@@ -41,3 +41,18 @@
   block-size: 100%;
   object-fit: contain;
 }
+
+/* خلفية الرئيسية 3D: ثابتة ورا الصفحة كلها، تحت المحتوى (`.public-main` و`.site-footer` فوقها بـ z-index). */
+.ai-field {
+  position: fixed;
+  inset: 0;
+  z-index: 0;
+  pointer-events: none;
+}
+
+/* نواة AI في شريط التنقل. */
+.ai-orb {
+  flex: none;
+  inline-size: var(--control);
+  block-size: var(--control);
+}

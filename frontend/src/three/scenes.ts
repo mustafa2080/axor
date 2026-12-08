@@ -7,6 +7,7 @@ import type { SceneStatus } from './env.ts'
 import { createGlobe } from './globe3d.ts'
 import type { Globe3D, GlobeMarker } from './globe3d.ts'
 import type { Tier } from './quality.ts'
+import { createAndroid } from './android.ts'
 import { loadRobot } from './robot.ts'
 import type { Robot } from './robot.ts'
 import { createStage, glowDisc, shadowDisc, tokenColor } from './stage.ts'
@@ -59,6 +60,8 @@ export interface RobotSceneOptions extends SceneOptions {
   /** لفّة الجسم حوالين Y بالراديان (موجب = ناحية يمين الشاشة). */
   yaw?: number
   framing?: RobotFraming
+  /** `android` المساعد الذكي المبني بالكود (android.ts) بدل ملف GLB؛ عنده منصته وهالته، فـ `floor` مش لازم. */
+  model?: 'glb' | 'android'
   onClips?: (clips: readonly string[]) => void
 }
 
@@ -69,9 +72,10 @@ export interface RobotHandle extends SceneHandle {
 export async function mountRobot(container: HTMLElement, canvas: HTMLCanvasElement, options: RobotSceneOptions): Promise<RobotHandle> {
   const stage = createStage(canvas, container, { ...options, fov: 30 })
   await nextFrame()
+  const android = options.model === 'android'
   let robot: Robot
   try {
-    robot = await loadRobot(options.modelUrl, 1.5)
+    robot = android ? createAndroid(1.9, tokenColor(container, '--accent', '#20b1fa')) : await loadRobot(options.modelUrl, 1.5)
   } catch (error) {
     stage.dispose()
     throw error
@@ -97,7 +101,12 @@ export async function mountRobot(container: HTMLElement, canvas: HTMLCanvasEleme
   // الكاميرا: الروبوت كله (ودراعه وهو بيحيّي أو بيشاور) جوه الإطار أياً كانت نسبة الحاوية.
   stage.onResize((width, height) => {
     const aspect = Math.max(0.4, width / height)
-    if (isBust()) {
+    if (android) {
+      // المساعد وهالته (عرضها حوالي 1.9 وارتفاعها 1.95) جوه الإطار أياً كانت النسبة.
+      const distance = Math.max(4.3, 1.0 / (aspect * 0.268))
+      stage.camera.position.set(0, 1.25, distance)
+      stage.camera.lookAt(0, 0.96, 0)
+    } else if (isBust()) {
       // من الوسط لفوق، والدراع اليمين (شمال الشاشة) وهو مرفوع جوه الإطار: المركز مزاح ناحيته.
       const distance = Math.max(2.35, 0.63 / (aspect * 0.268))
       stage.camera.position.set(-0.08, 1.2, distance)

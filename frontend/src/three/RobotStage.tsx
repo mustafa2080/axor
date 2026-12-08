@@ -17,6 +17,8 @@
 //   floor      ضي وحلقة وظل تلامس على الأرض تحت رجلين الروبوت (للهيرو)
 //   yaw        لفّة الجسم بالراديان (موجب = ناحية يمين الشاشة)؛ من غيرها الروبوت باصص قدّام
 //   eager      الصورة الثابتة تتحمّل فوراً (لو هي فوق الطيّة)
+//   model      'android' = المساعد الذكي المبني بالكود (android.ts) بمنصته وهالته، وصورته الثابتة
+//              `/images/ai/android-*.webp`؛ من غيرها مجسّم GLB (`modelUrl`) وصور المرشد حسب `pose`
 //
 // الكود التقيل (three + المشهد) بيتحمّل بـ import مؤجّل بعد أول رسم، فالملف ده نفسه صغير. البدائل كلها هنا:
 // من غير WebGL أو مع `?3d=off` أو توفير البيانات أو جهاز ضعيف جداً ← الصورة بس؛ «تقليل الحركة» ← إطار 3D
@@ -44,12 +46,13 @@ export interface RobotStageProps {
   floor?: boolean
   yaw?: number
   eager?: boolean
+  model?: 'glb' | 'android'
 }
 
 /** عرض الصورة لكل وضعية (الارتفاع 480 و960؛ الكانفاس 3:2). */
 const STILL = { width: 720, height: 480 }
 
-export default function RobotStage({ clip = 'idle', pose = 'welcome', alt, className, modelUrl, settle, settleAfter = 3200, framing = 'full', floor = false, yaw, eager = false }: RobotStageProps) {
+export default function RobotStage({ clip = 'idle', pose = 'welcome', alt, className, modelUrl, settle, settleAfter = 3200, framing = 'full', floor = false, yaw, eager = false, model = 'glb' }: RobotStageProps) {
   const container = useRef<HTMLDivElement>(null)
   const canvas = useRef<HTMLCanvasElement>(null)
   const handle = useRef<RobotHandle | null>(null)
@@ -57,6 +60,7 @@ export default function RobotStage({ clip = 'idle', pose = 'welcome', alt, class
   const [status, setStatus] = useState<SceneStatus>('off')
   const [clips, setClips] = useState<string | null>(null)
   const url = safeModelUrl(modelUrl)
+  const still = model === 'android' ? '/images/ai/android' : `/images/world/mascot-${pose}`
 
   useEffect(() => {
     const host = container.current
@@ -70,8 +74,11 @@ export default function RobotStage({ clip = 'idle', pose = 'welcome', alt, class
         if (active) setStatus('loading')
         return import('./scenes.ts')
       })
-      .then((scenes) =>
-        scenes.mountRobot(host, target, {
+      .then((scenes) => {
+        // اتشال قبل ما الكود يوصل (StrictMode في التطوير، أو تنقّل سريع): ما نفتحش سياق WebGL على نفس الكانفاس
+        // عشان قفله بعدين بيقفل سياق التركيبة الجديدة معاه.
+        if (!active) return null
+        return scenes.mountRobot(host, target, {
           tier,
           reducedMotion: prefersReducedMotion(),
           modelUrl: url,
@@ -79,16 +86,18 @@ export default function RobotStage({ clip = 'idle', pose = 'welcome', alt, class
           floor,
           yaw,
           framing,
+          model,
           onStatus: (next) => {
             if (active) setStatus(next)
           },
           onClips: (names) => {
             if (active) setClips(names.join(' '))
           },
-        }),
-      )
+        })
+      })
       .then(
         (mounted) => {
+          if (mounted === null) return
           if (!active) {
             mounted.dispose()
             return
@@ -105,7 +114,7 @@ export default function RobotStage({ clip = 'idle', pose = 'welcome', alt, class
       handle.current?.dispose()
       handle.current = null
     }
-  }, [url, floor, yaw, framing])
+  }, [url, floor, yaw, framing, model])
 
   useEffect(() => {
     latestClip.current = clip
@@ -127,8 +136,8 @@ export default function RobotStage({ clip = 'idle', pose = 'welcome', alt, class
     <div ref={container} className={`scene-3d robot-stage${className === undefined ? '' : ` ${className}`}`} data-3d={status} data-framing={framing} data-clips={clips ?? undefined}>
       <img
         className="scene-3d-still"
-        src={`/images/world/mascot-${pose}-480.webp`}
-        srcSet={`/images/world/mascot-${pose}-480.webp 720w, /images/world/mascot-${pose}-960.webp 1440w`}
+        src={`${still}-480.webp`}
+        srcSet={`${still}-480.webp 720w, ${still}-960.webp 1440w`}
         sizes="(min-width: 48rem) 20rem, 10rem"
         width={STILL.width}
         height={STILL.height}
