@@ -45,8 +45,11 @@ export function GlobeStage({
         if (active) setStatus('loading')
         return import('../../three/scenes.ts')
       })
-      .then((scenes) =>
-        scenes.mountGlobe(host, target, {
+      .then((scenes) => {
+        // اتشال قبل ما الكود يوصل (StrictMode في التطوير، أو تنقّل سريع): ما نفتحش سياق WebGL على نفس الكانفاس
+        // عشان قفله بعدين بيقفل سياق التركيبة الجديدة معاه وبيرجّع الكرة صورة ثابتة.
+        if (!active) return null
+        return scenes.mountGlobe(host, target, {
           tier,
           reducedMotion: prefersReducedMotion(),
           points,
@@ -55,10 +58,11 @@ export function GlobeStage({
           onStatus: (next) => {
             if (active) setStatus(next)
           },
-        }),
-      )
+        })
+      })
       .then(
         (mounted) => {
+          if (mounted === null) return
           if (!active) {
             mounted.dispose()
             return

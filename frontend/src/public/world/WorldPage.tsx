@@ -20,7 +20,7 @@ import { Guide } from './Guide.tsx'
 import { useGuide } from './useGuide.ts'
 import type { GuideControl } from './useGuide.ts'
 import { HubStage } from './HubStage.tsx'
-import { Onward, SystemState, WorldChrome, WorldHeading, WorldPicture } from './parts.tsx'
+import { HeroMotifs, Onward, SystemState, WorldChrome, WorldHeading, WorldPicture } from './parts.tsx'
 import { WORLD_ICON, plansOf, showsSystemLink, systemName, systemOf, worldPath } from './world-helpers.ts'
 import type { WorldPageProps } from './world-registry.ts'
 
@@ -180,7 +180,8 @@ function FuturePage({ content }: PageProps) {
   const current = page.points.find((point) => point.id === selected) ?? page.points[0]
   return (
     <>
-      <section className="world-future-stage" aria-labelledby="world-title">
+      <section className="world-future-stage has-backdrop" aria-labelledby="world-title">
+        <HeroMotifs />
         <WorldHeading page={page} />
         <div className="world-future-globe">
           <GlobeStage id="world-globe" points={page.points} selected={selected} onSelect={setSelected} label={page.globeLabel} />
@@ -218,7 +219,8 @@ function FuturePage({ content }: PageProps) {
 
 function SplitHero({ page, image, alt, base }: { page: WorldContent[WorldKey]; image: string; alt: string; base?: string }) {
   return (
-    <section className="world-split" aria-labelledby="world-title">
+    <section className="world-split has-backdrop" aria-labelledby="world-title">
+      <HeroMotifs />
       <WorldHeading page={page} />
       <WorldPicture className="world-split-image" name={image} alt={alt} base={base} sizes="(min-width: 64rem) 36rem, 100vw" eager />
     </section>
@@ -285,7 +287,8 @@ function BusinessPage({ content, catalog }: PageProps) {
   ]
   return (
     <>
-      <section className="world-plain-hero" aria-labelledby="world-title">
+      <section className="world-plain-hero has-backdrop" aria-labelledby="world-title">
+        <HeroMotifs />
         <WorldHeading page={page} />
       </section>
       <nav className="world-doors" id="world-doors" aria-label={page.doorsLabel}>
@@ -293,7 +296,7 @@ function BusinessPage({ content, catalog }: PageProps) {
           const open = showsSystemLink(system, catalog)
           return (
             <a className={`world-door ${open ? 'world-door-open' : 'world-door-soon'}`} id={`world-door-${key}`} href={worldPath(key)} key={key}>
-              <WorldPicture className="world-door-image" name={image} alt={door.imageAlt} base={base} sizes="(min-width: 48rem) 50vw, 100vw" />
+              <WorldPicture className="world-door-image" name={image} alt={door.imageAlt} base={base} sizes="(min-width: 48rem) 50vw, 100vw" eager={system === 'stark'} />
               <span className="world-door-body">
                 <span className="world-door-state">
                   <Latin>{systemName(systemOf(catalog, system), system)}</Latin>
@@ -324,6 +327,7 @@ function BleedHero({ page, image, alt }: { page: WorldContent[WorldKey]; image: 
   return (
     <section className="world-bleed" aria-labelledby="world-title">
       <WorldPicture className="world-bleed-image" name={image} alt={alt} sizes="100vw" eager />
+      <HeroMotifs grid={false} />
       <WorldHeading page={page} />
     </section>
   )

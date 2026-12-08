@@ -56,9 +56,15 @@ export function HubStage({
     report('loading')
     whenPageIdle()
       .then(() => import('../../three/scenes.ts'))
-      .then((scenes) => scenes.mountHub(host, target, { tier, reducedMotion: prefersReducedMotion(), points, modelUrl: url, onStatus: report, onClips: (names) => active && setClips(names.join(' ')) }))
+      .then((scenes) => {
+        // اتشال قبل ما الكود يوصل (StrictMode في التطوير، أو تنقّل سريع): ما نفتحش سياق WebGL على نفس الكانفاس
+        // عشان قفله بعدين بيقفل سياق التركيبة الجديدة معاه.
+        if (!active) return null
+        return scenes.mountHub(host, target, { tier, reducedMotion: prefersReducedMotion(), points, modelUrl: url, onStatus: report, onClips: (names) => active && setClips(names.join(' ')) })
+      })
       .then(
         (mounted) => {
+          if (mounted === null) return
           if (!active) {
             mounted.dispose()
             return

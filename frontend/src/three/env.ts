@@ -3,13 +3,24 @@ import type { Tier } from './quality.ts'
 
 // قراية حالة الجهاز من المتصفح (الجزء اللي مش نقي). `?3d=off` في العنوان بيقفل الـ 3D (للزائر وللاختبارات).
 
+let webglProbe: boolean | null = null
+
+/**
+ * هل المتصفح بيدّي سياق WebGL؟ بيتفحص مرة واحدة بس وبيتحفظ، والسياق التجريبي بيتفضّى فوراً: كل `getContext`
+ * بيحجز سياق حقيقي على كارت الشاشة لحد ما الـ GC يلمّه، وقبل كده كل مشهد كان بيفتح واحد جديد ويسيبه، فالمتصفح
+ * كان بيسحب سياقات المشاهد الحية (الكرة) ويرجّعها صورة ثابتة.
+ */
 export function hasWebGL(): boolean {
+  if (webglProbe !== null) return webglProbe
   try {
     const canvas = document.createElement('canvas')
-    return (canvas.getContext('webgl2') ?? canvas.getContext('webgl')) !== null
+    const gl = canvas.getContext('webgl2') ?? canvas.getContext('webgl')
+    webglProbe = gl !== null
+    gl?.getExtension('WEBGL_lose_context')?.loseContext()
   } catch {
-    return false
+    webglProbe = false
   }
+  return webglProbe
 }
 
 export function prefersReducedMotion(): boolean {

@@ -91,6 +91,46 @@
   font: var(--lead-2);
 }
 
+/* رؤوس العوالم بنفس لغة الرئيسية وصفحتي الأنظمة والباقات (المرجع قسم 4: «Inner pages open with a short dark band»). */
+.world-future-stage,
+.world-split,
+.world-plain-hero {
+  overflow: clip;
+  border-block-end: var(--hairline) solid var(--rule-soft);
+  background-image: var(--grad-page);
+}
+.world-hero-trace {
+  position: absolute;
+  inset-block-end: 0;
+  inset-inline-end: 0;
+  inline-size: 10rem;
+  opacity: 0.4;
+}
+/* مع الشبكة الخط ورا المحتوى؛ في رؤوس الصور فوق الصورة وتحت العنوان (بترتيب الـ DOM). */
+.has-backdrop > .world-hero-trace {
+  z-index: -1;
+}
+.world-future-stage > .world-heading h1,
+.world-split h1,
+.world-plain-hero h1,
+.world-bleed h1,
+.world-soon h1 {
+  font: var(--heading-2);
+  text-wrap: balance;
+}
+.world-future-stage .world-heading-accent,
+.world-split .world-heading-accent,
+.world-plain-hero .world-heading-accent,
+.world-bleed .world-heading-accent {
+  font: var(--heading-4);
+}
+@media (min-width: 960px) {
+  .world-hero-trace {
+    inline-size: 20rem;
+    opacity: 0.6;
+  }
+}
+
 /* ============ المدخل: المشهد ============ */
 .world-stage {
   position: relative;
@@ -623,9 +663,9 @@
 /* ============ عالم المستقبل ============ */
 .world-future-stage {
   display: grid;
+  grid-template-columns: minmax(0, 76rem);
+  justify-content: center;
   gap: var(--space-300);
-  max-inline-size: 80rem;
-  margin-inline: auto;
   padding: var(--space-500) var(--page-pad) var(--space-300);
 }
 .world-future-globe {
@@ -635,7 +675,7 @@
 }
 .world-future-globe > .world-globe {
   /* على شاشة قصيرة الكرة بتصغر عشان أول شاشة (العنوان والكرة والنقط) تبان كلها فوق شريط المرشد. */
-  inline-size: min(100%, 34rem, max(16rem, calc(100dvh - 31rem)));
+  inline-size: min(100%, 34rem, max(16rem, calc(100dvh - 33rem)));
   aspect-ratio: 1;
   border-radius: var(--radius-md);
   cursor: grab;
@@ -712,7 +752,7 @@
 }
 @media (min-width: 960px) {
   .world-future-stage {
-    grid-template-columns: minmax(0, 1fr) minmax(0, 26rem);
+    grid-template-columns: minmax(0, 48rem) minmax(0, 26rem);
     align-items: center;
   }
   .world-future-stage > .world-heading {
@@ -725,10 +765,14 @@
 .world-plain-hero {
   display: grid;
   gap: var(--space-300);
+  grid-template-columns: minmax(0, 76rem);
+  justify-content: center;
   align-items: center;
-  max-inline-size: 80rem;
-  margin-inline: auto;
   padding: var(--space-500) var(--page-pad) var(--space-300);
+}
+/* بابين «حلول الأعمال» تحت الرأس على طول: مسافة من خط الفاصل. */
+.world-plain-hero + .world-doors {
+  padding-block-start: var(--space-300);
 }
 .world-split-image img,
 .world-door-image img,
@@ -747,10 +791,14 @@
 }
 @media (min-width: 960px) {
   .world-split {
-    grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+    grid-template-columns: repeat(2, minmax(0, 37rem));
   }
   .world-innovation .world-split-image {
     order: -1;
+  }
+  /* هنا العنوان في ناحية الخط، فالخط كان بيعدّي من ورا الجملة التمهيدية. */
+  .world-innovation .world-split > .world-hero-trace {
+    display: none;
   }
 }
 
@@ -985,6 +1033,19 @@
 }
 .world-arrival h2 {
   font: var(--heading-4);
+}
+/* الخط زينة في ركن اللوح، مش سطر لوحده بيزق المحتوى لتحت. */
+.world-arrival > .circuit-trace {
+  position: absolute;
+  inset-block-start: var(--space-200);
+  inset-inline-end: var(--space-200);
+  inline-size: 10rem;
+  opacity: 0.5;
+}
+@media (max-width: 719.98px) {
+  .world-arrival > .circuit-trace {
+    display: none;
+  }
 }
 .world-facts {
   display: grid;

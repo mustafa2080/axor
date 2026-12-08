@@ -1,5 +1,6 @@
 import type { PublicProduct } from '../../api/company.ts'
 import { IconForward, IconLayers } from '../../components/icons.tsx'
+import { CircuitTrace, GridBackdrop } from '../../components/motifs.tsx'
 import { Status } from '../../components/ui.tsx'
 import { isSubscribable } from '../../lib/public-catalog.ts'
 import { MARKETING_PATHS, systemPath } from '../../lib/site-routes.ts'
@@ -95,6 +96,19 @@ export function WorldChrome({ content, current }: { content: WorldContent; curre
         </ul>
       ) : null}
     </nav>
+  )
+}
+
+/**
+ * زخارف رأس العالم، نفس لغة هيرو الرئيسية: شبكة خافتة وخط دايرة بيترسم مرة واحدة. CSS وSVG بس، من غير أي طلب
+ * شبكة. `grid={false}` للرؤوس اللي وراها صورة. القسم الأب لازم يبقى عليه `has-backdrop` لو فيه شبكة.
+ */
+export function HeroMotifs({ grid = true }: { grid?: boolean }) {
+  return (
+    <>
+      {grid ? <GridBackdrop /> : null}
+      <CircuitTrace variant="corner" draw className="world-hero-trace" />
+    </>
   )
 }
 
