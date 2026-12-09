@@ -15,6 +15,7 @@ import { DEFAULT_RENEWAL_FILTERS, bandStatus, can, companyHref, distribution, re
 import { formatDate, formatNumber } from '../lib/format.ts'
 import { subscriptionStatusLabel, tenantStatusLabel } from '../lib/labels.ts'
 import type { StatusKind } from '../lib/ui-text.ts'
+import OwnerStage from '../three/OwnerStage.tsx'
 
 const TENANT_ORDER = ['active', 'suspended', 'closed'] as const
 const TENANT_KINDS: Record<(typeof TENANT_ORDER)[number], StatusKind> = { active: tenantKind('active'), suspended: tenantKind('suspended'), closed: tenantKind('closed') }
@@ -167,8 +168,13 @@ export function OverviewPage({ role }: { role: string }) {
         {(data) => {
           const items = renewals.state.status === 'ready' ? renewals.state.data.items : []
           const complete = renewals.state.status === 'ready' && renewals.state.data.nextCursor === null
+          const companyRows = distribution(data.companies, TENANT_ORDER, tenantStatusLabel, TENANT_KINDS)
+          const subscriptionRows = distribution(data.subscriptions, SUBSCRIPTION_ORDER, subscriptionStatusLabel, SUBSCRIPTION_KINDS)
           return (
             <>
+              <Section wide label="غرفة التحكم" note="ارتفاع كل عمود هو العدد الفعلي من الخادم: الشركات على اليمين والاشتراكات على الشمال، والأرقام نفسها في التوزيع تحت.">
+                <OwnerStage companies={companyRows} subscriptions={subscriptionRows} />
+              </Section>
               <Attention dashboard={data} items={items} onRenew={manage ? setRenewing : undefined} />
               <Upcoming dashboard={data} items={items} complete={complete} />
 
@@ -207,11 +213,11 @@ export function OverviewPage({ role }: { role: string }) {
                 <div className="dist-pair">
                   <div>
                     <h3 className="dist-title">الشركات حسب الحالة</h3>
-                    <Distribution label="الشركات حسب الحالة" rows={distribution(data.companies, TENANT_ORDER, tenantStatusLabel, TENANT_KINDS)} />
+                    <Distribution label="الشركات حسب الحالة" rows={companyRows} />
                   </div>
                   <div>
                     <h3 className="dist-title">الاشتراكات حسب الحالة</h3>
-                    <Distribution label="الاشتراكات حسب الحالة" rows={distribution(data.subscriptions, SUBSCRIPTION_ORDER, subscriptionStatusLabel, SUBSCRIPTION_KINDS)} />
+                    <Distribution label="الاشتراكات حسب الحالة" rows={subscriptionRows} />
                   </div>
                 </div>
                 <div className="section-actions">

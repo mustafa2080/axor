@@ -8,6 +8,7 @@ import type {
   AdminTenant,
   AdminTenantListItem as AdminTenantListItemContract,
   AuditEntry,
+  CompanyAuditEntry as CompanyAuditEntryContract,
   CompanyContactPatch as CompanyContactPatchContract,
   CompanyProfile,
   HealthLevel as HealthLevelContract,
@@ -46,6 +47,7 @@ import type {
   AdminTenantView,
 } from './database/repositories/tenants-admin.repository.js';
 import type {
+  CompanyAuditEntry,
   CompanyContactPatch,
   CompanyProfileView,
 } from './database/repositories/company-profile.repository.js';
@@ -136,6 +138,7 @@ describe('API contract matches the repository views (ADR-0045)', () => {
     expect(proven<Matches<Wire<AdminSubscriptionView>, AdminSubscription>>()).toBe(true);
     expect(proven<Matches<Wire<TenantSubscriptionView>, CompanySubscription>>()).toBe(true);
     expect(proven<Matches<Wire<AuditAdminEntry>, AuditEntry>>()).toBe(true);
+    expect(proven<Matches<Wire<CompanyAuditEntry>, CompanyAuditEntryContract>>()).toBe(true);
     expect(proven<Matches<Wire<PlatformOverview>, PlatformOverviewContract>>()).toBe(true);
   });
 

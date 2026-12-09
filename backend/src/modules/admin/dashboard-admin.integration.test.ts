@@ -1518,3 +1518,78 @@ describe('count definitions: what "ends within 30 days" counts on each screen (A
     expect(day(november, '2026-11-20')).toBe(1);
   });
 });
+
+describe('the company side: own audit trail (GET /company/audit-logs)', () => {
+  async function seedTrail() {
+    const [boss] = await db.select().from(schema.users).where(eq(schema.users.email, 'boss@alpha.test'));
+    const [member] = await db.select().from(schema.users).where(eq(schema.users.email, 'member@alpha.test'));
+    const [betaBoss] = await db.select().from(schema.users).where(eq(schema.users.email, 'boss@beta.test'));
+    const row = (minutes: number, values: Partial<typeof schema.auditLogs.$inferInsert>) => ({
+      id: uuidv7(),
+      tenantId: ids.alpha,
+      action: 'auth.login',
+      createdAt: new Date(NOW - minutes * 60_000),
+      ...values,
+    });
+    await db.insert(schema.auditLogs).values([
+      row(5, { actorUserId: boss?.id, action: 'member.role_changed', targetType: 'user', targetId: member?.id }),
+      row(4, { actorUserId: ids.admin, action: 'tenant.suspended', targetType: 'tenant', targetId: ids.alpha }),
+      row(3, { actorUserId: null, action: 'subscription.expired', targetType: 'subscription', targetId: ids.subAlpha }),
+      row(2, { actorUserId: member?.id, action: 'auth.login_failed', metadata: { ip: '203.0.113.77' } }),
+      // Points at another company's user: the name must not leak through the target join.
+      row(1, { actorUserId: boss?.id, action: 'member.disabled', targetType: 'user', targetId: betaBoss?.id }),
+      // Another company's trail.
+      row(0, { tenantId: ids.beta, actorUserId: betaBoss?.id, action: 'auth.login' }),
+    ]);
+  }
+
+  it('lets owner and admin read it, and refuses every other role', async () => {
+    for (const email of ['boss@alpha.test', 'admin@alpha.test']) {
+      const res = await call('GET', '/company/audit-logs', email);
+      expect(res.statusCode, email).toBe(200);
+      expect(res.headers['cache-control']).toBe('no-store');
+    }
+    for (const email of ['member@alpha.test', 'viewer@alpha.test', OWNER, ADMIN, SUPPORT]) {
+      expect((await call('GET', '/company/audit-logs', email)).statusCode, email).toBe(403);
+    }
+  });
+
+  it('shows only its own company, hides staff identity, metadata and foreign names', async () => {
+    await seedTrail();
+    const res = await call('GET', '/company/audit-logs', 'boss@alpha.test');
+    // Signing in to make the call writes its own `auth.login` line: leave it out.
+    const items = (dataOf(res) as Array<Record<string, unknown>>).filter((item) => item.action !== 'auth.login');
+    expect(items.map((item) => item.action)).toEqual([
+      'member.disabled',
+      'auth.login_failed',
+      'subscription.expired',
+      'tenant.suspended',
+      'member.role_changed',
+    ]);
+    expect(items[0]).toMatchObject({ actorKind: 'member', actorEmail: 'boss@alpha.test', targetLabel: null });
+    expect(items[2]).toMatchObject({ actorKind: 'system', actorEmail: null, targetLabel: 'Stark' });
+    expect(items[3]).toMatchObject({ actorKind: 'platform', actorEmail: null });
+    expect(items[4]).toMatchObject({ actorKind: 'member', targetType: 'user', targetLabel: 'member@alpha.test' });
+    expect(res.body).not.toMatch(/203\.0\.113|admin@axor\.test|boss@beta\.test|metadata|requestId|tenantId/);
+    expectClean(res.body);
+  });
+
+  it('pages by cursor without gaps or repeats, and refuses a forged cursor or an offset', async () => {
+    await seedTrail();
+    const first = await call('GET', '/company/audit-logs?limit=2', 'admin@alpha.test');
+    const seen = (dataOf(first) as Array<{ id: string }>).map((item) => item.id);
+    let cursor = metaOf(first).nextCursor as string | null;
+    while (cursor !== null) {
+      const next = await call('GET', `/company/audit-logs?limit=2&cursor=${cursor}`, 'admin@alpha.test');
+      expect(next.statusCode).toBe(200);
+      seen.push(...(dataOf(next) as Array<{ id: string }>).map((item) => item.id));
+      cursor = metaOf(next).nextCursor as string | null;
+    }
+    // Five seeded lines plus the `auth.login` of the sign-in that made the calls.
+    expect(seen).toHaveLength(6);
+    expect(new Set(seen).size).toBe(6);
+    expect((await call('GET', '/company/audit-logs?cursor=abc!', 'boss@alpha.test')).statusCode).toBe(400);
+    expect((await call('GET', '/company/audit-logs?offset=2', 'boss@alpha.test')).statusCode).toBe(400);
+    expect((await call('GET', '/company/audit-logs?limit=101', 'boss@alpha.test')).statusCode).toBe(400);
+  });
+});

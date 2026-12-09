@@ -1,9 +1,9 @@
-import type { CompanyContactPatch, CompanyProfile, CompanySubscription } from '@axor/contracts'
-import { api } from './client.ts'
+import type { CompanyAuditEntry, CompanyContactPatch, CompanyProfile, CompanySubscription } from '@axor/contracts'
+import { api, apiPage } from './client.ts'
 import type { BillingPeriod, PlanFeatures, PlanLimits } from './catalog.ts'
 
 // شكل اشتراك الشركة متعرّف في packages/contracts ومشترك مع الخادم (ADR-0045).
-export type { CompanyContact, CompanyContactPatch, CompanyPlanTerms, CompanyProfile, CompanySubscription, Renewal, RenewalBand, RenewalState } from '@axor/contracts'
+export type { CompanyAuditEntry, CompanyContact, CompanyContactPatch, CompanyPlanTerms, CompanyProfile, CompanySubscription, Renewal, RenewalBand, RenewalState } from '@axor/contracts'
 
 // شكل ردود الخادم لمسارات الشركة (/subscriptions) والكتالوج العام (/catalog)، من غير أي معرّفات داخلية.
 
@@ -45,6 +45,17 @@ export const getCompanyProfile = () => api<CompanyProfile>('GET', '/company/prof
 
 /** بيبعت الحقول اللي اتغيّرت بس. `null` بيمسح الحقل. الرد هو الملف كله بعد التعديل. */
 export const updateCompanyProfile = (patch: CompanyContactPatch) => api<CompanyProfile>('PATCH', '/company/profile', patch)
+
+/**
+ * صفحة من سجل شركتي (مالك الشركة ومديرها بس). الأحدث أولاً، والصفحة اللي بعدها بـ `nextCursor`
+ * بتاع اللي قبلها (keyset، ADR-0042). من غير تفاصيل ولا بريد موظفي المنصة.
+ */
+export async function listCompanyAuditLogs(cursor: string | null): Promise<{ items: CompanyAuditEntry[]; nextCursor: string | null }> {
+  const query = new URLSearchParams({ limit: '50' })
+  if (cursor !== null) query.set('cursor', cursor)
+  const page = await apiPage<CompanyAuditEntry[], { nextCursor?: string | null } | undefined>(`/company/audit-logs?${query.toString()}`)
+  return { items: page.data, nextCursor: page.meta?.nextCursor ?? null }
+}
 
 export const listPublicProducts = () => api<PublicProduct[]>('GET', '/catalog/products')
 

@@ -9,6 +9,10 @@ import { createDatabase } from './client.js';
 const env = loadEnv(process.env);
 const database = createDatabase(env.DATABASE_URL, { poolSize: 3 });
 
+// A raw `execute` hands DATETIME back as text with no zone ("2026-12-08 15:23:12.991"); `new Date()`
+// would read that in the machine's local zone, so the test only passed on UTC machines. Read it as UTC.
+const utc = (value: unknown) => (value instanceof Date ? value : new Date(`${String(value).replace(' ', 'T')}Z`));
+
 afterAll(async () => {
   await database.close();
 });
@@ -27,7 +31,7 @@ describe('session time zone', () => {
   it('reads NOW() back as the real current instant', async () => {
     const [rows] = await database.db.execute(sql`SELECT NOW(3) AS db_now`);
     const dbNow = (rows as unknown as Array<{ db_now: Date }>)[0]?.db_now as Date;
-    expect(Math.abs(new Date(dbNow).getTime() - Date.now())).toBeLessThan(60_000);
+    expect(Math.abs(utc(dbNow).getTime() - Date.now())).toBeLessThan(60_000);
   });
 
   it('survives a server whose global time zone is not UTC', async () => {
@@ -37,7 +41,7 @@ describe('session time zone', () => {
     try {
       await connection.query("SET SESSION time_zone = '+02:00'");
       const [shifted] = await connection.query('SELECT NOW(3) AS db_now');
-      const off = new Date((shifted as Array<{ db_now: Date }>)[0]?.db_now as Date).getTime() - Date.now();
+      const off = utc((shifted as Array<{ db_now: unknown }>)[0]?.db_now).getTime() - Date.now();
       expect(Math.abs(off - 2 * 60 * 60 * 1000)).toBeLessThan(60_000);
       await connection.query("SET SESSION time_zone = '+00:00'");
     } finally {

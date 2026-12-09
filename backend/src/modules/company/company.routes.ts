@@ -2,9 +2,10 @@ import { perInstance } from '../../common/rate-share.js';
 import rateLimit from '@fastify/rate-limit';
 import type { FastifyInstance, FastifyRequest } from 'fastify';
 import { z } from 'zod';
+import { decodeTimeCursor, encodeTimeCursor } from '../../common/cursor.js';
 import { badRequest, forbidden, tooManyRequests, unauthorized } from '../../common/errors.js';
 import { ok } from '../../common/response.js';
-import { parseInput } from '../../common/validation.js';
+import { intParam, parseInput } from '../../common/validation.js';
 import type { CompanyProfileRepository } from '../../database/repositories/company-profile.repository.js';
 import { createAuthenticate } from '../auth/authenticate.js';
 import type { AuthService } from '../auth/auth.service.js';
@@ -17,6 +18,8 @@ import { contactFields, sentFields } from './contact-schema.js';
 const noQuery = z.strictObject({});
 // Only contact details. Strict: name, status, staffNote... are rejected, not ignored.
 const contactBody = z.strictObject(contactFields);
+const cursor = z.string().min(1).max(200).optional();
+const auditCursorQuery = z.strictObject({ limit: intParam({ min: 1, max: 100, default: 50 }), cursor });
 
 /**
  * /company/profile: the signed-in user's own company (ADR-0049).
@@ -60,6 +63,23 @@ export function companyRoutes(auth: AuthService, company: CompanyProfileReposito
       const patch = sentFields(parseInput(contactBody, request.body));
       if (Object.keys(patch).length === 0) throw badRequest('Nothing to change');
       return ok(await company.updateOwnContact(scope, role, patch, request.id));
+    });
+
+    // The company's own audit trail (`audit:read`: owner and admin). Newest first, keyset paged.
+    app.get('/company/audit-logs', async (request) => {
+      const { scope } = actorOf(request, 'audit:read');
+      const query = parseInput(auditCursorQuery, request.query);
+      const before = query.cursor === undefined ? undefined : decodeTimeCursor(query.cursor);
+      const items = await company.listOwnAudit(scope, {
+        limit: query.limit,
+        ...(before !== undefined && { before: { createdAt: before.at, id: before.id } }),
+      });
+      // A full page may have more after it; a short page is the end.
+      const last = items.length === query.limit ? items.at(-1) : undefined;
+      return ok(items, {
+        limit: query.limit,
+        nextCursor: last === undefined ? null : encodeTimeCursor({ at: new Date(last.createdAt), id: last.id }),
+      });
     });
   };
 }

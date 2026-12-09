@@ -21,7 +21,7 @@ const PUBLIC = new Set([
   '#/reset-password',
   '#/verify-email',
 ])
-const COMPANY = new Set(['#/start', '#/members', '#/profile'])
+const COMPANY = new Set(['#/start', '#/members', '#/profile', '#/activity'])
 const PLATFORM = new Set([
   '#/products',
   '#/plans',

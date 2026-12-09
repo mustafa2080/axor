@@ -72,6 +72,7 @@
 | `GET /admin/tenants` | 7 | 3 ← 63 |
 | `GET /admin/overview` | 4 | - |
 | `GET /company/profile` | 5 | - |
+| `GET /company/audit-logs` | 2 | 7 ← 11 |
 | `GET /admin/dashboard` | 5 | - |
 | `GET /admin/renewals` | 4 | 3 ← 63 |
 | `GET /admin/renewals/calendar` | 4 | 3 ← 71 |

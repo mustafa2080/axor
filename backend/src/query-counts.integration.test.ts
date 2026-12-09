@@ -153,6 +153,7 @@ const SPECS: Record<string, Spec> = {
   'GET /api/v1/admin/tenants': { request: () => ({ as: 'platformOwner', url: '/admin/tenants?limit=100&sort=renewal' }), rows: listLength },
   'GET /api/v1/admin/overview': { request: () => ({ as: 'platformOwner', url: '/admin/overview' }) },
   'GET /api/v1/company/profile': { request: () => ({ as: 'tenantOwner', url: '/company/profile' }) },
+  'GET /api/v1/company/audit-logs': { request: () => ({ as: 'tenantOwner', url: '/company/audit-logs?limit=100' }), rows: listLength },
   'GET /api/v1/admin/dashboard': { request: () => ({ as: 'platformOwner', url: '/admin/dashboard' }) },
   'GET /api/v1/admin/renewals': {
     request: () => ({ as: 'platformOwner', url: '/admin/renewals?within=all&includeOverdue=true&limit=100&productCode=stark' }),

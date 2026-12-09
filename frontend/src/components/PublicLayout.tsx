@@ -6,6 +6,8 @@ import { lockDarkTheme } from '../lib/useTheme.ts'
 import { AiField, AiOrb, PageField } from '../three/AiField.tsx'
 import { pageVariantOf } from '../lib/page-variant.ts'
 import { IconChevronForward } from './icons.tsx'
+import { NavIcon } from './NavIcon.tsx'
+import { navIconKind } from '../lib/nav-icon-kind.ts'
 import { SkipLink } from './SkipLink.tsx'
 import { BrandMark, CircuitTrace, GridBackdrop } from './ui.tsx'
 
@@ -13,6 +15,11 @@ import { BrandMark, CircuitTrace, GridBackdrop } from './ui.tsx'
 const COPYRIGHT_YEAR = new Date().getFullYear()
 // نفس نقطة التحول في public.css: من أول العرض ده روابط الشريط ظاهرة والقائمة مش محتاجة.
 const DESKTOP = '(min-width: 900px)'
+// مدة خروج اللوحة: لازم تساوي --dur-2 في public.css (اللوحة بتفضل ظاهرة لحد ما تخلّص تتلاشى).
+const MENU_EXIT_MS = 300
+type MenuState = 'closed' | 'open' | 'closing'
+/** الإغلاق مرحلتين: `closing` (اللوحة بتتلاشى) ← `closed`. اللي مش مفتوحة مبتتغيّرش. */
+const leave = (state: MenuState): MenuState => (state === 'open' ? 'closing' : state)
 /** أعمدة روابط الـ footer: كلها صفحات موجودة فعلاً (نفس قوائم `public-nav.ts`). */
 const FOOTER_GROUPS = [
   { title: 'الموقع', links: PUBLIC_NAV },
@@ -40,10 +47,11 @@ export function PublicLayout({
   tagline?: string | null
   children: ReactNode
 }) {
-  const [open, setOpen] = useState(false)
+  const [menu, setMenu] = useState<MenuState>('closed')
+  const open = menu === 'open'
   const [scrolled, setScrolled] = useState(false)
   const toggle = useRef<HTMLButtonElement>(null)
-  const close = () => setOpen(false)
+  const close = () => setMenu(leave)
   // داكن طول ما الإطار معروض؛ ولما يتشال الاختيار المخزّن بيرجع (اللوحات بتحترمه).
   useLayoutEffect(lockDarkTheme, [])
 
@@ -59,12 +67,12 @@ export function PublicLayout({
     if (!open) return
     const button = toggle.current
     const onKey = (event: KeyboardEvent) => {
-      if (event.key === 'Escape') setOpen(false)
+      if (event.key === 'Escape') setMenu(leave)
     }
     // لو الشاشة كبرت والقائمة مفتوحة (تدوير الموبايل مثلاً) بتتقفل، عشان الصفحة ما تفضلش مقفولة.
     const desktop = window.matchMedia(DESKTOP)
     const onResize = () => {
-      if (desktop.matches) setOpen(false)
+      if (desktop.matches) setMenu(leave)
     }
     document.addEventListener('keydown', onKey)
     desktop.addEventListener('change', onResize)
@@ -76,6 +84,13 @@ export function PublicLayout({
       button?.focus()
     }
   }, [open])
+
+  // بعد ما اللوحة تخلّص تتلاشى بنشيلها من الشاشة (display: none في الـ CSS).
+  useEffect(() => {
+    if (menu !== 'closing') return
+    const timer = window.setTimeout(() => setMenu('closed'), MENU_EXIT_MS)
+    return () => window.clearTimeout(timer)
+  }, [menu])
 
   const current = (href: string) => (isCurrentPublicLink(href, address) ? 'page' : undefined)
   // الرئيسية بس: خلفية 3D ورا الصفحة كلها (النافبار والأقسام والـ footer) ونواة AI في الشريط.
@@ -99,20 +114,25 @@ export function PublicLayout({
           </a>
           <nav className="site-links" aria-label="التنقل الرئيسي">
             <span className="site-links-group">
-              {PUBLIC_NAV.map((link) => (
-                <a key={link.href} href={link.href} aria-current={current(link.href)}>
-                  {link.label}
-                </a>
-              ))}
+              {PUBLIC_NAV.map((link) => {
+                const kind = navIconKind(link.href)
+                return (
+                  <a key={link.href} href={link.href} aria-current={current(link.href)}>
+                    {kind === null ? null : <NavIcon kind={kind} />}
+                    {link.label}
+                  </a>
+                )
+              })}
             </span>
             <span className="site-links-actions">
               {home || variant !== null ? <AiOrb /> : null}
               <a href={LOGIN_HREF} aria-current={current(LOGIN_HREF)}>
+                <NavIcon kind="login" />
                 دخول
               </a>
               <a className="btn btn-primary" href={MARKETING_PATHS.plans}>
                 ابدأ تجربتك
-                <IconChevronForward size={16} />
+                <NavIcon kind="cta" />
               </a>
             </span>
           </nav>
@@ -120,7 +140,7 @@ export function PublicLayout({
             type="button"
             className="icon-btn site-menu-btn"
             ref={toggle}
-            onClick={() => setOpen((value) => !value)}
+            onClick={() => setMenu((state) => (state === 'open' ? 'closing' : 'open'))}
             aria-expanded={open}
             aria-controls="pub-menu"
             aria-label={open ? 'إغلاق القائمة' : 'فتح القائمة'}
@@ -137,35 +157,42 @@ export function PublicLayout({
           </button>
         </div>
       </header>
-      <nav className="site-panel has-backdrop" id="pub-menu" aria-label="قائمة الموبايل" data-open={open ? 'true' : 'false'}>
+      <nav className="site-panel has-backdrop" id="pub-menu" aria-label="قائمة الموبايل" data-open={menu === 'open' ? 'true' : menu === 'closing' ? 'closing' : 'false'}>
         <GridBackdrop />
         {/* رأس اللوحة: نواة AI مجسّمة بتلف (بتتحمّل بس والقائمة مفتوحة) وسطر تعريف. */}
         <div className="site-panel-head" aria-hidden="true">
-          {open ? <AiOrb className="ai-orb-menu" /> : <span className="ai-orb-menu" />}
+          {menu === 'closed' ? <span className="ai-orb-menu" /> : <AiOrb className="ai-orb-menu" />}
           <p className="site-panel-tag">
             <span className="latin-caps">AXOR</span>
             <span>أنظمة شركتك تحت حساب واحد</span>
           </p>
         </div>
         <ul className="site-panel-links">
-          {PUBLIC_NAV.map((link, index) => (
-            <li key={link.href}>
-              <a href={link.href} aria-current={current(link.href)} onClick={close}>
-                <span className="site-panel-no" aria-hidden="true">
-                  {String(index + 1).padStart(2, '0')}
-                </span>
-                <span className="site-panel-label">{link.label}</span>
-                <IconChevronForward size={20} />
-              </a>
-            </li>
-          ))}
+          {PUBLIC_NAV.map((link, index) => {
+            const kind = navIconKind(link.href)
+            return (
+              <li key={link.href}>
+                <a href={link.href} aria-current={current(link.href)} onClick={close}>
+                  <span className="site-panel-no" aria-hidden="true">
+                    {String(index + 1).padStart(2, '0')}
+                  </span>
+                  <span className="site-panel-label">
+                    {kind === null ? null : <NavIcon kind={kind} size={20} />}
+                    {link.label}
+                  </span>
+                  <IconChevronForward size={20} />
+                </a>
+              </li>
+            )
+          })}
         </ul>
         <span className="site-panel-actions">
           <a className="btn btn-primary" href={MARKETING_PATHS.plans} onClick={close}>
             ابدأ تجربتك
-            <IconChevronForward size={16} />
+            <NavIcon kind="cta" />
           </a>
           <a className="btn" href={LOGIN_HREF} onClick={close}>
+            <NavIcon kind="login" />
             دخول
           </a>
         </span>

@@ -165,13 +165,13 @@ describe('design rules: files', () => {
 })
 
 describe('design rules: type', () => {
-  it('uses one family: IBM Plex Sans Arabic, and IBM Plex Sans Condensed for numerals', () => {
+  it('uses one family: Readex Pro, and IBM Plex Sans Condensed for numerals', () => {
     const families = new Set(strict.filter((d) => inFontFace(d) && d.prop === 'font-family').map((d) => d.value))
-    expect([...families].toSorted()).toEqual(["'IBM Plex Sans Arabic'", "'IBM Plex Sans Condensed'"])
+    expect([...families].toSorted()).toEqual(["'IBM Plex Sans Condensed'", "'Readex Pro'"])
     const tokens = Object.fromEntries(strict.filter((d) => /^--font(-numeral)?$/.test(d.prop)).map((d) => [d.prop, d.value]))
     expect(tokens).toEqual({
-      '--font': "'IBM Plex Sans Arabic', system-ui, sans-serif",
-      '--font-numeral': "'IBM Plex Sans Condensed', 'IBM Plex Sans Arabic', system-ui, sans-serif",
+      '--font': "'Readex Pro', system-ui, sans-serif",
+      '--font-numeral': "'IBM Plex Sans Condensed', 'Readex Pro', system-ui, sans-serif",
     })
     const offenders = strict
       .filter((d) => !inFontFace(d) && d.prop === 'font-family' && !/^(var\(--font(-numeral)?\)|inherit)$/.test(plain(d.value)))
@@ -188,7 +188,7 @@ describe('design rules: type', () => {
     const faces = strict.filter(inFontFace)
     const sources = faces.filter((d) => d.prop === 'src').map((d) => d.value)
     expect(sources).toHaveLength(10)
-    expect(sources.filter((value) => !/^url\('@fontsource\/ibm-plex-sans-(arabic|condensed)\/files\/[a-z0-9-]+\.woff2'\) format\('woff2'\)$/.test(value))).toEqual([])
+    expect(sources.filter((value) => !/^url\('@fontsource\/(readex-pro|ibm-plex-sans-condensed)\/files\/[a-z0-9-]+\.woff2'\) format\('woff2'\)$/.test(value))).toEqual([])
     expect(new Set(faces.filter((d) => d.prop === 'font-display').map((d) => d.value))).toEqual(new Set(['swap']))
     expect(new Set(faces.filter((d) => d.prop === 'font-weight').map((d) => d.value))).toEqual(new Set(['400', '500', '600', '700']))
     // Every font file named in fonts.css exists in the installed package.

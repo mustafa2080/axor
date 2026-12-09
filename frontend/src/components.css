@@ -996,6 +996,23 @@ input[type='radio']:checked:disabled {
   inline-size: 100%;
   block-size: 5rem;
 }
+/* مكان مجسّم غرفة التحكم قبل ما الأرقام توصل: نفس نسب `.owner-stage` (three/three.css). */
+.skeleton.skeleton-stage {
+  inline-size: 100%;
+  block-size: auto;
+  aspect-ratio: 4 / 3;
+  margin-block-end: var(--space-300);
+}
+@media (min-width: 640px) {
+  .skeleton.skeleton-stage {
+    aspect-ratio: 16 / 9;
+  }
+}
+@media (min-width: 960px) {
+  .skeleton.skeleton-stage {
+    aspect-ratio: 16 / 6;
+  }
+}
 .skeleton-calendar {
   display: grid;
   grid-template-columns: repeat(7, minmax(0, 1fr));

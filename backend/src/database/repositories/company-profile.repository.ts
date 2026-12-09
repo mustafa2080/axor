@@ -1,11 +1,12 @@
-import { and, count, eq, inArray } from 'drizzle-orm';
+import { and, count, desc, eq, inArray, lt, or } from 'drizzle-orm';
+import { alias } from 'drizzle-orm/mysql-core';
 import { forbidden, notFound, unauthorized } from '../../common/errors.js';
 import { uuidv7 } from '../../common/id.js';
 import { DEFAULT_PLATFORM_TIME_ZONE } from '../../domain/calendar.js';
 import { resolveUserSeatLimit } from '../../domain/entitlements.js';
 import type { TenantScope } from '../../domain/tenant-scope.js';
 import type { Database } from '../client.js';
-import { auditLogs, tenants, users, type TenantRole, type TenantStatus } from '../schema/index.js';
+import { auditLogs, products, subscriptions, tenants, users, type TenantRole, type TenantStatus } from '../schema/index.js';
 import {
   loadTenantSubscriptionViews,
   type TenantSubscriptionView,
@@ -34,6 +35,28 @@ export interface CompanyProfileView {
   seats: { used: number; limit: number | null };
   subscriptions: TenantSubscriptionView[];
 }
+
+/**
+ * One line of a company's own audit trail. Deliberately narrower than the staff view: no metadata
+ * (a failed sign-in carries the full IP), no request id, and platform staff stay anonymous
+ * (`actorKind: 'platform'`, no email; R6-S08). Emails shown are only those of this company's users.
+ */
+export interface CompanyAuditEntry {
+  id: string;
+  createdAt: string;
+  action: string;
+  /** member: a user of this company; platform: AXOR staff; system: no actor (jobs); unknown: the account is gone. */
+  actorKind: 'member' | 'platform' | 'system' | 'unknown';
+  /** The member's email, only when `actorKind` is `member`. */
+  actorEmail: string | null;
+  targetType: string | null;
+  /** A member's email or a subscribed system's name, when the target is one of this company's. */
+  targetLabel: string | null;
+}
+
+const auditActor = alias(users, 'audit_actor');
+const auditTargetUser = alias(users, 'audit_target_user');
+const auditTargetSubscription = alias(subscriptions, 'audit_target_subscription');
 
 /** The columns a COMPANY may read of its own row. `staff_note` is not here and must never be. */
 export const companyContactColumns = {
@@ -116,6 +139,82 @@ export function createCompanyProfileRepository(
     /** Three statements, four when a subscription has a plan version, whatever the size of the company. */
     getOwn(scope: TenantScope): Promise<CompanyProfileView> {
       return view(db, scope);
+    },
+
+    /**
+     * The company's own audit trail, newest first, keyset paged (ADR-0042) on
+     * `audit_logs_tenant_created_idx`. Every join that could reveal a name also requires the row to
+     * belong to `scope.tenantId`, so another company's user or subscription never shows up by id.
+     */
+    async listOwnAudit(
+      scope: TenantScope,
+      query: { limit: number; before?: { createdAt: Date; id: string } },
+    ): Promise<CompanyAuditEntry[]> {
+      const rows = await db
+        .select({
+          id: auditLogs.id,
+          createdAt: auditLogs.createdAt,
+          action: auditLogs.action,
+          actorUserId: auditLogs.actorUserId,
+          actorEmail: auditActor.email,
+          actorTenantId: auditActor.tenantId,
+          actorPlatformRole: auditActor.platformRole,
+          targetType: auditLogs.targetType,
+          targetUserEmail: auditTargetUser.email,
+          targetProductName: products.name,
+        })
+        .from(auditLogs)
+        .leftJoin(auditActor, eq(auditActor.id, auditLogs.actorUserId))
+        .leftJoin(
+          auditTargetUser,
+          and(
+            eq(auditLogs.targetType, 'user'),
+            eq(auditTargetUser.id, auditLogs.targetId),
+            eq(auditTargetUser.tenantId, scope.tenantId),
+          ),
+        )
+        .leftJoin(
+          auditTargetSubscription,
+          and(
+            eq(auditLogs.targetType, 'subscription'),
+            eq(auditTargetSubscription.id, auditLogs.targetId),
+            eq(auditTargetSubscription.tenantId, scope.tenantId),
+          ),
+        )
+        .leftJoin(products, eq(products.id, auditTargetSubscription.productId))
+        .where(
+          and(
+            eq(auditLogs.tenantId, scope.tenantId),
+            query.before === undefined
+              ? undefined
+              : or(
+                  lt(auditLogs.createdAt, query.before.createdAt),
+                  and(eq(auditLogs.createdAt, query.before.createdAt), lt(auditLogs.id, query.before.id)),
+                ),
+          ),
+        )
+        .orderBy(desc(auditLogs.createdAt), desc(auditLogs.id))
+        .limit(query.limit);
+
+      return rows.map((row) => {
+        const isMember = row.actorEmail !== null && row.actorTenantId === scope.tenantId;
+        const actorKind: CompanyAuditEntry['actorKind'] = isMember
+          ? 'member'
+          : row.actorPlatformRole !== null
+            ? 'platform'
+            : row.actorUserId === null
+              ? 'system'
+              : 'unknown';
+        return {
+          id: row.id,
+          createdAt: row.createdAt.toISOString(),
+          action: row.action,
+          actorKind,
+          actorEmail: isMember ? row.actorEmail : null,
+          targetType: row.targetType,
+          targetLabel: row.targetUserEmail ?? row.targetProductName ?? null,
+        };
+      });
     },
 
     /**

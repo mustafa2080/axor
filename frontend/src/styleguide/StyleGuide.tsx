@@ -82,7 +82,7 @@ export function StyleGuide() {
         figure={{ value: 5, unit: 'صفوف', label: 'عيّنات في الجدول' }}
       />
 
-      <Section label="سلّم الخط" note="IBM Plex Sans Arabic بأوزان 400 و500 و600، و700 لعناوين العرض.">
+      <Section label="سلّم الخط" note="Readex Pro بأوزان 400 و500 و600، و700 لعناوين العرض.">
         <dl className="sg-scale">
           {SCALE.map(([name, className, sample]) => (
             <div key={name}>

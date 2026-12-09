@@ -3,6 +3,7 @@ import type { ComponentPropsWithRef, ReactElement, ReactNode } from 'react'
 import { planName } from '../lib/plan-labels.ts'
 import { fitModal } from '../lib/modal-fit.ts'
 import { fieldErrorText } from '../lib/ui-text.ts'
+import { detectTier } from '../three/env.ts'
 import { CloseIcon, IconChevronForward } from './icons.tsx'
 
 // المكوّنات المشتركة (ADR-0057). الملف ده كمان نقطة الاستيراد الواحدة: الصفحات بتستورد كله من هنا.
@@ -59,6 +60,8 @@ export function Loading({ label = 'جاري التحميل…', shape = 'cards' 
       {shape === 'overview' ? (
         // على شكل النظرة العامة: قسم «محتاج متابعة» بصفوفه، قسم الشريط، وقسم الأرقام الأربعة؛ كل قسم بعموده الجانبي.
         <div className="skeleton-page" aria-hidden="true">
+          {/* مكان مجسّم غرفة التحكم (نفس نسبة OwnerStage): لو المتصفح بدون WebGL مفيش مجسّم فمفيش بلوك. */}
+          {typeof window !== 'undefined' && detectTier() !== 'still' ? <span className="skeleton skeleton-stage" /> : null}
           <div className="skeleton-pair">
             <span className="skeleton skeleton-line short" />
             <div>

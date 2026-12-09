@@ -79,3 +79,25 @@
 .image-scene[data-3d="static"] > .scene-3d-canvas {
   opacity: 1;
 }
+
+/* غرفة تحكم المالك (OwnerStage): لوحة بنسبة ثابتة بتحجز مكانها قبل ما المشهد يحمّل (من غير قفزة في الصفحة)، وبتتخفّى لو المشهد فشل. */
+.owner-stage {
+  aspect-ratio: 4 / 3;
+  inline-size: 100%;
+}
+
+@media (min-width: 640px) {
+  .owner-stage {
+    aspect-ratio: 16 / 9;
+  }
+}
+
+@media (min-width: 960px) {
+  .owner-stage {
+    aspect-ratio: 16 / 6;
+  }
+}
+
+.owner-stage[data-3d="failed"] {
+  display: none;
+}

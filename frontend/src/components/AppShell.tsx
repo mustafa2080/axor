@@ -6,6 +6,7 @@ import { SkipLink } from './SkipLink.tsx'
 import { ThemeToggle } from './ThemeToggle.tsx'
 import { UserBar } from './UserBar.tsx'
 import { BrandMark } from './ui.tsx'
+import { PageField } from '../three/AiField.tsx'
 import '../app-screens.css'
 
 export interface NavItem {
@@ -76,91 +77,95 @@ export function AppShell({
   }, [drawerOpen])
 
   return (
-    <div className="shell" data-drawer={drawerOpen ? 'open' : 'closed'}>
-      <SkipLink />
-      <aside className="sidebar" id="app-sidebar">
-        <div className="side-inner">
-        <div className="side-head">
-          <BrandMark />
-          <button
-            type="button"
-            className="icon-btn side-close"
-            ref={closeButton}
-            onClick={() => setDrawerOpen(false)}
-            aria-label="إغلاق القائمة"
-          >
-            <CloseIcon />
-          </button>
-        </div>
-        <nav className="side-nav" aria-label="التنقل الرئيسي">
-          {sideTool}
-          {grouped(items).map((group, index) => (
-            <div key={group.title ?? index} className="side-group" role="group" aria-label={group.title ?? undefined}>
-              {group.title === null ? null : (
-                <p className="side-group-title" aria-hidden="true">
-                  {group.title}
-                </p>
-              )}
-              {group.items.map((item) => (
-                <a
-                  key={item.href}
-                  href={item.href}
-                  className="side-item"
-                  title={item.label}
-                  aria-current={item.current ? 'page' : undefined}
-                  onClick={() => setDrawerOpen(false)}
-                >
-                  {item.icon === undefined ? null : (
-                    <span className="side-icon" aria-hidden="true">
-                      {item.icon}
-                    </span>
-                  )}
-                  <span className="nav-label">{item.label}</span>
-                </a>
-              ))}
-            </div>
-          ))}
-        </nav>
-        <div className="side-foot">
-          <UserBar user={user} roleLabel={roleLabel} onSignOut={onSignOut} />
-        </div>
-        </div>
-      </aside>
-      <button
-        type="button"
-        className="shell-backdrop"
-        tabIndex={-1}
-        aria-label="إغلاق القائمة"
-        onClick={() => setDrawerOpen(false)}
-      />
-      <div className="shell-main">
-        <header className="shell-bar">
-          <span className="shell-bar-brand">
+    <>
+      {/* نفس خلفية عالم الذكاء الاصطناعي 3D ورا اللوحتين (المنصة والشركة). زينة؛ من غير WebGL أو مع ?3d=off مفيش كانفاس. */}
+      <PageField variant="ai" />
+      <div className="shell" data-drawer={drawerOpen ? 'open' : 'closed'}>
+        <SkipLink />
+        <aside className="sidebar" id="app-sidebar">
+          <div className="side-inner">
+          <div className="side-head">
             <BrandMark />
-          </span>
-          {/* مكان الصفحة الحالية: المجموعة ثم الصفحة. عنوان الصفحة نفسه (h1) تحت، فالسطر ده للعين بس. */}
-          {currentItem === undefined ? null : (
-            <p className="shell-crumb" aria-hidden="true">
-              {currentItem.group === undefined ? null : <span className="shell-crumb-group">{currentItem.group}</span>}
-              <span className="shell-crumb-page">{currentItem.label}</span>
-            </p>
-          )}
-          {barTool}
-          <ThemeToggle />
-          <button
-            type="button"
-            className="icon-btn shell-menu"
-            ref={menuButton}
-            onClick={() => setDrawerOpen(true)}
-            aria-expanded={drawerOpen}
-            aria-controls="app-sidebar"
-            aria-label="فتح القائمة"
-          >
-            <MenuIcon />
-          </button>
-        </header>
-        <main className="content">{children}</main>
+            <button
+              type="button"
+              className="icon-btn side-close"
+              ref={closeButton}
+              onClick={() => setDrawerOpen(false)}
+              aria-label="إغلاق القائمة"
+            >
+              <CloseIcon />
+            </button>
+          </div>
+          <nav className="side-nav" aria-label="التنقل الرئيسي">
+            {sideTool}
+            {grouped(items).map((group, index) => (
+              <div key={group.title ?? index} className="side-group" role="group" aria-label={group.title ?? undefined}>
+                {group.title === null ? null : (
+                  <p className="side-group-title" aria-hidden="true">
+                    {group.title}
+                  </p>
+                )}
+                {group.items.map((item) => (
+                  <a
+                    key={item.href}
+                    href={item.href}
+                    className="side-item"
+                    title={item.label}
+                    aria-current={item.current ? 'page' : undefined}
+                    onClick={() => setDrawerOpen(false)}
+                  >
+                    {item.icon === undefined ? null : (
+                      <span className="side-icon" aria-hidden="true">
+                        {item.icon}
+                      </span>
+                    )}
+                    <span className="nav-label">{item.label}</span>
+                  </a>
+                ))}
+              </div>
+            ))}
+          </nav>
+          <div className="side-foot">
+            <UserBar user={user} roleLabel={roleLabel} onSignOut={onSignOut} />
+          </div>
+          </div>
+        </aside>
+        <button
+          type="button"
+          className="shell-backdrop"
+          tabIndex={-1}
+          aria-label="إغلاق القائمة"
+          onClick={() => setDrawerOpen(false)}
+        />
+        <div className="shell-main">
+          <header className="shell-bar">
+            <span className="shell-bar-brand">
+              <BrandMark />
+            </span>
+            {/* مكان الصفحة الحالية: المجموعة ثم الصفحة. عنوان الصفحة نفسه (h1) تحت، فالسطر ده للعين بس. */}
+            {currentItem === undefined ? null : (
+              <p className="shell-crumb" aria-hidden="true">
+                {currentItem.group === undefined ? null : <span className="shell-crumb-group">{currentItem.group}</span>}
+                <span className="shell-crumb-page">{currentItem.label}</span>
+              </p>
+            )}
+            {barTool}
+            <ThemeToggle />
+            <button
+              type="button"
+              className="icon-btn shell-menu"
+              ref={menuButton}
+              onClick={() => setDrawerOpen(true)}
+              aria-expanded={drawerOpen}
+              aria-controls="app-sidebar"
+              aria-label="فتح القائمة"
+            >
+              <MenuIcon />
+            </button>
+          </header>
+          <main className="content">{children}</main>
+        </div>
       </div>
-    </div>
+    </>
   )
 }

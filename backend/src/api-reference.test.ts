@@ -63,6 +63,7 @@ const NOTES: Record<string, string> = {
   'GET /api/v1/admin/overview': 'مؤشرات لوحة الإدارة.',
   'GET /api/v1/company/profile': 'ملف شركتي: الاسم، بيانات التواصل، المقاعد، الاشتراكات مع عدّاد التجديد. من غير ملاحظة الموظفين.',
   'PATCH /api/v1/company/profile': 'تعديل بيانات التواصل بتاعة شركتي. الفاضي بيتخزن `null`. بيتسجل في سجل التدقيق.',
+  'GET /api/v1/company/audit-logs': 'سجل أحداث شركتي، الأحدث أولاً (ترقيم بالـ `cursor`). من غير تفاصيل ولا بريد موظفي المنصة.',
   'GET /api/v1/admin/dashboard': 'مؤشرات لوحة التحكم: الشركات، الاشتراكات، التجديدات المستحقة والمتأخرة، المقاعد.',
   'GET /api/v1/admin/renewals': 'قائمة التجديدات، الأقرب أولاً (`within`، `includeOverdue`، `productCode`، `status`، `cursor`).',
   'GET /api/v1/admin/renewals/calendar': 'تقويم التجديدات لشهر (`month=YYYY-MM` بتوقيت المنصة).',

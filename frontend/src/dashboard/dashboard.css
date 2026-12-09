@@ -645,7 +645,10 @@ a.daystrip-link:hover .daystrip-day {
 }
 @media (max-width: 719px) {
   .cal th {
+    /* أسماء الأيام كاملة على 375px (خط Readex أعرض): من غير حشو جانبي وفي نص العمود. */
+    padding-inline: var(--space-0);
     font: var(--caption-3);
+    text-align: center;
     overflow: hidden;
     text-overflow: clip;
     white-space: nowrap;

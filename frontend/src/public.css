@@ -59,12 +59,16 @@
   gap: var(--space-300);
   min-inline-size: 0;
 }
-/* الروابط نص هادي في النص؛ الصفحة الحالية بيضا وتحتها نقطة ضي. */
+/* الروابط في كبسولة زجاجية؛ الصفحة الحالية بيضا وحواليها حلقة ضي بتتنفّس. */
 .site-links-group {
   display: flex;
   align-items: center;
-  gap: var(--space-50);
+  gap: var(--space-25);
   margin-inline: auto;
+  padding: var(--space-25);
+  border: var(--hairline) solid var(--rule);
+  border-radius: var(--radius-pill);
+  background-color: var(--surface);
 }
 .site-links a:not(.btn) {
   display: inline-flex;
@@ -77,23 +81,27 @@
 }
 .site-links-group a:not(.btn) {
   position: relative;
+  gap: var(--space-75);
   padding-inline: var(--space-200);
+  border-radius: var(--radius-pill);
   color: var(--muted);
-  transition: color var(--dur-1) var(--ease-out);
+  transition:
+    color var(--dur-1) var(--ease-out),
+    background-color var(--dur-2) var(--ease-out);
 }
 .site-links-group a:not(.btn)::after {
   content: '';
   position: absolute;
-  inset-inline: 0;
-  inset-block-end: 0;
-  inline-size: var(--space-50);
-  block-size: var(--space-50);
-  margin-inline: auto;
+  inset: 0;
+  border: var(--hairline) solid var(--accent);
   border-radius: var(--radius-pill);
-  background-color: var(--accent);
   box-shadow: var(--glow-sm);
   opacity: 0;
+  pointer-events: none;
   transition: opacity var(--dur-2) var(--ease-out);
+}
+.site-links-group a:not(.btn):hover {
+  background-color: var(--surface-2);
 }
 .site-links a:not(.btn):hover {
   color: var(--accent);
@@ -103,22 +111,21 @@
   color: var(--accent);
 }
 .site-links-group a[aria-current='page'] {
+  background-color: var(--surface-2);
   color: var(--text);
 }
 .site-links-group a[aria-current='page']::after {
   opacity: 1;
   animation: glow-breathe var(--dur-loop) var(--ease-in-out) infinite alternate;
 }
-.site-links-actions .btn-primary > svg {
-  transition: transform var(--dur-2) var(--ease-out);
-}
-.site-links-actions .btn-primary:hover > svg {
-  transform: translateX(calc(-1 * var(--space-25)));
-}
 .site-links-actions {
   display: flex;
   align-items: center;
   gap: var(--space-200);
+}
+/* «دخول» بأيقونته: نفس إيقاع روابط الكبسولة. */
+.site-links-actions a:not(.btn) {
+  gap: var(--space-75);
 }
 .site-menu-btn,
 .site-panel {
@@ -167,6 +174,62 @@
   box-shadow: var(--elev-1);
 }
 
+/* ---------- أيقونات الشريط (NavIcon): رفعة خفيفة، وكل أيقونة ليها حركة بتخصّها ---------- */
+/* الأيقونات من Lucide (عناصر path وcircle وrect)، فالحركة على أجزائها بـ `pulse` الموجودة (opacity بس):
+   العقد بتومض واحدة ورا التانية. بتشتغل على hover وعلى الصفحة الحالية؛ شرارات الدعوة بتومض دايماً. */
+.nav-ico {
+  display: inline-grid;
+  place-items: center;
+  flex: none;
+  transition: transform var(--dur-2) var(--ease-out);
+}
+.nav-ico > svg {
+  transition: transform var(--dur-2) var(--ease-out);
+}
+:is(.site-links, .site-panel-links) a:is(:hover, :focus-visible) .nav-ico {
+  transform: translateY(calc(-1 * var(--space-25)));
+}
+.site-panel-label .nav-ico {
+  color: var(--accent);
+}
+/* دخول: المفتاح بيتزحزح ناحية القفل. (الـ transforms في الموقع مسطّحة: نقل بقيمة من الـ spacing بس.) */
+.site-links a:is(:hover, :focus-visible) .nav-ico[data-ico='login'] > svg {
+  transform: translateX(calc(-1 * var(--space-50)));
+}
+/* عالم AXOR: عقد دايرة العقل بتومض بالتتابع. */
+:is(.site-links, .site-panel-links) a:is(:hover, :focus-visible, [aria-current='page']) .nav-ico[data-ico='world'] circle {
+  animation: pulse var(--dur-3) var(--ease-in-out) infinite alternate;
+}
+:is(.site-links, .site-panel-links) .nav-ico[data-ico='world'] circle:nth-of-type(2) {
+  animation-delay: var(--dur-1);
+}
+:is(.site-links, .site-panel-links) .nav-ico[data-ico='world'] circle:nth-of-type(3) {
+  animation-delay: var(--dur-2);
+}
+:is(.site-links, .site-panel-links) .nav-ico[data-ico='world'] circle:nth-of-type(4) {
+  animation-delay: var(--dur-3);
+}
+/* الأنظمة: مربعات الشبكة الثلاثة بتتبادل. */
+:is(.site-links, .site-panel-links) a:is(:hover, :focus-visible, [aria-current='page']) .nav-ico[data-ico='systems'] rect {
+  animation: pulse var(--dur-3) var(--ease-in-out) infinite alternate;
+}
+:is(.site-links, .site-panel-links) .nav-ico[data-ico='systems'] rect:nth-of-type(2) {
+  animation-delay: var(--dur-1);
+}
+:is(.site-links, .site-panel-links) .nav-ico[data-ico='systems'] rect:nth-of-type(3) {
+  animation-delay: var(--dur-2);
+}
+/* دعوة التجربة: شرارتين صغيرتين بتومضوا دايماً، والنجمة الكبيرة ثابتة. */
+.nav-ico[data-ico='cta'] > svg > :is(path:nth-of-type(n + 2), circle) {
+  animation: pulse var(--dur-3) var(--ease-in-out) infinite alternate;
+}
+.nav-ico[data-ico='cta'] > svg > path:nth-of-type(3) {
+  animation-delay: var(--dur-2);
+}
+.nav-ico[data-ico='cta'] > svg > circle {
+  animation-delay: var(--dur-1);
+}
+
 /* ---------- زرار القائمة: تلات خطوط بأطوال مختلفة ← X مضيّة ---------- */
 /* `.site-nav` في المحدِّد: `.icon-btn` (components.css) بيتحمّل بعد الملف ده وبيصفّر الحد والأرضية. */
 .site-nav .site-menu-btn {
@@ -179,13 +242,23 @@
     box-shadow var(--dur-2) var(--ease-out),
     background-color var(--dur-2) var(--ease-out);
 }
-.site-menu-btn:hover,
 .site-menu-btn[aria-expanded='true'] {
   border-color: var(--accent);
   box-shadow: var(--glow-sm);
-}
-.site-menu-btn[aria-expanded='true'] {
   background-color: var(--surface-2);
+}
+/* الـ hover للماوس بس: على اللمس الـ :hover بيفضل «لازق» بعد الضغطة، فالزرار كان بيفضل منوّر
+   والخط اللي في النص مزحزح بعد القفل. */
+@media (hover: hover) {
+  .site-menu-btn:hover {
+    border-color: var(--accent);
+    box-shadow: var(--glow-sm);
+  }
+}
+@media (hover: none) {
+  .site-nav .site-menu-btn:not([aria-expanded='true']) {
+    background-color: var(--surface);
+  }
 }
 .menu-bars,
 .menu-x {
@@ -219,8 +292,10 @@
 .menu-bars > span:nth-child(3) {
   inline-size: 80%;
 }
-.site-menu-btn:hover .menu-bars > span:nth-child(2) {
-  transform: translateX(calc(-1 * var(--space-75)));
+@media (hover: hover) {
+  .site-menu-btn:hover .menu-bars > span:nth-child(2) {
+    transform: translateX(calc(-1 * var(--space-75)));
+  }
 }
 .site-menu-btn[aria-expanded='true'] .menu-bars > span {
   opacity: 0;
@@ -237,8 +312,8 @@
   opacity: 0;
   transform: translateY(var(--space-50));
   transition:
-    opacity var(--dur-2) var(--ease-out),
-    transform var(--dur-2) var(--ease-out);
+    opacity var(--dur-1) var(--ease-out),
+    transform var(--dur-1) var(--ease-out);
 }
 .menu-x path {
   fill: none;
@@ -251,6 +326,9 @@
 .site-menu-btn[aria-expanded='true'] .menu-x {
   opacity: 1;
   transform: none;
+  transition:
+    opacity var(--dur-2) var(--ease-out),
+    transform var(--dur-2) var(--ease-out);
 }
 /* الـ X بتترسم خطها بخطها لما القائمة تفتح. */
 .site-menu-btn[aria-expanded='true'] .menu-x path {
@@ -273,7 +351,8 @@
   }
   /* لوحة الموبايل: بارتفاع الشاشة تحت الشريط. فوق: نواة AI مجسّمة وسطر تعريف؛ تحتها روابط زجاج مرقّمة بتدخل
      واحد ورا التاني، والإجراءات في الآخر. */
-  .site-panel[data-open='true'] {
+  .site-panel[data-open='true'],
+  .site-panel[data-open='closing'] {
     position: fixed;
     inset: 4rem 0 0;
     z-index: 29;
@@ -283,7 +362,31 @@
     overflow-y: auto;
     padding: var(--space-300) var(--page-pad) var(--space-400);
     background-color: var(--bg);
-    animation: reveal var(--dur-2) var(--ease-out) both;
+  }
+  /* الفتح والقفل بـ transition: اللوحة بتطلع من تحت وتتلاشى، وفي القفل بتنزل وتتلاشى قبل ما تتشال
+     (data-open='closing' بيفضل 300ms في PublicLayout). animation هنا كانت بتتقدّم على الـ transition
+     فاللوحة كانت بتختفي فجأة. */
+  .site-panel[data-open='true'],
+  .site-panel[data-open='closing'] {
+    transition:
+      opacity var(--dur-2) var(--ease-out),
+      transform var(--dur-2) var(--ease-out);
+  }
+  .site-panel[data-open='true'] {
+    opacity: 1;
+    transform: none;
+  }
+  @starting-style {
+    .site-panel[data-open='true'] {
+      opacity: 0;
+      transform: translateY(var(--space-300));
+    }
+  }
+  /* ومابتاخدش لمس وهي بتتلاشى: الصفحة اللي وراها جاهزة. */
+  .site-panel[data-open='closing'] {
+    opacity: 0;
+    transform: translateY(var(--space-300));
+    pointer-events: none;
   }
   .site-panel-head {
     display: grid;
@@ -361,6 +464,9 @@
     font: var(--numeral-3);
   }
   .site-panel-label {
+    display: inline-flex;
+    align-items: center;
+    gap: var(--space-75);
     font: var(--body-2);
   }
   .site-panel-links a[aria-current='page'] .site-panel-label {

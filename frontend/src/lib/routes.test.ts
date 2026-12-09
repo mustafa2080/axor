@@ -71,7 +71,7 @@ describe('isKnownPublicHash', () => {
 
 describe('isKnownCompanyHash', () => {
   it('accepts the company area, home, and public links (old marketing links are not 404)', () => {
-    for (const hash of ['#/', '#/start', '#/members', '#/start?trial=failed', '#/plans', '#/login', '#/register']) {
+    for (const hash of ['#/', '#/start', '#/members', '#/activity', '#/start?trial=failed', '#/plans', '#/login', '#/register']) {
       expect(isKnownCompanyHash(hash), hash).toBe(true)
     }
   })
@@ -91,7 +91,7 @@ describe('isKnownPlatformHash', () => {
   })
 
   it('rejects company-only and unknown links', () => {
-    for (const hash of ['#/start', '#/members', '#/nope', '#/products/1']) {
+    for (const hash of ['#/start', '#/members', '#/activity', '#/nope', '#/products/1']) {
       expect(isKnownPlatformHash(hash), hash).toBe(false)
     }
   })

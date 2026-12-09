@@ -14,8 +14,9 @@ process.env['JWT_ACCESS_SECRET'] = 'test-only-access-secret-not-used-anywhere-el
 // Integration tests change rows directly in the database, behind the API's back, and read the
 // dashboard straight after. The dashboard cache (ADR-0053) is therefore off unless a test turns it
 // on for itself; it has its own tests (short-cache.test.ts and the cache block in
-// dashboard-admin.integration.test.ts).
-process.env['DASHBOARD_CACHE_TTL_MS'] ??= '0';
+// dashboard-admin.integration.test.ts). Forced, not defaulted: `.env.example` ships 5000, so a
+// developer's copied `.env` used to leave the cache on and fail those tests.
+process.env['DASHBOARD_CACHE_TTL_MS'] = '0';
 
 const url = process.env['DATABASE_URL'];
 if (url !== undefined && url !== '') {

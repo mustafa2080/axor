@@ -30,6 +30,7 @@ const COMPANY: Readonly<Record<string, string>> = {
   '#/start': 'ابدأ تجربة',
   '#/members': 'الأعضاء',
   '#/profile': 'ملف الشركة',
+  '#/activity': 'سجل الشركة',
 }
 
 const PLATFORM: Readonly<Record<string, string>> = {

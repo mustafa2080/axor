@@ -59,7 +59,7 @@ export function useHash(): string {
   return useSyncExternalStore(subscribe, currentHash, serverHash)
 }
 
-export type CompanyRoute = 'subscriptions' | 'start' | 'members' | 'profile'
+export type CompanyRoute = 'subscriptions' | 'start' | 'members' | 'profile' | 'activity'
 
 /** الرابط اللي بنوصّل عليه الزائر لو التسجيل نجح وبدء التجربة اللي اختارها فشل. */
 export const TRIAL_FAILED_HASH = '#/start?trial=failed'
@@ -69,13 +69,14 @@ export function isTrialFailedHash(hash: string): boolean {
   return hash === TRIAL_FAILED_HASH
 }
 
-/** مسارات لوحة الشركة: #/ (اشتراكاتي) و#/start (ابدأ تجربة، ممكن معاه ?trial=failed) و#/members (الأعضاء) و#/profile (ملف الشركة). */
+/** مسارات لوحة الشركة: #/ (اشتراكاتي) و#/start (ابدأ تجربة، ممكن معاه ?trial=failed) و#/members (الأعضاء) و#/profile (ملف الشركة) و#/activity (سجل الشركة). */
 export function useCompanyRoute(): CompanyRoute {
   const hash = useSyncExternalStore(subscribe, currentHash, serverHash)
   const path = hash.split('?')[0]
   if (path === '#/start') return 'start'
   if (path === '#/members') return 'members'
   if (path === '#/profile') return 'profile'
+  if (path === '#/activity') return 'activity'
   return 'subscriptions'
 }
 

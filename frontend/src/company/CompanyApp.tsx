@@ -3,10 +3,11 @@ import type { SessionUser } from '../api/client.ts'
 import { NotFoundPage } from '../components/ErrorPage.tsx'
 import { AppShell } from '../components/AppShell.tsx'
 import type { NavItem } from '../components/AppShell.tsx'
-import { IconBuilding, IconReceipt, IconRocket, IconUsers } from '../components/icons.tsx'
+import { IconBuilding, IconHistory, IconReceipt, IconRocket, IconUsers } from '../components/icons.tsx'
 import { tenantRoleLabel } from '../lib/labels.ts'
 import { isKnownCompanyHash } from '../lib/routes.ts'
 import { useCompanyRoute, useHash } from '../lib/useRoute.ts'
+import { ActivityPage } from './ActivityPage.tsx'
 import { MembersPage } from './MembersPage.tsx'
 import { MySubscriptions } from './MySubscriptions.tsx'
 import { ProfilePage } from './ProfilePage.tsx'
@@ -24,6 +25,8 @@ export function CompanyApp({ user }: { user: SessionUser }) {
   const canManage = user.kind === 'tenant' && user.role === 'owner'
   // قراءة الأعضاء لمالك الشركة والمدير والعضو (users:read). الخادم هو اللي بيحسم.
   const canSeeMembers = user.kind === 'tenant' && user.role !== 'read_only'
+  // سجل الشركة لمالكها ومديرها (audit:read). الخادم هو اللي بيحسم.
+  const canSeeActivity = user.kind === 'tenant' && (user.role === 'owner' || user.role === 'admin')
 
   const items: NavItem[] = [
     { href: '#/', label: 'اشتراكاتي', icon: <IconReceipt size={20} />, current: known && route === 'subscriptions' },
@@ -33,6 +36,9 @@ export function CompanyApp({ user }: { user: SessionUser }) {
       : []),
     // ملف الشركة لكل أدوار الشركة (tenant:read). التعديل جوه الصفحة لمالك الشركة ومديرها بس.
     { href: '#/profile', label: 'ملف الشركة', icon: <IconBuilding size={20} />, current: known && route === 'profile' },
+    ...(canSeeActivity
+      ? [{ href: '#/activity', label: 'سجل الشركة', icon: <IconHistory size={20} />, current: known && route === 'activity' }]
+      : []),
   ]
 
   return (
@@ -50,6 +56,8 @@ export function CompanyApp({ user }: { user: SessionUser }) {
           <MembersPage user={user} />
         ) : route === 'profile' ? (
           <ProfilePage user={user} />
+        ) : route === 'activity' ? (
+          canSeeActivity ? <ActivityPage /> : <NotFoundPage />
         ) : (
           <MySubscriptions canManage={canManage} canSeeMembers={canSeeMembers} />
         )}

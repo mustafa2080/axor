@@ -48,6 +48,14 @@ export function createDatabase(databaseUrl: string, options: DatabaseOptions = {
     // The session clock is UTC (ADR-0032): `DEFAULT CURRENT_TIMESTAMP(3)` and NOW() then write the
     // same instant the driver reads back with `timezone: 'Z'`, whatever zone the server machine uses.
     connection.query('SET SESSION time_zone = ?', ['+00:00'], dropOnError);
+    // The transactions here lock with SELECT ... FOR UPDATE and expect the locked row's latest
+    // version, as on MariaDB 10.11 where they were built and measured. From 11.6.2 the default
+    // `innodb_snapshot_isolation=ON` instead rolls such a transaction back with ER_CHECKREAD (1020),
+    // which surfaced as a 500 on two simultaneous changes to one subscription. A server older than
+    // 10.6.18 / 10.11.8 has no such variable (1193) and already behaves like OFF: keep that connection.
+    connection.query('SET SESSION innodb_snapshot_isolation = OFF', (error) => {
+      if (error !== null && error !== undefined && error.errno !== 1193) connection.destroy();
+    });
     if (statementTimeoutMs > 0) {
       // MariaDB takes seconds, and accepts fractions. A number, bound as a placeholder: the driver
       // gets a fixed string (sql-safety.test.ts) and formats the value as a numeric literal.

@@ -38,6 +38,7 @@ export const RULES = {
   'staff-reads-settings': ['platformOwner', 'platformAdmin'],
   'staff-exports': ['platformOwner', 'platformAdmin'],
   'owner-manages-staff': ['platformOwner'],
+  'company-reads-audit': ['tenantOwner', 'tenantAdmin'],
 } satisfies Record<string, RouteCaller[]>;
 export type RouteRule = keyof typeof RULES;
 
@@ -102,6 +103,7 @@ export const INVENTORY: Record<string, RouteRule | typeof PUBLIC> = {
   'GET /api/v1/admin/overview': 'staff-reads-overview',
   'GET /api/v1/company/profile': 'company-reads-profile',
   'PATCH /api/v1/company/profile': 'company-manages-profile',
+  'GET /api/v1/company/audit-logs': 'company-reads-audit',
   'GET /api/v1/admin/dashboard': 'staff-reads-dashboard',
   'GET /api/v1/admin/renewals': 'staff-reads-dashboard',
   'GET /api/v1/admin/renewals/calendar': 'staff-reads-dashboard',

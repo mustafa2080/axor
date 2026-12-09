@@ -9,8 +9,8 @@
 
 :root {
   /* ---------- الخط: عيلة واحدة. --font-numeral للأرقام اللي هي بيانات بس ---------- */
-  --font: 'IBM Plex Sans Arabic', system-ui, sans-serif;
-  --font-numeral: 'IBM Plex Sans Condensed', 'IBM Plex Sans Arabic', system-ui, sans-serif;
+  --font: 'Readex Pro', system-ui, sans-serif;
+  --font-numeral: 'IBM Plex Sans Condensed', 'Readex Pro', system-ui, sans-serif;
 
   /* ---------- الطبقة الأولى: ألوان خام. دي كل ألوان المنتج، وما تتستخدمش في المكوّنات مباشرة ---------- */
   /* الكحلي المقاس من الصورة المرجعية */

@@ -1,71 +1,71 @@
 /*
- * خطوط AXOR (ADR-0046 وADR-0057): عيلة واحدة، IBM Plex، من حزم npm المحلية (من غير CDN، والـ CSP فيها font-src 'self').
- * IBM Plex Sans Arabic للنص العربي واللاتيني (400/500/600، و700 لعناوين العرض)، وIBM Plex Sans Condensed (لاتيني بس، 500/600)
- * للأرقام اللي هي بيانات عن طريق --font-numeral. الترخيص SIL OFL 1.1 (ملف LICENSE جوه كل حزمة).
- * woff2 بس، والأوزان والمجموعات المستخدمة بس: 10 ملفات. نطاق العربي مقصوص على الحروف اللي الخط بيغطيها فعلاً.
+ * خطوط AXOR (ADR-0046 وADR-0057، والخط اتغيّر لـ Readex Pro بطلب صاحب المشروع 2026-12-09): من حزم npm المحلية
+ * (من غير CDN، والـ CSP فيها font-src 'self'). Readex Pro للنص العربي واللاتيني (400/500/600، و700 لعناوين العرض)،
+ * وIBM Plex Sans Condensed (لاتيني بس، 500/600) للأرقام اللي هي بيانات عن طريق --font-numeral (أرقام ضيقة للجداول).
+ * الترخيص SIL OFL 1.1 (ملف LICENSE جوه كل حزمة). woff2 بس، والأوزان والمجموعات المستخدمة بس: 10 ملفات.
  */
 @font-face {
-  font-family: 'IBM Plex Sans Arabic';
+  font-family: 'Readex Pro';
   font-style: normal;
   font-display: swap;
   font-weight: 400;
-  src: url('@fontsource/ibm-plex-sans-arabic/files/ibm-plex-sans-arabic-arabic-400-normal.woff2') format('woff2');
+  src: url('@fontsource/readex-pro/files/readex-pro-arabic-400-normal.woff2') format('woff2');
   unicode-range: U+0600-06FF,U+0750-077F,U+0870-088E,U+0890-0891,U+0897-08E1,U+08E3-08FF,U+200C-200E,U+2010-2011,U+204F,U+2E41,U+FB50-FDFF,U+FE70-FE74,U+FE76-FEFC;
 }
 @font-face {
-  font-family: 'IBM Plex Sans Arabic';
+  font-family: 'Readex Pro';
   font-style: normal;
   font-display: swap;
   font-weight: 400;
-  src: url('@fontsource/ibm-plex-sans-arabic/files/ibm-plex-sans-arabic-latin-400-normal.woff2') format('woff2');
+  src: url('@fontsource/readex-pro/files/readex-pro-latin-400-normal.woff2') format('woff2');
   unicode-range: U+0000-00FF,U+0131,U+0152-0153,U+02BB-02BC,U+02C6,U+02DA,U+02DC,U+0304,U+0308,U+0329,U+2000-206F,U+20AC,U+2122,U+2191,U+2193,U+2212,U+2215,U+FEFF,U+FFFD;
 }
 @font-face {
-  font-family: 'IBM Plex Sans Arabic';
+  font-family: 'Readex Pro';
   font-style: normal;
   font-display: swap;
   font-weight: 500;
-  src: url('@fontsource/ibm-plex-sans-arabic/files/ibm-plex-sans-arabic-arabic-500-normal.woff2') format('woff2');
+  src: url('@fontsource/readex-pro/files/readex-pro-arabic-500-normal.woff2') format('woff2');
   unicode-range: U+0600-06FF,U+0750-077F,U+0870-088E,U+0890-0891,U+0897-08E1,U+08E3-08FF,U+200C-200E,U+2010-2011,U+204F,U+2E41,U+FB50-FDFF,U+FE70-FE74,U+FE76-FEFC;
 }
 @font-face {
-  font-family: 'IBM Plex Sans Arabic';
+  font-family: 'Readex Pro';
   font-style: normal;
   font-display: swap;
   font-weight: 500;
-  src: url('@fontsource/ibm-plex-sans-arabic/files/ibm-plex-sans-arabic-latin-500-normal.woff2') format('woff2');
+  src: url('@fontsource/readex-pro/files/readex-pro-latin-500-normal.woff2') format('woff2');
   unicode-range: U+0000-00FF,U+0131,U+0152-0153,U+02BB-02BC,U+02C6,U+02DA,U+02DC,U+0304,U+0308,U+0329,U+2000-206F,U+20AC,U+2122,U+2191,U+2193,U+2212,U+2215,U+FEFF,U+FFFD;
 }
 @font-face {
-  font-family: 'IBM Plex Sans Arabic';
+  font-family: 'Readex Pro';
   font-style: normal;
   font-display: swap;
   font-weight: 600;
-  src: url('@fontsource/ibm-plex-sans-arabic/files/ibm-plex-sans-arabic-arabic-600-normal.woff2') format('woff2');
+  src: url('@fontsource/readex-pro/files/readex-pro-arabic-600-normal.woff2') format('woff2');
   unicode-range: U+0600-06FF,U+0750-077F,U+0870-088E,U+0890-0891,U+0897-08E1,U+08E3-08FF,U+200C-200E,U+2010-2011,U+204F,U+2E41,U+FB50-FDFF,U+FE70-FE74,U+FE76-FEFC;
 }
 @font-face {
-  font-family: 'IBM Plex Sans Arabic';
+  font-family: 'Readex Pro';
   font-style: normal;
   font-display: swap;
   font-weight: 600;
-  src: url('@fontsource/ibm-plex-sans-arabic/files/ibm-plex-sans-arabic-latin-600-normal.woff2') format('woff2');
+  src: url('@fontsource/readex-pro/files/readex-pro-latin-600-normal.woff2') format('woff2');
   unicode-range: U+0000-00FF,U+0131,U+0152-0153,U+02BB-02BC,U+02C6,U+02DA,U+02DC,U+0304,U+0308,U+0329,U+2000-206F,U+20AC,U+2122,U+2191,U+2193,U+2212,U+2215,U+FEFF,U+FFFD;
 }
 @font-face {
-  font-family: 'IBM Plex Sans Arabic';
+  font-family: 'Readex Pro';
   font-style: normal;
   font-display: swap;
   font-weight: 700;
-  src: url('@fontsource/ibm-plex-sans-arabic/files/ibm-plex-sans-arabic-arabic-700-normal.woff2') format('woff2');
+  src: url('@fontsource/readex-pro/files/readex-pro-arabic-700-normal.woff2') format('woff2');
   unicode-range: U+0700-06FF,U+0750-077F,U+0870-088E,U+0890-0891,U+0897-08E1,U+08E3-08FF,U+200C-200E,U+2010-2011,U+204F,U+2E41,U+FB50-FDFF,U+FE70-FE74,U+FE76-FEFC;
 }
 @font-face {
-  font-family: 'IBM Plex Sans Arabic';
+  font-family: 'Readex Pro';
   font-style: normal;
   font-display: swap;
   font-weight: 700;
-  src: url('@fontsource/ibm-plex-sans-arabic/files/ibm-plex-sans-arabic-latin-700-normal.woff2') format('woff2');
+  src: url('@fontsource/readex-pro/files/readex-pro-latin-700-normal.woff2') format('woff2');
   unicode-range: U+0000-00FF,U+0131,U+0152-0153,U+02BB-02BC,U+02C6,U+02DA,U+02DC,U+0304,U+0308,U+0329,U+2000-206F,U+20AC,U+2122,U+2191,U+2193,U+2212,U+2215,U+FEFF,U+FFFD;
 }
 @font-face {

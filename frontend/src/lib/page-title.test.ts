@@ -39,6 +39,7 @@ describe('pageTitle', () => {
   it('names the company pages, and falls back to "my subscriptions" like CompanyApp', () => {
     expect(pageTitle('company', '#/')).toBe('اشتراكاتي | AXOR')
     expect(pageTitle('company', '#/start?trial=failed')).toBe('ابدأ تجربة | AXOR')
+    expect(pageTitle('company', '#/activity')).toBe('سجل الشركة | AXOR')
     expect(pageTitle('company', '#/members')).toBe('الأعضاء | AXOR')
     expect(pageTitle('company', '#/plans')).toBe('اشتراكاتي | AXOR')
   })

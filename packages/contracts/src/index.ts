@@ -143,6 +143,22 @@ export interface AuditEntry {
   requestId: string | null;
 }
 
+/**
+ * One row of GET /company/audit-logs: a company's own trail. Narrower than AuditEntry on purpose:
+ * no metadata or request id, and AXOR staff show only as `actorKind: 'platform'` (no email).
+ */
+export interface CompanyAuditEntry {
+  id: string;
+  createdAt: string;
+  action: string;
+  actorKind: 'member' | 'platform' | 'system' | 'unknown';
+  /** The member's email; null unless `actorKind` is `member`. */
+  actorEmail: string | null;
+  targetType: string | null;
+  /** A member's email or a subscribed system's name; null otherwise. */
+  targetLabel: string | null;
+}
+
 export type StatusCounts<S extends string> = Record<S, number> & { total: number };
 
 /** GET /admin/overview. Numbers only: no company name or email. */
