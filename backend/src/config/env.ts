@@ -84,6 +84,23 @@ const envSchema = z.object({
     .default('false')
     .transform((value) => value === 'true'),
   /**
+   * Second sign-in factor for platform staff (ADR-0063, security review F-09). While it is off the
+   * MFA routes do not exist and sign-in is unchanged. When it is on, a platform account that has
+   * confirmed an authenticator app must give a code at sign-in, and one that has not may only
+   * set one up before it can do anything else.
+   */
+  PLATFORM_MFA_ENABLED: z
+    .enum(['true', 'false'])
+    .default('false')
+    .transform((value) => value === 'true'),
+  /**
+   * 32-byte key (64 hex characters or base64) that seals authenticator secrets in the database.
+   * Required when PLATFORM_MFA_ENABLED is on. Losing it makes every enrolment unreadable.
+   */
+  MFA_ENCRYPTION_KEY: z.preprocess((value) => (value === '' ? undefined : value), z.string().optional()),
+  /** The name an authenticator app shows next to the account. */
+  MFA_ISSUER: z.string().trim().min(1).max(40).default('AXOR'),
+  /**
    * Where counters that every instance must agree on live (ADR-0040): failed sign-ins, registrations
    * and email requests per address, and the auth routes' per-address ceiling. `memory` is right for
    * one process; `database` is required as soon as two instances run. Unset: `database` in
@@ -197,6 +214,17 @@ const envSchema = z.object({
       return [...new Set(parts.map(Number))].sort((a, b) => b - a);
     }),
 }).superRefine((env, ctx) => {
+  if (env.PLATFORM_MFA_ENABLED) {
+    const key = env.MFA_ENCRYPTION_KEY?.trim() ?? '';
+    const valid = /^[0-9a-fA-F]{64}$/.test(key) || (/^[A-Za-z0-9+/_-]+={0,2}$/.test(key) && Buffer.from(key, 'base64').length === 32);
+    if (!valid) {
+      ctx.addIssue({
+        code: 'custom',
+        path: ['MFA_ENCRYPTION_KEY'],
+        message: 'PLATFORM_MFA_ENABLED needs MFA_ENCRYPTION_KEY: 32 random bytes as 64 hex characters or base64',
+      });
+    }
+  }
   if (env.JWT_ACCESS_SECRET_PREVIOUS !== undefined && env.JWT_ACCESS_SECRET_PREVIOUS === env.JWT_ACCESS_SECRET) {
     ctx.addIssue({
       code: 'custom',
