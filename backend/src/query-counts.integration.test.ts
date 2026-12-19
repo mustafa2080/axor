@@ -1,5 +1,7 @@
-import { readFileSync, writeFileSync } from 'node:fs';
+import { mkdtempSync, readFileSync, writeFileSync } from 'node:fs';
+import { tmpdir } from 'node:os';
 import path from 'node:path';
+import sharp from 'sharp';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import { buildApp } from './app.js';
 import { uuidv7 } from './common/id.js';
@@ -14,6 +16,7 @@ import { createDashboardAdminRepository } from './database/repositories/dashboar
 import { createMembersRepository } from './database/repositories/members.repository.js';
 import { createOverviewAdminRepository } from './database/repositories/overview-admin.repository.js';
 import { createPlatformUsersAdminRepository } from './database/repositories/platform-users-admin.repository.js';
+import { createSystemLinksRepository } from './database/repositories/system-links.repository.js';
 import { createSiteSettingsRepository } from './database/repositories/site-settings.repository.js';
 import { createSubscriptionsRepository } from './database/repositories/subscriptions.repository.js';
 import { createTenantsAdminRepository } from './database/repositories/tenants-admin.repository.js';
@@ -22,7 +25,9 @@ import { createAccessTokenService } from './modules/auth/access-token.js';
 import { createAuthService } from './modules/auth/auth.service.js';
 import { createConsoleMailer, type MailMessage } from './modules/auth/mailer.js';
 import { hashPassword } from './modules/auth/password.js';
+import { createMediaStore } from './modules/media/media-store.js';
 import { INVENTORY } from './modules/route-inventory.js';
+import { signRequest } from './modules/systems/request-signature.js';
 import { truncateDomainTables } from './test/db-helpers.js';
 
 // Query-count guard over the WHOLE API (round 6, ADR-0056). The repository-level guard in
@@ -48,7 +53,13 @@ const env = loadEnv({
   PUBLIC_CACHE_TTL_MS: '0',
   PUBLIC_CACHE_STALE_IF_ERROR_MS: '0',
   DASHBOARD_CACHE_TTL_MS: '0',
+  // One linked system (ADR-0063), test values only. STARK here: the main company's CAPRINA
+  // subscription is started and canceled by the subscription routes measured before it.
+  LINKED_SYSTEMS: 'stark',
+  SYSTEM_STARK_URL: 'http://localhost:8000',
+  SYSTEM_STARK_SECRET: 'query-counts-test-secret-0123456789abcdef',
 });
+const systemSecret = 'query-counts-test-secret-0123456789abcdef';
 let statements = 0;
 const database = createDatabase(env.DATABASE_URL, { onQuery: () => (statements += 1) });
 const { db } = database;
@@ -62,7 +73,7 @@ const NEW_PASSWORD = 'another long passphrase for tests 77';
 const DAY_MS = 86_400_000;
 const GROWTH_COMPANIES = 60;
 
-type Method = 'GET' | 'POST' | 'PATCH' | 'PUT';
+type Method = 'GET' | 'POST' | 'PATCH' | 'PUT' | 'DELETE';
 type Caller =
   | 'tenantOwner'
   | 'tenantAdmin'
@@ -73,6 +84,12 @@ type Caller =
   | 'verifier'
   | 'revoker';
 const CALLERS: Caller[] = ['tenantOwner', 'tenantAdmin', 'tenantMember', 'platformOwner', 'changer', 'resetter', 'verifier', 'revoker'];
+// Uploaded site images (ADR-0060) live in a temp folder; one is saved before the reads are measured.
+const media = createMediaStore(mkdtempSync(path.join(tmpdir(), 'axor-query-counts-media-')));
+let image: Buffer;
+let uploadedUrl = '';
+let deletableId = '';
+
 const emailOf = (caller: Caller) => `${caller.toLowerCase()}@query-counts.test`;
 
 interface Request {
@@ -80,11 +97,16 @@ interface Request {
   as: Caller | null;
   url: string;
   payload?: unknown;
+  /** Body type when the payload is not JSON (the image upload, ADR-0060). */
+  contentType?: string;
   /** Send the caller's refresh cookie (refresh, logout, sessions). */
   cookie?: boolean;
+  /** Extra headers (the linked-system signature, ADR-0063). */
+  headers?: Record<string, string>;
 }
 interface Spec {
-  request: () => Request;
+  /** Async when it must prepare something first; what it sends is not counted. */
+  request: () => Request | Promise<Request>;
   /** For lists: how many rows the answer holds. Must be larger after the dataset has grown. */
   rows?: (body: string) => number;
 }
@@ -141,6 +163,11 @@ const SPECS: Record<string, Spec> = {
   'GET /api/v1/auth/me': { request: () => ({ as: 'tenantOwner', url: '/auth/me' }) },
   'GET /api/v1/auth/sessions': { request: () => ({ as: 'tenantOwner', url: '/auth/sessions', cookie: true }), rows: listLength },
   'GET /api/v1/site/home': { request: () => ({ as: null, url: '/site/home' }) },
+  // Files, not the database (ADR-0060): the read touches no table.
+  'GET /api/v1/media/:name': { request: () => ({ as: null, url: uploadedUrl.replace('/api/v1', '') }) },
+  'GET /api/v1/admin/media': { request: () => ({ as: 'platformOwner', url: '/admin/media' }) },
+  'DELETE /api/v1/admin/media/:id': { request: () => ({ as: 'platformOwner', url: `/admin/media/${deletableId}` }) },
+  'POST /api/v1/admin/media': { request: () => ({ as: 'platformOwner', url: '/admin/media', payload: image, contentType: 'image/jpeg' }) },
   'GET /api/v1/site/pages/:key': { request: () => ({ as: null, url: '/site/pages/faq' }) },
   'GET /api/v1/admin/site/home': { request: () => ({ as: 'platformOwner', url: '/admin/site/home' }) },
   'GET /api/v1/admin/site/pages/:key': { request: () => ({ as: 'platformOwner', url: '/admin/site/pages/faq' }) },
@@ -266,6 +293,52 @@ const SPECS: Record<string, Spec> = {
   'PATCH /api/v1/members/:id/role': { request: () => ({ as: 'tenantOwner', url: `/members/${ids.member}/role`, payload: { role: 'read_only' } }) },
   'POST /api/v1/members/:id/disable': { request: () => ({ as: 'tenantOwner', url: `/members/${ids.member}/disable`, payload: {} }) },
   'POST /api/v1/members/:id/enable': { request: () => ({ as: 'tenantOwner', url: `/members/${ids.member}/enable`, payload: {} }) },
+  'GET /api/v1/company/systems': { request: () => ({ as: 'tenantOwner', url: '/company/systems' }) },
+  'POST /api/v1/company/systems/:code/sign-in': { request: () => ({ as: 'tenantOwner', url: '/company/systems/stark/sign-in' }) },
+  'POST /api/v1/integrations/:code/sign-in/exchange': {
+    request: async () => {
+      const issued = await app.inject({
+        method: 'POST',
+        url: '/api/v1/company/systems/stark/sign-in',
+        remoteAddress: '10.31.0.1',
+        headers: { authorization: `Bearer ${tokens.get('tenantAdmin') ?? ''}` },
+      });
+      const payload = JSON.stringify({ code: issued.json<{ data: { code: string } }>().data.code });
+      const url = '/api/v1/integrations/stark/sign-in/exchange';
+      const timestamp = String(Math.floor(Date.now() / 1000));
+      const headers = {
+        'content-type': 'application/json',
+        'x-axor-system': 'stark',
+        'x-axor-timestamp': timestamp,
+        'x-axor-signature': signRequest(systemSecret, timestamp, 'POST', url, payload),
+      };
+      return { as: null, url: '/integrations/stark/sign-in/exchange', payload, headers };
+    },
+  },
+  'GET /api/v1/integrations/:code/tenants/:tenantId': {
+    request: () => {
+      const url = `/api/v1/integrations/stark/tenants/${ids.tenant}`;
+      const timestamp = String(Math.floor(Date.now() / 1000));
+      const headers = {
+        'x-axor-system': 'stark',
+        'x-axor-timestamp': timestamp,
+        'x-axor-signature': signRequest(systemSecret, timestamp, 'GET', url, ''),
+      };
+      return { as: null, url: `/integrations/stark/tenants/${ids.tenant}`, headers };
+    },
+  },
+  'GET /api/v1/integrations/:code/tenants/:tenantId/users/:userId': {
+    request: () => {
+      const path = `/integrations/stark/tenants/${ids.tenant}/users/${ids.member}`;
+      const timestamp = String(Math.floor(Date.now() / 1000));
+      const headers = {
+        'x-axor-system': 'stark',
+        'x-axor-timestamp': timestamp,
+        'x-axor-signature': signRequest(systemSecret, timestamp, 'GET', `/api/v1${path}`, ''),
+      };
+      return { as: null, url: path, headers };
+    },
+  },
   'PATCH /api/v1/company/profile': { request: () => ({ as: 'tenantOwner', url: '/company/profile', payload: { city: 'Cairo', phone: '+201001234567' } }) },
   'PATCH /api/v1/admin/tenants/:id': {
     request: () => ({ as: 'platformOwner', url: `/admin/tenants/${ids.otherTenant}`, payload: { city: 'Giza', staffNote: 'Called on Sunday.' } }),
@@ -333,9 +406,11 @@ function newApp() {
     tenantsAdmin: createTenantsAdminRepository(db),
     overviewAdmin: createOverviewAdminRepository(db),
     site: createSiteSettingsRepository(db),
+    media,
     companyProfile: createCompanyProfileRepository(db),
     dashboardAdmin: createDashboardAdminRepository(db),
     platformUsersAdmin: createPlatformUsersAdminRepository(db),
+    systemLinks: createSystemLinksRepository(db),
   });
 }
 
@@ -357,7 +432,7 @@ async function signIn(caller: Caller, password = PASSWORD): Promise<void> {
 async function measure(key: string): Promise<Measured> {
   const spec = SPECS[key];
   if (spec === undefined) throw new Error(`No request written for ${key}`);
-  const request = spec.request();
+  const request = await spec.request();
   const method = key.split(' ', 1)[0] as Method;
   const token = request.as === null ? undefined : tokens.get(request.as);
   // The cookie-only routes (refresh, logout) act on the session of the caller named here.
@@ -374,6 +449,8 @@ async function measure(key: string): Promise<Measured> {
       origin: ORIGIN,
       ...(token !== undefined && { authorization: `Bearer ${token}` }),
       ...(request.cookie === true && { cookie: cookies.get(cookieOf) ?? '' }),
+      ...(request.contentType !== undefined && { 'content-type': request.contentType }),
+      ...request.headers,
     },
     ...(request.payload !== undefined && { payload: request.payload as object }),
   });
@@ -610,6 +687,9 @@ beforeAll(async () => {
   await truncateDomainTables(db);
   passwordHash = await hashPassword(PASSWORD);
   await seedSmall();
+  image = await sharp({ create: { width: 64, height: 48, channels: 3, background: '#2050a0' } }).jpeg().toBuffer();
+  uploadedUrl = (await media.save(image)).url;
+  deletableId = (await media.save(image)).id;
   app = newApp();
   await app.ready();
   for (const caller of CALLERS) await signIn(caller);

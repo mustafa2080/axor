@@ -315,3 +315,20 @@ describe('information pages: audit', () => {
     expect((await auditRows()).map((row) => row.action)).toEqual(['site.home_updated']);
   });
 });
+
+describe('site texts and logo (ADR-0061)', () => {
+  const LOGO = `/api/v1/media/${'b'.repeat(32)}-960x540-960.webp`;
+  const TEXTS = { values: { 'plans.title': 'الأسعار', 'world.hub.title': 'عالمنا' }, logo: LOGO };
+
+  it('saves path -> text changes and a library logo, and serves them publicly', async () => {
+    expect((await call('GET', '/site/pages/texts', null)).json<Body>().data).toEqual({ content: null, version: 0 });
+    expect((await putPage(ADMIN, 'texts', 0, TEXTS)).statusCode).toBe(200);
+    expect((await call('GET', '/site/pages/texts', null)).json<Body>().data).toEqual({ content: TEXTS, version: 1 });
+  });
+
+  it('refuses a logo from outside the library, odd paths and support users', async () => {
+    expect((await putPage(ADMIN, 'texts', 0, { ...TEXTS, logo: 'https://example.com/x.png' })).statusCode).toBe(400);
+    expect((await putPage(ADMIN, 'texts', 0, { values: { '<b>': 'x' }, logo: null })).statusCode).toBe(400);
+    expect((await putPage('support@axor.test', 'texts', 0, TEXTS)).statusCode).toBe(403);
+  });
+});

@@ -2,7 +2,7 @@ import { BILLING_PERIODS } from '../api/catalog.ts'
 import type { BillingPeriod } from '../api/catalog.ts'
 import { Field, Select } from '../components/ui.tsx'
 import { periodLabel } from '../lib/labels.ts'
-import { FEATURE_STATE, featureLabel, limitTitle } from '../lib/plan-labels.ts'
+import { FEATURE_STATE, KNOWN_FEATURE_CODES, featureLabel, limitTitle } from '../lib/plan-labels.ts'
 import { FormGroup } from './FormGroup.tsx'
 import { newRowId } from './version-draft.ts'
 import type { FeatureRow, LimitRow, VersionDraft } from './version-draft.ts'
@@ -134,7 +134,14 @@ export function VersionFields({
         </button>
       </FormGroup>
 
-      <FormGroup title="الميزات" note="اكتب كود الميزة (مثلاً api_access)، والاسم اللي العميل بيشوفه بيظهر تحته.">
+      <FormGroup title="الميزات والأقسام" note="اختار كود من القايمة أو اكتبه (أقسام نظام الشحن بتبدأ بـ module_)، والاسم اللي العميل بيشوفه بيظهر تحته.">
+        <datalist id="known-feature-codes">
+          {KNOWN_FEATURE_CODES.map((code) => (
+            <option key={code} value={code}>
+              {featureLabel(code).text}
+            </option>
+          ))}
+        </datalist>
         {draft.features.length === 0 ? (
           <p className="rows-empty">مفيش ميزات في النسخة دي.</p>
         ) : (
@@ -149,6 +156,7 @@ export function VersionFields({
                   dir="ltr"
                   aria-label="اسم الميزة"
                   placeholder="api_access"
+                  list="known-feature-codes"
                   value={row.key}
                   onChange={(event) => updateFeature(row.id, { key: event.target.value })}
                 />

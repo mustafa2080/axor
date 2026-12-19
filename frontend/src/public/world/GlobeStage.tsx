@@ -3,6 +3,7 @@ import type { GlobePoint } from '../../lib/world-content.ts'
 import { detectTier, prefersReducedMotion, whenPageIdle } from '../../three/env.ts'
 import type { SceneStatus } from '../../three/env.ts'
 import type { GlobeHandle } from '../../three/scenes.ts'
+import { landDots } from './land-mask.ts'
 import '../../three/three.css'
 
 /**
@@ -93,11 +94,47 @@ export function GlobeStage({
   )
 }
 
-/** الرسم الثابت: خصائص هندسية بس، والألوان من world.css. */
-export function GlobeStill({ label }: { label: string }) {
+/**
+ * نقط اليابسة اللي باينة من الكرة لما تكون لافّة على (lon, lat) زي ما المشهد 3D بيبدأ: path واحد، كل نقطة
+ * `M x y h0` بطرف مدوّر. كده الخريطة باينة من أول رسم، مش بس بعد ما الـ 3D يتحمّل.
+ */
+function landPath(lon: number, lat: number): string {
+  const rad = Math.PI / 180
+  const dots = landDots(4)
+  const cosLat = Math.cos(lat * rad)
+  const sinLat = Math.sin(lat * rad)
+  let d = ''
+  for (let i = 0; i < dots.length; i += 2) {
+    const pLat = (dots[i] ?? 0) * rad
+    const pLon = ((dots[i + 1] ?? 0) - lon) * rad
+    const x = Math.cos(pLat) * Math.sin(pLon)
+    const y0 = Math.sin(pLat)
+    const z0 = Math.cos(pLat) * Math.cos(pLon)
+    // نفس لفّة المشهد: حوالين Y بخط الطول، وبعدين حوالين X بخط العرض.
+    const y = y0 * cosLat - z0 * sinLat
+    const z = y0 * sinLat + z0 * cosLat
+    if (z > 0.08) d += `M${(100 + 84 * x).toFixed(1)} ${(100 - 84 * y).toFixed(1)}h0`
+  }
+  return d
+}
+
+const LAND_PATHS = new Map<string, string>()
+function cachedLandPath(lon: number, lat: number): string {
+  const key = `${lon},${lat}`
+  let d = LAND_PATHS.get(key)
+  if (d === undefined) {
+    d = landPath(lon, lat)
+    LAND_PATHS.set(key, d)
+  }
+  return d
+}
+
+/** الرسم الثابت: خصائص هندسية بس، والألوان من world.css. `lon`/`lat` = نفس بداية لفّة المشهد 3D. */
+export function GlobeStill({ label, lon = 20, lat = 18 }: { label: string; lon?: number; lat?: number }) {
   return (
     <svg className="scene-3d-still world-globe-still" viewBox="0 0 200 200" role="img" aria-label={label} focusable="false">
       <circle className="world-globe-still-body" cx="100" cy="100" r="84" />
+      <path className="world-globe-still-land" d={cachedLandPath(lon, lat)} />
       {[28, 56, 84].map((rx) => (
         <ellipse key={`m${rx}`} className="world-globe-still-line" cx="100" cy="100" rx={rx} ry="84" />
       ))}

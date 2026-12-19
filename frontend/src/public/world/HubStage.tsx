@@ -90,7 +90,7 @@ export function HubStage({
   return (
     <div ref={container} className="scene-3d world-stage-scene" id="world-globe" data-3d={status} data-clips={clips ?? undefined}>
       <div className="scene-3d-still world-stage-still">
-        <GlobeStill label={globeLabel} />
+        <GlobeStill label={globeLabel} lon={25} lat={16} />
         <img className="world-stage-mascot" src="/images/world/mascot-welcome-480.webp" srcSet="/images/world/mascot-welcome-480.webp 720w, /images/world/mascot-welcome-960.webp 1440w" sizes="(min-width: 64rem) 24rem, 14rem" width={720} height={480} alt={mascotAlt} decoding="async" />
       </div>
       <canvas ref={canvas} className="scene-3d-canvas" aria-hidden="true" />

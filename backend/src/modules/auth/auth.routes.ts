@@ -1,4 +1,4 @@
-import { perInstance } from '../../common/rate-share.js';
+import { addressKey, perInstance } from '../../common/rate-share.js';
 import cookie from '@fastify/cookie';
 import rateLimit, { type FastifyRateLimitStoreCtor } from '@fastify/rate-limit';
 import type { FastifyInstance, FastifyReply, FastifyRequest } from 'fastify';
@@ -8,9 +8,19 @@ import { userAgentOf } from '../../common/request.js';
 import { ok } from '../../common/response.js';
 import { isBlank, nullIfBlank, parseInput } from '../../common/validation.js';
 import type { Env } from '../../config/env.js';
-import { createAuthenticate } from './authenticate.js';
+import { createAuthenticate, rateKeyOf } from './authenticate.js';
 import type { AuthContext, AuthService, AuthenticatedUser, SessionTokens } from './auth.service.js';
 import { isWellFormedRefreshToken } from './refresh-token.js';
+
+declare module 'fastify' {
+  interface FastifyContextConfig {
+    /** An auth route that needs a session: rate limited per user, not per address (ADR-0062). */
+    perUser?: boolean;
+  }
+}
+
+/** Per signed-in user on the auth routes that need a session, as before ADR-0062. */
+const AUTH_PER_USER_PER_MINUTE = 30;
 
 const loginBody = z.strictObject({
   email: z.string().trim().min(3).max(320),
@@ -132,11 +142,19 @@ export function authRoutes(auth: AuthService, env: Env, rateLimitStore?: Fastify
 
   return async function registerAuthRoutes(app: FastifyInstance): Promise<void> {
     await app.register(cookie);
-    // Per-IP ceiling for every auth route; failed-login throttling lives in the service.
+    // Per address on every route before a session (sign-in, register, refresh, reset), even when a
+    // valid token is attached: a token must not buy extra attempts. Per user on the routes that need
+    // a session (ADR-0062). Failed-login throttling lives in the service.
     // With several API instances the count is shared through the database (ADR-0040).
+    const rateKey = rateKeyOf(auth);
     await app.register(rateLimit, {
-      // Shared store: the count is already cluster-wide. In memory: this instance's share.
-      max: rateLimitStore !== undefined ? 30 : () => perInstance(30),
+      keyGenerator: (request) =>
+        request.routeOptions.config.perUser === true ? rateKey(request) : addressKey(request.ip),
+      max: (_request, key) => {
+        const max = key.startsWith('user:') ? AUTH_PER_USER_PER_MINUTE : env.AUTH_RATE_LIMIT_PER_MINUTE;
+        // Shared store: the count is already cluster-wide. In memory: this instance's share.
+        return rateLimitStore !== undefined ? max : perInstance(max);
+      },
       timeWindow: '1 minute',
       ...(rateLimitStore !== undefined && { store: rateLimitStore }),
       errorResponseBuilder: (_request, context) => tooManyRequests(Math.ceil(context.ttl / 1000)),
@@ -145,6 +163,9 @@ export function authRoutes(auth: AuthService, env: Env, rateLimitStore?: Fastify
       void reply.header('cache-control', 'no-store');
       return payload;
     });
+    // The routes that need a session: per user, and inside the office ceiling (ADR-0062).
+    const signedIn = (preHandler: typeof authenticate) =>
+      ({ preHandler, onRequest: app.officeCeiling, config: { perUser: true } }) as const;
 
     app.post('/auth/register', async (request, reply) => {
       requireTrustedOrigin(request);
@@ -184,7 +205,7 @@ export function authRoutes(auth: AuthService, env: Env, rateLimitStore?: Fastify
     });
 
     // Revokes every other session and returns a fresh one for this device (ADR-0004 §14).
-    app.post('/auth/change-password', { preHandler: authenticatePending }, async (request, reply) => {
+    app.post('/auth/change-password', signedIn(authenticatePending), async (request, reply) => {
       requireTrustedOrigin(request);
       if (request.auth === undefined) throw unauthorized();
       const body = parseInput(changePasswordBody, request.body);
@@ -198,7 +219,7 @@ export function authRoutes(auth: AuthService, env: Env, rateLimitStore?: Fastify
 
     // The signed-in person's own live sessions, and "sign out my other devices". The refresh cookie
     // is sent here (same cookie path) and only tells which session is this device.
-    app.get('/auth/sessions', { preHandler: authenticate }, async (request) => {
+    app.get('/auth/sessions', signedIn(authenticate), async (request) => {
       if (request.auth === undefined) throw unauthorized();
       const token = request.cookies[cookieName];
       const current = token !== undefined && isWellFormedRefreshToken(token) ? token : null;
@@ -214,7 +235,7 @@ export function authRoutes(auth: AuthService, env: Env, rateLimitStore?: Fastify
       );
     });
 
-    app.post('/auth/sessions/revoke-others', { preHandler: authenticate }, async (request) => {
+    app.post('/auth/sessions/revoke-others', signedIn(authenticate), async (request) => {
       requireTrustedOrigin(request);
       if (request.auth === undefined) throw unauthorized();
       const token = request.cookies[cookieName];
@@ -251,7 +272,7 @@ export function authRoutes(auth: AuthService, env: Env, rateLimitStore?: Fastify
         return reply.code(204).send();
       });
 
-      app.post('/auth/email-verification/request', { preHandler: authenticate }, async (request, reply) => {
+      app.post('/auth/email-verification/request', signedIn(authenticate), async (request, reply) => {
         requireTrustedOrigin(request);
         if (request.auth === undefined) throw unauthorized();
         await auth.requestEmailVerification(request.auth.principal.userId, contextOf(request));
@@ -267,12 +288,12 @@ export function authRoutes(auth: AuthService, env: Env, rateLimitStore?: Fastify
       });
     }
 
-    app.get('/auth/me', { preHandler: authenticatePending }, async (request) => {
+    app.get('/auth/me', signedIn(authenticatePending), async (request) => {
       if (request.auth === undefined) throw unauthorized();
       return ok(publicUser(request.auth));
     });
 
-    app.patch('/auth/me', { preHandler: authenticate }, async (request) => {
+    app.patch('/auth/me', signedIn(authenticate), async (request) => {
       requireTrustedOrigin(request);
       if (request.auth === undefined) throw unauthorized();
       const body = parseInput(updateProfileBody, request.body);

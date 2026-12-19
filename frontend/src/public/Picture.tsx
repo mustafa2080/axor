@@ -1,5 +1,5 @@
 import { useState } from 'react'
-import { builtinImageSize, builtinImageSources, isBuiltinImage } from '../lib/home-content.ts'
+import { builtinImageSize, builtinImageSources, isBuiltinImage, uploadedImage, uploadedImageSources } from '../lib/home-content.ts'
 import type { SceneImage } from '../lib/home-content.ts'
 
 /**
@@ -38,6 +38,13 @@ export function Picture({
         <source type="image/webp" srcSet={sources.webp} sizes={sizes} />
         <img className={className} src={url} srcSet={sources.jpg} sizes={sizes} width={size.width} height={size.height} alt={alt} loading={loading} decoding="async" fetchPriority={priority} onError={() => setFailed(true)} />
       </picture>
+    )
+  }
+  const uploaded = uploadedImage(url)
+  if (uploaded !== null) {
+    // صورة مرفوعة (ADR-0060): من نفس الموقع، WebP بتلات عروض، وأبعادها مكتوبة في اسمها.
+    return (
+      <img className={className} src={url} srcSet={uploadedImageSources(uploaded.base)} sizes={sizes} width={uploaded.width} height={uploaded.height} alt={alt} loading={loading} decoding="async" fetchPriority={priority} onError={() => setFailed(true)} />
     )
   }
   return (

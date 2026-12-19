@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
-import { subscriptionStatuses } from '../../database/schema/index.js';
-import { addDays, canTransition, isCancelable, isEntitled } from './subscription-state.js';
+import { subscriptionStatuses, tenantStatuses } from '../../database/schema/index.js';
+import { addDays, canTransition, hasSystemAccess, isCancelable, isEntitled } from './subscription-state.js';
 
 const NOW = new Date('2026-10-19T12:00:00.000Z');
 const later = new Date('2026-10-20T12:00:00.000Z');
@@ -57,5 +57,24 @@ describe('subscription state rules', () => {
 
   it('adds whole days', () => {
     expect(addDays(NOW, 14).toISOString()).toBe('2026-11-02T12:00:00.000Z');
+  });
+});
+
+describe('linked system access (ADR-0063)', () => {
+  it('needs an active company AND an entitled subscription to that system', () => {
+    for (const tenantStatus of tenantStatuses) {
+      for (const status of subscriptionStatuses) {
+        const expected = tenantStatus === 'active' && (status === 'trialing' || status === 'active');
+        expect(hasSystemAccess(tenantStatus, { status, currentPeriodEnd: later }, NOW), `${tenantStatus}/${status}`).toBe(
+          expected,
+        );
+      }
+    }
+  });
+
+  it('gives no access without a subscription or after its end date', () => {
+    expect(hasSystemAccess('active', null, NOW)).toBe(false);
+    expect(hasSystemAccess('active', { status: 'active', currentPeriodEnd: earlier }, NOW)).toBe(false);
+    expect(hasSystemAccess('active', { status: 'trialing', currentPeriodEnd: null }, NOW)).toBe(false);
   });
 });

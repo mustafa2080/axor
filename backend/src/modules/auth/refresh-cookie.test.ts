@@ -20,6 +20,7 @@ function setup() {
     refresh: vi.fn().mockRejectedValue(unauthorized('Invalid or expired session')),
     logout: vi.fn().mockResolvedValue(undefined),
     authenticate: vi.fn().mockRejectedValue(unauthorized()),
+    verifiedUserId: vi.fn().mockResolvedValue(null),
   };
   const app = buildApp(env, { checkDatabase: async () => {}, auth: auth as unknown as AuthService });
   return { app, auth };

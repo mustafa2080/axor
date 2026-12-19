@@ -1,3 +1,5 @@
+import { tmpdir } from 'node:os';
+import path from 'node:path';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import { buildApp } from '../app.js';
 import { uuidv7 } from '../common/id.js';
@@ -14,6 +16,7 @@ import { createTenantsAdminRepository } from '../database/repositories/tenants-a
 import { createCompanyProfileRepository } from '../database/repositories/company-profile.repository.js';
 import { createDashboardAdminRepository } from '../database/repositories/dashboard-admin.repository.js';
 import { createPlatformUsersAdminRepository } from '../database/repositories/platform-users-admin.repository.js';
+import { createSystemLinksRepository } from '../database/repositories/system-links.repository.js';
 import * as schema from '../database/schema/index.js';
 import { truncateDomainTables } from '../test/db-helpers.js';
 import { createAccessTokenService } from './auth/access-token.js';
@@ -21,8 +24,9 @@ import { createAuthService } from './auth/auth.service.js';
 import { hashPassword } from './auth/password.js';
 import { createConsoleMailer } from './auth/mailer.js';
 import { createSiteSettingsRepository } from '../database/repositories/site-settings.repository.js';
+import { createMediaStore } from './media/media-store.js';
 import type { RouteRule } from './route-inventory.js';
-import { INVENTORY, PENDING_PASSWORD_CHANGE_ALLOWED, PUBLIC, RULES } from './route-inventory.js';
+import { INVENTORY, PENDING_PASSWORD_CHANGE_ALLOWED, PUBLIC, RULES, SIGNED } from './route-inventory.js';
 
 // Deny by default (TASKS.md, phase C: access tests). Two guarantees:
 //  1. Every route the app really registers is listed below with the access it demands. A new route
@@ -32,12 +36,21 @@ import { INVENTORY, PENDING_PASSWORD_CHANGE_ALLOWED, PUBLIC, RULES } from './rou
 //     roles that are allowed. Junk input is sent on purpose: if validation ran BEFORE the access
 //     check, a denied caller would see 400 instead of 403 and the test would catch it.
 // Account email is switched on here so its four routes are registered and classified too.
-const env = loadEnv({ ...process.env, AUTH_EMAIL_ENABLED: 'true' });
+// One linked system too (ADR-0063), so its routes are registered and classified (test values only).
+const env = loadEnv({
+  ...process.env,
+  AUTH_EMAIL_ENABLED: 'true',
+  LINKED_SYSTEMS: 'caprina',
+  SYSTEM_CAPRINA_URL: 'http://localhost:8000',
+  SYSTEM_CAPRINA_SECRET: 'route-guard-test-secret-0123456789abcdef',
+});
 const database = createDatabase(env.DATABASE_URL);
 const { db } = database;
 
 const PASSWORD = 'correct horse battery staple 42';
 const ORIGIN = new URL(env.WEB_ORIGIN).origin;
+// An empty folder: the guard only checks who gets through, never reads an image.
+const MEDIA_TEST_DIR = path.join(tmpdir(), 'axor-route-guard-media');
 
 const TENANT_CALLERS = {
   tenantOwner: 'owner',
@@ -57,10 +70,11 @@ const emailOf = (caller: Caller) => `${caller}@route-guard.test`;
 
 type Rule = RouteRule;
 
-type Method = 'GET' | 'POST' | 'PATCH' | 'PUT';
+type Method = 'GET' | 'POST' | 'PATCH' | 'PUT' | 'DELETE';
 const protectedRoutes = Object.entries(INVENTORY).filter(
-  (entry): entry is [string, Rule] => entry[1] !== PUBLIC,
+  (entry): entry is [string, Rule] => entry[1] !== PUBLIC && entry[1] !== SIGNED,
 );
+const signedRoutes = Object.keys(INVENTORY).filter((key) => INVENTORY[key] === SIGNED);
 
 // Accounts still on a password somebody else chose (ADR-0048): one of each kind, with the
 // strongest role, so a 403 below can only come from the pending password, never from the role.
@@ -101,9 +115,11 @@ function newApp() {
     tenantsAdmin: createTenantsAdminRepository(db),
     overviewAdmin: createOverviewAdminRepository(db),
     site: createSiteSettingsRepository(db),
+    media: createMediaStore(MEDIA_TEST_DIR),
     companyProfile: createCompanyProfileRepository(db),
     dashboardAdmin: createDashboardAdminRepository(db),
     platformUsersAdmin: createPlatformUsersAdminRepository(db),
+    systemLinks: createSystemLinksRepository(db),
   });
 }
 
@@ -215,8 +231,18 @@ describe('the route inventory', () => {
         // Public site content (ADR-0027, ADR-0028).
         'GET /api/v1/site/home',
         'GET /api/v1/site/pages/:key',
+        // Uploaded site images (ADR-0060).
+        'GET /api/v1/media/:name',
       ].sort(),
     );
+  });
+});
+
+describe.each(signedRoutes)('%s (signed by a linked system)', (key) => {
+  it.each([null, ...everyone])('refuses %s without a valid signature, before looking at the input', async (caller) => {
+    const res = await hit(key, caller);
+    expect(res.statusCode).toBe(401);
+    expect(res.json<{ error: { code: string } }>().error.code).toBe('INVALID_SIGNATURE');
   });
 });
 
@@ -230,8 +256,9 @@ describe.each(protectedRoutes)('%s (%s)', (key, rule) => {
   it.each(everyone)('gives %s exactly what the access table says', async (caller) => {
     const res = await hit(key, caller);
     if ((RULES[rule] as Caller[]).includes(caller)) {
-      // Past the access check: validation (400), a missing record (404) or success (200, 204).
-      expect([200, 204, 400, 404, 409, 422], `${caller} ${key} -> ${res.body}`).toContain(res.statusCode);
+      // Past the access check: validation (400), a missing record (404) or success (200, 204). The
+      // image upload (ADR-0060) answers the guard's JSON body with 415, also past the check.
+      expect([200, 204, 400, 404, 409, 415, 422], `${caller} ${key} -> ${res.body}`).toContain(res.statusCode);
     } else {
       expect(res.statusCode, `${caller} ${key} -> ${res.body}`).toBe(403);
       const body = res.json<{ error: { code: string; message: string } }>();

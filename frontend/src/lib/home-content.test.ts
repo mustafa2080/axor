@@ -16,6 +16,8 @@ import {
   isBuiltinImage,
   readHomeContent,
   trimHomeContent,
+  uploadedImage,
+  uploadedImageSources,
 } from './home-content.ts'
 
 const publicDir = fileURLToPath(new URL('../../public/', import.meta.url))
@@ -213,6 +215,21 @@ describe('brand mark (ADR-0039)', () => {
     for (const file of ['favicon.svg', 'favicon-32.png', 'apple-touch-icon.png']) {
       expect(html).toContain(`href="/${file}"`)
       expect(existsSync(path.join(publicDir, file)), file).toBe(true)
+    }
+  })
+})
+
+describe('uploaded images (ADR-0060)', () => {
+  const base = `/api/v1/media/${'0123456789abcdef'.repeat(2)}-960x640`
+  it('reads the size from the name and builds the three widths', () => {
+    expect(uploadedImage(`${base}-960.webp`)).toEqual({ base, width: 960, height: 640 })
+    expect(uploadedImageSources(base)).toBe(`${base}-480.webp 480w, ${base}-960.webp 960w, ${base}-1440.webp 1440w`)
+    expect(isAllowedImageUrl(`${base}-960.webp`)).toBe(true)
+  })
+  it('refuses anything else, like the server', () => {
+    for (const url of [`${base}-480.webp`, `https://evil.test${base}-960.webp`, `${base}-960.webp?x`, '/api/v1/media/x-960.webp']) {
+      expect(uploadedImage(url), url).toBeNull()
+      expect(isAllowedImageUrl(url), url).toBe(false)
     }
   })
 })

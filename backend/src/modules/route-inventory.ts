@@ -39,6 +39,9 @@ export const RULES = {
   'staff-exports': ['platformOwner', 'platformAdmin'],
   'owner-manages-staff': ['platformOwner'],
   'company-reads-audit': ['tenantOwner', 'tenantAdmin'],
+  // Linked systems (ADR-0063).
+  'company-reads-systems': ['tenantOwner', 'tenantAdmin', 'tenantMember', 'tenantReadOnly'],
+  'company-opens-systems': ['tenantOwner', 'tenantAdmin'],
 } satisfies Record<string, RouteCaller[]>;
 export type RouteRule = keyof typeof RULES;
 
@@ -52,7 +55,9 @@ export const PENDING_PASSWORD_CHANGE_ALLOWED = [
 ] as const;
 
 export const PUBLIC = 'public';
-export const INVENTORY: Record<string, RouteRule | typeof PUBLIC> = {
+/** Called by linked systems, not people: no user token, a request signed with the system's secret (ADR-0063). */
+export const SIGNED = 'system-signed';
+export const INVENTORY: Record<string, RouteRule | typeof PUBLIC | typeof SIGNED> = {
   'GET /api/v1/health': PUBLIC,
   'GET /api/v1/health/ready': PUBLIC,
   'GET /api/v1/catalog/products': PUBLIC,
@@ -76,6 +81,10 @@ export const INVENTORY: Record<string, RouteRule | typeof PUBLIC> = {
   'PUT /api/v1/admin/site/home': 'staff-manages-site',
   'GET /api/v1/admin/site/pages/:key': 'staff-manages-site',
   'PUT /api/v1/admin/site/pages/:key': 'staff-manages-site',
+  'GET /api/v1/media/:name': PUBLIC,
+  'GET /api/v1/admin/media': 'staff-manages-site',
+  'POST /api/v1/admin/media': 'staff-manages-site',
+  'DELETE /api/v1/admin/media/:id': 'staff-manages-site',
   'GET /api/v1/subscriptions': 'company-reads-subscriptions',
   'POST /api/v1/subscriptions/trial': 'company-manages-subscriptions',
   'POST /api/v1/subscriptions/:productCode/cancel': 'company-manages-subscriptions',
@@ -125,4 +134,9 @@ export const INVENTORY: Record<string, RouteRule | typeof PUBLIC> = {
   'PATCH /api/v1/admin/platform-users/:id/role': 'owner-manages-staff',
   'POST /api/v1/admin/platform-users/:id/disable': 'owner-manages-staff',
   'POST /api/v1/admin/platform-users/:id/enable': 'owner-manages-staff',
+  'GET /api/v1/company/systems': 'company-reads-systems',
+  'POST /api/v1/company/systems/:code/sign-in': 'company-opens-systems',
+  'POST /api/v1/integrations/:code/sign-in/exchange': SIGNED,
+  'GET /api/v1/integrations/:code/tenants/:tenantId': SIGNED,
+  'GET /api/v1/integrations/:code/tenants/:tenantId/users/:userId': SIGNED,
 };

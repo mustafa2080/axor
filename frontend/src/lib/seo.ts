@@ -13,6 +13,7 @@ import { findVisibleProduct, isSubscribable, planActivityName } from './public-c
 import type { SiteConfig } from './site-config.ts'
 import { MARKETING_PATHS, isWorldRoute, systemPath } from './site-routes.ts'
 import type { MarketingMatch } from './site-routes.ts'
+import { applyTexts, readTexts } from './site-texts.ts'
 import { WORLD_KEY_OF_ROUTE, WORLD_META } from './world-meta.ts'
 
 export const BRAND = 'AXOR'
@@ -26,6 +27,8 @@ export interface SeoData {
   catalog?: { products: readonly PublicProduct[]; plansByProduct: Readonly<Record<string, readonly PublicPlan[]>> } | undefined
   home?: { content: unknown } | undefined
   pages?: Partial<Record<PageKey, { content: unknown }>> | undefined
+  /** نصوص الموقع المتعدّلة (ADR-0061): عنوان ووصف كل صفحة ممكن يتغيّروا من اللوحة. */
+  texts?: { content: unknown } | undefined
 }
 
 export interface PageHead {
@@ -44,7 +47,10 @@ export interface PageHead {
 const HOME_TITLE = `${BRAND}: ${DEFAULT_HOME.hero.title}`
 const HOME_DESCRIPTION = `${BRAND} منصة واحدة لحساب شركتك واشتراكاتها في الأنظمة. ${DEFAULT_HOME.hero.lead}`
 
-const STATIC_HEAD: Readonly<Record<'systems' | 'plans' | 'trial' | PageKey, { label: string; description: string }>> = {
+/** عنوان ووصف كل صفحة لمحركات البحث والمشاركة (`seo.*` في «نصوص الصفحات»). عوالم AXOR في `WORLD_META` (`worldSeo.*`). */
+export const SEO_TEXT: Readonly<Record<'home', { title: string; description: string }>> &
+  Readonly<Record<'systems' | 'plans' | 'trial' | PageKey, { label: string; description: string }>> = {
+  home: { title: HOME_TITLE, description: HOME_DESCRIPTION },
   systems: { label: 'الأنظمة', description: `أنظمة ${BRAND} المتاحة واللي جاية قريب. كل نظام ليه باقاته وتجربته المجانية، وكلهم تحت حساب شركتك.` },
   plans: { label: 'الباقات', description: `باقات أنظمة ${BRAND}: السعر والحدود والميزات في جدول مقارنة واحد قبل ما تسجّل. اختار باقة وابدأ تجربتها المجانية من غير بيانات دفع.` },
   trial: { label: 'التجربة المجانية', description: `شروط التجربة المجانية على ${BRAND}: إزاي تبدأ، مدة التجربة لكل باقة، وإيه اللي بيحصل لما المدة تخلص.` },
@@ -195,12 +201,16 @@ export function headFor(match: MarketingMatch, data: SeoData, config: SiteConfig
   let title: string
   let ogTitle: string
   let description: string
+  const { values } = readTexts(data.texts?.content)
+  const heads = applyTexts(SEO_TEXT, 'seo', values)
+  const worldMeta = applyTexts(WORLD_META, 'worldSeo', values)
 
   if (match.route === 'home') {
     const hero = data.home === undefined ? null : readHomeContent(data.home.content).hero
-    title = hero === null ? HOME_TITLE : `${BRAND}: ${hero.title}`
+    // عنوان ووصف متعدّلين من «نصوص الصفحات» ليهم الأولوية على اللي جاي من الهيرو.
+    title = values['seo.home.title'] ?? (hero === null ? HOME_TITLE : `${BRAND}: ${hero.title}`)
     ogTitle = title
-    description = hero === null ? HOME_DESCRIPTION : `${BRAND}: ${hero.lead}`
+    description = values['seo.home.description'] ?? (hero === null ? HOME_DESCRIPTION : `${BRAND}: ${hero.lead}`)
     if (origin !== null) jsonLd.push(organizationJsonLd(origin), websiteJsonLd(origin))
   } else if (match.route === 'system') {
     const product = data.catalog === undefined ? null : findVisibleProduct(data.catalog.products, match.code)
@@ -214,23 +224,23 @@ export function headFor(match: MarketingMatch, data: SeoData, config: SiteConfig
         ? `${product.name} على منصة ${BRAND}: أنشطته وباقاته ومدة التجربة المجانية لكل باقة، من غير بيانات دفع.`
         : `${product.name} نظام جاي قريب على منصة ${BRAND}. الاشتراك فيه لسه مش متاح.`
       if (origin !== null) {
-        jsonLd.push(breadcrumb(origin, [HOME_CRUMB, { name: STATIC_HEAD.systems.label, path: MARKETING_PATHS.systems }, { name: product.name, path }]))
+        jsonLd.push(breadcrumb(origin, [HOME_CRUMB, { name: heads.systems.label, path: MARKETING_PATHS.systems }, { name: product.name, path }]))
         const offer = productJsonLd(origin, product, data.catalog?.plansByProduct[product.code] ?? [])
         if (offer !== null) jsonLd.push(offer)
       }
     }
     ogTitle = title
   } else if (isWorldRoute(match.route)) {
-    const meta = WORLD_META[WORLD_KEY_OF_ROUTE[match.route]]
+    const meta = worldMeta[WORLD_KEY_OF_ROUTE[match.route]]
     title = meta.title.includes(BRAND) ? meta.title : withBrand(meta.title)
     ogTitle = title
     description = meta.description
     if (origin !== null && known) {
-      const hub = { name: WORLD_META.hub.nav, path: MARKETING_PATHS.world }
+      const hub = { name: worldMeta.hub.nav, path: MARKETING_PATHS.world }
       jsonLd.push(breadcrumb(origin, match.route === 'world' ? [HOME_CRUMB, hub] : [HOME_CRUMB, hub, { name: meta.nav, path }]))
     }
   } else {
-    const fixed = STATIC_HEAD[match.route]
+    const fixed = heads[match.route]
     title = withBrand(fixed.label)
     ogTitle = title
     description = fixed.description

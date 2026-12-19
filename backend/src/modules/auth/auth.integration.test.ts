@@ -15,7 +15,9 @@ import { hashRefreshToken } from './refresh-token.js';
 
 // End-to-end auth flow on a real MariaDB (axor_test): login, refresh rotation, reuse detection,
 // logout, uniform failures, CSRF origin check and brute-force throttling (ADR-0004).
-const env = loadEnv(process.env);
+// These tests were written for the old per-address auth allowance of 30 a minute (ADR-0062 made it
+// AUTH_RATE_LIMIT_PER_MINUTE, default 300); keeping 30 keeps them testing the same ceiling.
+const env = loadEnv({ ...process.env, AUTH_RATE_LIMIT_PER_MINUTE: '30' });
 const database = createDatabase(env.DATABASE_URL);
 const { db } = database;
 

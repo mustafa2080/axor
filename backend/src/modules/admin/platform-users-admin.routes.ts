@@ -9,7 +9,7 @@ import { nullIfBlank, parseInput } from '../../common/validation.js';
 import type { PlatformUsersAdminRepository } from '../../database/repositories/platform-users-admin.repository.js';
 import { platformRoles } from '../../database/schema/index.js';
 import { requirePlatformScope, type PlatformScope } from '../../domain/platform-scope.js';
-import { createAuthenticate } from '../auth/authenticate.js';
+import { createAuthenticate, rateKeyOf } from '../auth/authenticate.js';
 import type { AuthService } from '../auth/auth.service.js';
 import { hashPassword } from '../auth/password.js';
 import { checkPasswordPolicy, type PasswordIssue } from '../auth/password-policy.js';
@@ -71,8 +71,11 @@ export function platformUsersAdminRoutes(auth: AuthService, staff: PlatformUsers
   }
 
   return async function registerPlatformUsersAdminRoutes(app: FastifyInstance): Promise<void> {
+    // Per signed-in user, plus one per-address ceiling for all signed-in groups (ADR-0062).
+    app.addHook('onRequest', app.officeCeiling);
     await app.register(rateLimit, {
       max: () => perInstance(30),
+      keyGenerator: rateKeyOf(auth),
       timeWindow: '1 minute',
       errorResponseBuilder: (_request, context) => tooManyRequests(Math.ceil(context.ttl / 1000)),
     });

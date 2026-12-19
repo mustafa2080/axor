@@ -60,6 +60,8 @@
 | `GET /auth/me` | 1 | - |
 | `GET /auth/sessions` | 3 | 1 ← 5 |
 | `GET /site/home` | 1 | - |
+| `GET /media/:name` | 0 | - |
+| `GET /admin/media` | 1 | - |
 | `GET /site/pages/:key` | 1 | - |
 | `GET /admin/site/home` | 2 | - |
 | `GET /admin/site/pages/:key` | 2 | - |
@@ -87,6 +89,11 @@
 | `GET /admin/exports/companies.csv` | 5 | 3 ← 63 |
 | `GET /admin/exports/renewals.csv` | 5 | 3 ← 71 |
 | `GET /admin/platform-users` | 2 | 2 ← 22 |
+| `GET /company/systems` | 2 | - |
+| `GET /integrations/:code/tenants/:tenantId` | 1 | - |
+| `GET /integrations/:code/tenants/:tenantId/users/:userId` | 1 | - |
+| `DELETE /admin/media/:id` | 3 | - |
+| `POST /admin/media` | 2 | - |
 | `POST /auth/register` | 11 | - |
 | `POST /auth/login` | 3 | - |
 | `POST /auth/refresh` | 6 | - |
@@ -117,6 +124,8 @@
 | `PATCH /members/:id/role` | 8 | - |
 | `POST /members/:id/disable` | 9 | - |
 | `POST /members/:id/enable` | 11 | - |
+| `POST /company/systems/:code/sign-in` | 6 | - |
+| `POST /integrations/:code/sign-in/exchange` | 2 | - |
 | `PATCH /company/profile` | 11 | - |
 | `PATCH /admin/tenants/:id` | 11 | - |
 | `POST /admin/tenants/:id/suspend` | 8 | - |

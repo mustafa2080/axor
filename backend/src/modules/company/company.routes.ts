@@ -7,7 +7,7 @@ import { badRequest, forbidden, tooManyRequests, unauthorized } from '../../comm
 import { ok } from '../../common/response.js';
 import { intParam, parseInput } from '../../common/validation.js';
 import type { CompanyProfileRepository } from '../../database/repositories/company-profile.repository.js';
-import { createAuthenticate } from '../auth/authenticate.js';
+import { createAuthenticate, rateKeyOf } from '../auth/authenticate.js';
 import type { AuthService } from '../auth/auth.service.js';
 import type { Permission } from '../authz/permissions.js';
 import { authorize } from '../authz/permissions.js';
@@ -41,8 +41,11 @@ export function companyRoutes(auth: AuthService, company: CompanyProfileReposito
   }
 
   return async function registerCompanyRoutes(app: FastifyInstance): Promise<void> {
+    // Per signed-in user, plus one per-address ceiling for all signed-in groups (ADR-0062).
+    app.addHook('onRequest', app.officeCeiling);
     await app.register(rateLimit, {
       max: () => perInstance(60),
+      keyGenerator: rateKeyOf(auth),
       timeWindow: '1 minute',
       errorResponseBuilder: (_request, context) => tooManyRequests(Math.ceil(context.ttl / 1000)),
     });

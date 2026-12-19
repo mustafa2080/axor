@@ -12,6 +12,7 @@ export const DOMAIN_TABLES = [
   'trial_claims',
   'subscription_events',
   'subscriptions',
+  'system_sign_in_codes',
   'auth_tokens',
   'refresh_sessions',
   'users',

@@ -140,3 +140,24 @@ describe('homeContentSchema', () => {
     expect(homeContentSchema.safeParse(long).success).toBe(false);
   });
 });
+
+describe('uploaded images (ADR-0060)', () => {
+  const id = `${'0123456789abcdef'.repeat(2)}-960x640`;
+  it('accepts the 960 copy of an uploaded image on this site', () => {
+    expect(isAllowedImageUrl(`/api/v1/media/${id}-960.webp`)).toBe(true);
+  });
+  it('refuses other widths, other folders, look-alikes and anything after the name', () => {
+    for (const url of [
+      `/api/v1/media/${id}-480.webp`,
+      `/api/v1/media/${id}-960.jpg`,
+      `/api/v1/medias/${id}-960.webp`,
+      `//evil.test/api/v1/media/${id}-960.webp`,
+      `https://evil.test/api/v1/media/${id}-960.webp`,
+      `/api/v1/media/${id}-960.webp?x=1`,
+      `/api/v1/media/../${id}-960.webp`,
+      `/api/v1/media/${'G'.repeat(32)}-960x640-960.webp`,
+    ]) {
+      expect(isAllowedImageUrl(url), url).toBe(false);
+    }
+  });
+});

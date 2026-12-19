@@ -6,34 +6,9 @@ import type { Column } from '../components/ui.tsx'
 import { isSubscribable, planActivityName, visibleProducts } from '../lib/public-catalog.ts'
 import { CatalogView } from './CatalogView.tsx'
 import { Block, Intro } from './parts.tsx'
+import { TRIAL_TEXT } from '../lib/page-texts.ts'
 import { useReveal } from './useReveal.ts'
-
-// كل سطر هنا متأكد منه من سلوك الخادم (ADR-0003 و ADR-0007). مفيش كلام عن الدفع لأنه لسه مش مبني.
-const STEPS = [
-  {
-    title: 'سجّل شركتك',
-    text: 'اسم الشركة وبريدك وكلمة سر. الحساب بيتفتح على طول.',
-  },
-  {
-    title: 'اختار الباقة',
-    text: 'لو اخترت باقة من صفحة الباقات قبل التسجيل، التجربة بتبدأ مباشرة بعد التسجيل. ولو لأ، تبدأها من «ابدأ تجربة» في لوحتك.',
-  },
-  {
-    title: 'جرّب لحد ما المدة تخلص',
-    text: 'تاريخ نهاية التجربة والأيام المتبقية ظاهرين في «اشتراكاتي».',
-  },
-  {
-    title: 'عند نهاية المدة',
-    text: 'حالة الاشتراك بتتحوّل لمنتهي تلقائياً. وتقدر تلغي التجربة قبل كده من «اشتراكاتي» (مالك الشركة بس).',
-  },
-] as const
-
-const RULES = [
-  'تجربة واحدة بس لكل شركة في كل نظام، وكمان لكل بريد إلكتروني في كل نظام.',
-  'إلغاء التجربة ما بيرجّعش حقك فيها: مش هتقدر تبدأ تجربة تانية لنفس النظام.',
-  'مدة التجربة بتتحدد من الباقة نفسها، مش من اختيارك.',
-  'بدء التجربة وإلغاؤها من مالك الشركة بس.',
-] as const
+import { usePageTexts } from './useSiteTexts.ts'
 
 interface TrialRow {
   product: PublicProduct
@@ -65,18 +40,19 @@ const COLUMNS: Column<TrialRow>[] = [
  */
 export function TrialPage() {
   useReveal()
+  const t = usePageTexts('trial', TRIAL_TEXT)
   return (
     <main className="web-page">
-      <Intro title="شروط التجربة المجانية" lead="التجربة بتبدأ من غير بيانات دفع، ومدتها من الباقة اللي تختارها." />
+      <Intro title={t.title} lead={t.lead} />
       <div className="page web-body">
         <div className="web-trial">
           <section className="web-trial-steps" id="trial-steps" aria-labelledby="trial-steps-title">
             <h2 className="web-section-title" id="trial-steps-title">
-              إزاي بتشتغل
+              {t.stepsTitle}
             </h2>
             <ol className="web-timeline">
-              {STEPS.map((step, index) => (
-                <li key={step.title}>
+              {t.steps.map((step, index) => (
+                <li key={index}>
                   <span className="web-step-no" aria-hidden="true">
                     {index + 1}
                   </span>
@@ -91,11 +67,11 @@ export function TrialPage() {
 
           <aside className="web-trial-rules panel" id="trial-rules" aria-labelledby="trial-rules-title">
             <h2 className="panel-title" id="trial-rules-title">
-              قواعد لازم تعرفها
+              {t.rulesTitle}
             </h2>
             <ul className="web-checks">
-              {RULES.map((rule) => (
-                <li key={rule}>
+              {t.rules.map((rule, index) => (
+                <li key={index}>
                   <IconCircleCheck size={20} />
                   <span>{rule}</span>
                 </li>
@@ -104,7 +80,7 @@ export function TrialPage() {
           </aside>
         </div>
 
-        <Block title="مدة التجربة لكل باقة" note="الأرقام من الباقات المنشورة دلوقتي." id="trial-durations">
+        <Block title={t.durationsTitle} note={t.durationsNote} id="trial-durations">
         <CatalogView>
           {({ products, plansByProduct }) => {
             const groups = visibleProducts(products)
@@ -137,7 +113,7 @@ export function TrialPage() {
                 ))}
                 <p>
                   <a className="btn btn-primary" href="/plans">
-                    شوف الباقات وابدأ
+                    {t.cta}
                   </a>
                 </p>
               </div>

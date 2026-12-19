@@ -28,6 +28,9 @@ COPY --from=build /app/backend/dist dist
 # The migration runner looks for the SQL files at ../../src/database/migrations from dist/database.
 COPY --from=build /app/backend/src/database/migrations src/database/migrations
 COPY --from=build /app/backend/package.json package.json
+# Uploaded site images (ADR-0060, MEDIA_DIR default). Owned by node so a fresh volume mounted here
+# starts writable for the app.
+RUN mkdir -p storage/media && chown node:node storage/media
 USER node
 EXPOSE 4000
 HEALTHCHECK --interval=10s --timeout=3s --retries=3 \

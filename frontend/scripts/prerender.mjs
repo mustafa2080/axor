@@ -62,7 +62,8 @@ async function loadData(origin) {
   const home = await get(origin, '/site/home')
   const pages = {}
   for (const key of PAGE_KEYS) pages[key] = { content: (await get(origin, `/site/pages/${key}`)).content }
-  return { catalog: { products, plansByProduct }, home: { content: home.content }, pages }
+  const texts = await get(origin, '/site/pages/texts')
+  return { catalog: { products, plansByProduct }, home: { content: home.content }, pages, texts: { content: texts.content } }
 }
 
 const apiOrigin = (process.env.PRERENDER_API_ORIGIN ?? '').trim().replace(/\/+$/, '')

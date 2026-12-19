@@ -48,6 +48,9 @@ const DIGEST_FILES = new Set([
   // ETag of a cached public answer (ADR-0042) and the key of a shared counter (ADR-0040): sha256.
   'common/public-cache.ts',
   'database/repositories/shared-counters.repository.ts',
+  // Linked systems (ADR-0063): the stored hash of a sign-in code, and the body hash in a request signature.
+  'database/repositories/system-links.repository.ts',
+  'modules/systems/request-signature.ts',
 ]);
 
 describe('password storage guard', () => {

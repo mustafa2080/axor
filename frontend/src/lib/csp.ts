@@ -14,7 +14,23 @@
 
 import { IMAGE_HOSTS } from './home-content.ts'
 
-const DIRECTIVES: ReadonlyArray<readonly [string, readonly string[]]> = [
+/**
+ * Linked systems (ADR-0063): "افتح النظام" posts a one-time code to the system in a form, so
+ * `form-action` must name each system's origin. They come from VITE_LINKED_SYSTEM_ORIGINS at build
+ * time, a comma list of exact origins: https only in production, http://localhost also elsewhere.
+ */
+export function linkedSystemOrigins(raw: string | undefined, production: boolean): string[] {
+  const origins = (raw ?? '').split(',').map((part) => part.trim()).filter((part) => part !== '')
+  for (const origin of origins) {
+    const https = /^https:\/\/[a-z0-9.-]+(:\d{1,5})?$/.test(origin)
+    const local = !production && /^http:\/\/localhost(:\d{1,5})?$/.test(origin)
+    if (!https && !local) throw new Error(`VITE_LINKED_SYSTEM_ORIGINS: not an allowed origin: ${origin}`)
+  }
+  return origins
+}
+
+function directives(formOrigins: readonly string[]): ReadonlyArray<readonly [string, readonly string[]]> {
+  return [
   ['default-src', ["'none'"]],
   ['script-src', ["'self'"]],
   ['style-src', ["'self'"]],
@@ -23,16 +39,17 @@ const DIRECTIVES: ReadonlyArray<readonly [string, readonly string[]]> = [
   ['img-src', ["'self'", 'data:', ...IMAGE_HOSTS.map((host) => `https://${host}`)]],
   ['connect-src', ["'self'"]],
   ['base-uri', ["'none'"]],
-  ['form-action', ["'self'"]],
+  ['form-action', ["'self'", ...formOrigins]],
   ['object-src', ["'none'"]],
-]
+  ]
+}
 
 /** The policy as one header-style string: `default-src 'none'; script-src 'self'; ...`. */
-export function buildCsp(): string {
-  return DIRECTIVES.map(([name, sources]) => `${name} ${sources.join(' ')}`).join('; ')
+export function buildCsp(formOrigins: readonly string[] = []): string {
+  return directives(formOrigins).map(([name, sources]) => `${name} ${sources.join(' ')}`).join('; ')
 }
 
 /** The same policy, with the one directive that only works as a header added. */
-export function buildCspHeader(): string {
-  return `${buildCsp()}; frame-ancestors 'none'`
+export function buildCspHeader(formOrigins: readonly string[] = []): string {
+  return `${buildCsp(formOrigins)}; frame-ancestors 'none'`
 }

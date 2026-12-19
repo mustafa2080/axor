@@ -13,6 +13,7 @@ import { useSubmit } from '../lib/useSubmit.ts'
 import { usePageContent } from '../public/usePageContent.ts'
 import { PlanFactRows, PriceText } from './PlanFacts.tsx'
 import { AccessStatus, RenewalCountdown, RenewalStatus } from './Renewal.tsx'
+import { SystemsCard } from './SystemsCard.tsx'
 
 type State =
   | { status: 'loading' }
@@ -221,6 +222,8 @@ export function MySubscriptions({ canManage, canSeeMembers = false }: { canManag
           </a>
         )}
       </PageHeader>
+
+      <SystemsCard />
 
       {state.status === 'loading' ? <Loading /> : null}
       {state.status === 'error' ? (

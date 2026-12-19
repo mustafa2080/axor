@@ -1,12 +1,13 @@
 import react from '@vitejs/plugin-react'
 import type { Plugin } from 'vite'
+import { loadEnv } from 'vite'
 import { defineConfig } from 'vitest/config'
-import { buildCsp } from './src/lib/csp.ts'
+import { buildCsp, linkedSystemOrigins } from './src/lib/csp.ts'
 
 // Adds the Content Security Policy to the built HTML pages only (index.html = the public site,
 // app.html = the application, ADR-0055). The dev server needs inline
 // scripts for hot reload, so it is left alone (ADR-0014).
-function contentSecurityPolicy(): Plugin {
+function contentSecurityPolicy(formOrigins: readonly string[]): Plugin {
   return {
     name: 'axor-content-security-policy',
     apply: 'build',
@@ -14,7 +15,7 @@ function contentSecurityPolicy(): Plugin {
       return [
         {
           tag: 'meta',
-          attrs: { 'http-equiv': 'Content-Security-Policy', content: buildCsp() },
+          attrs: { 'http-equiv': 'Content-Security-Policy', content: buildCsp(formOrigins) },
           injectTo: 'head-prepend',
         },
       ]
@@ -39,8 +40,14 @@ function applicationPage(): Plugin {
 }
 
 // https://vite.dev/config/
-export default defineConfig({
-  plugins: [react(), contentSecurityPolicy(), applicationPage()],
+export default defineConfig(({ mode }) => ({
+  plugins: [
+    react(),
+    contentSecurityPolicy(
+      linkedSystemOrigins(loadEnv(mode, process.cwd(), 'VITE_').VITE_LINKED_SYSTEM_ORIGINS, mode === 'production'),
+    ),
+    applicationPage(),
+  ],
   // Two pages (ADR-0055): index.html is the public marketing site, prerendered per route after the
   // build by scripts/prerender.mjs; app.html is the application (sign-in, company and platform
   // dashboards), served at /app, always noindex.
@@ -55,4 +62,4 @@ export default defineConfig({
     },
   },
   test: { environment: 'node', include: ['src/**/*.test.ts', 'src/**/*.test.tsx'] },
-})
+}))

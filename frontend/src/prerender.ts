@@ -42,7 +42,8 @@ export interface RenderedPage {
 /** الجزء من البيانات اللي الصفحة دي بترسم منه بس، عشان الـ HTML ما يشيلش بيانات صفحات تانية. */
 function preloadFor(match: MarketingMatch | null, data: Preload): Preload {
   if (match === null) return {}
-  const part: Preload = {}
+  // نصوص الموقع واللوجو (ADR-0061) في كل صفحة: الشريط والـ footer وعنوان الصفحة بيترسموا منهم.
+  const part: Preload = data.texts === undefined ? {} : { texts: data.texts }
   const catalogRoutes: ReadonlyArray<MarketingMatch['route']> = ['home', 'systems', 'system', 'plans', 'trial']
   if ((catalogRoutes.includes(match.route) || isWorldRoute(match.route)) && data.catalog !== undefined) part.catalog = data.catalog
   if (match.route === 'home') {

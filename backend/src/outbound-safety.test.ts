@@ -9,7 +9,8 @@ import { describe, expect, it } from 'vitest';
 // `new URL(...)` calls parse configuration (WEB_ORIGIN). This test fails the moment an outbound
 // client, a raw socket or a request-derived URL shows up, so the feature that adds one has to
 // bring its own protection (allowlist, no redirects, private-range blocking) and update ADR-0015.
-// Likewise there is no upload endpoint, so no multipart parser may be added without a design.
+// Likewise no multipart parser may be added without a design. The one upload (site images,
+// ADR-0060) takes the raw image as the body of a single route and needs none.
 
 const srcDir = path.resolve(import.meta.dirname);
 const packageJson = JSON.parse(

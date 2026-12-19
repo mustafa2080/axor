@@ -39,6 +39,7 @@ const NULLABLE: Record<string, string> = {
   'subscriptions.trial_ends_at': 'never was a trial',
   'subscriptions.current_period_end': 'no period yet; never grants access and the sweep expires it',
   'subscriptions.canceled_at': 'not canceled',
+  'system_sign_in_codes.used_at': 'not exchanged yet',
   'tenants.closed_at': 'not closed',
   'tenants.contact_email': 'the company gave no contact email (ADR-0049)',
   'tenants.contact_phone': 'the company gave no phone number',

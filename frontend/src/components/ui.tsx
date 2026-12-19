@@ -33,7 +33,15 @@ export function BrandGlyph({ className = 'brand-mark' }: { className?: string })
 }
 
 /** علامة AXOR مع الاسم بخط النص وزن 600. الاسم لاتيني دايماً، فالاتجاه ثابت LTR (العلامة على الشمال). */
-export function BrandMark() {
+/** علامة الموقع. `logo`: صورة من مكتبة الموقع اتحددت من اللوحة (ADR-0061) بدل العلامة الأصلية. */
+export function BrandMark({ logo = null }: { logo?: string | null }) {
+  if (logo !== null) {
+    return (
+      <span className="brand">
+        <img className="brand-logo" src={logo.replace(/-960\.webp$/, '-480.webp')} alt="AXOR" />
+      </span>
+    )
+  }
   return (
     <span className="brand">
       <BrandGlyph />

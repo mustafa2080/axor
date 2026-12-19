@@ -49,6 +49,8 @@ const envSchema = z.object({
   DATABASE_URL: z.url({ protocol: /^mysql$/ }),
   /** Database limits (ADR-0019). Size the pool below MariaDB's max_connections divided by instances. */
   DB_POOL_SIZE: z.coerce.number().int().min(1).max(100).default(10),
+  /** Folder for uploaded site images (ADR-0060), relative to the working directory or absolute. Back it up. */
+  MEDIA_DIR: z.string().trim().min(1).default('storage/media'),
   /** Requests allowed to wait for a free connection; beyond it they fail fast with 503. */
   DB_POOL_QUEUE_LIMIT: z.coerce.number().int().min(1).max(10_000).default(500),
   /** Longest a single SQL statement may run, in ms. 0 turns the limit off. */
@@ -110,6 +112,22 @@ const envSchema = z.object({
    * total stays near the documented limit instead of multiplying. 1 = a single instance.
    */
   API_INSTANCES: z.coerce.number().int().min(1).max(64).default(1),
+  /**
+   * Signed-in requests a minute from one address, all signed-in route groups together (ADR-0062).
+   * Signed-in groups count per user; this ceiling keeps one address from using many accounts.
+   * Sized for an office behind one router. Divided by API_INSTANCES like the other memory limits.
+   */
+  RATE_LIMIT_OFFICE_PER_MINUTE: z.coerce.number().int().min(1).max(1_000_000).default(6000),
+  /**
+   * Pre-session auth requests (sign-in, register, refresh, sign-out, reset) a minute from one
+   * address (ADR-0062). The failed-login throttles per address+email and per email are separate.
+   */
+  AUTH_RATE_LIMIT_PER_MINUTE: z.coerce.number().int().min(1).max(100_000).default(300),
+  /**
+   * Signed requests a minute from one linked system (ADR-0063). Each instance of a system reads
+   * each active company and user about once a minute, so size it above that.
+   */
+  SYSTEM_RATE_LIMIT_PER_MINUTE: z.coerce.number().int().min(1).max(1_000_000).default(6000),
   PUBLIC_CACHE_TTL_MS: z.coerce.number().int().min(0).max(300_000).default(5000),
   /**
    * The staff dashboard counts, renewal calendar and forecast are computed at most once per this
@@ -263,11 +281,79 @@ const envSchema = z.object({
   }
 });
 
-export type Env = z.infer<typeof envSchema>;
+/** A separate app companies open from AXOR (ADR-0063). Its code matches a catalog product code. */
+export interface LinkedSystem {
+  code: string;
+  /** Origin the company panel posts the one-time code to; no path, no trailing slash. */
+  origin: string;
+  /** Verifies the system's signed requests. */
+  secret: string;
+  /** Rotation only: also verifies, never used otherwise. */
+  previousSecret: string | undefined;
+}
+
+export type Env = z.infer<typeof envSchema> & { linkedSystems: ReadonlyMap<string, LinkedSystem> };
+
+const SYSTEM_CODE = /^[a-z][a-z0-9_]{0,39}$/;
+const MIN_SYSTEM_SECRET_CHARS = 32;
+
+function nonEmpty(value: string | undefined): string | undefined {
+  const trimmed = value?.trim();
+  return trimmed ? trimmed : undefined;
+}
+
+/**
+ * Reads `LINKED_SYSTEMS` and each code's `SYSTEM_<CODE>_URL` / `_SECRET` / `_SECRET_PREVIOUS`.
+ * The keys depend on the codes, so they are checked here rather than in the static schema. Errors
+ * name the variable and never echo a secret.
+ */
+function linkedSystemsOf(source: NodeJS.ProcessEnv, production: boolean): Map<string, LinkedSystem> {
+  const systems = new Map<string, LinkedSystem>();
+  const problems: string[] = [];
+  const codes = (nonEmpty(source.LINKED_SYSTEMS) ?? '')
+    .split(',')
+    .map((code) => code.trim())
+    .filter((code) => code !== '');
+
+  for (const code of codes) {
+    if (!SYSTEM_CODE.test(code)) {
+      problems.push('LINKED_SYSTEMS: each code must be lower-case letters, digits or _ (a catalog product code)');
+      continue;
+    }
+    const key = `SYSTEM_${code.toUpperCase()}`;
+    const url = nonEmpty(source[`${key}_URL`]);
+    const secret = nonEmpty(source[`${key}_SECRET`]);
+    const previousSecret = nonEmpty(source[`${key}_SECRET_PREVIOUS`]);
+    // Origin only: scheme and host[:port]. A regex, not `new URL`, keeps the outbound guard's
+    // "URLs come from env.* only" scan exact (ADR-0015); the value is still configuration.
+    const origin = url && z.url({ protocol: /^https?$/ }).safeParse(url).success
+      ? /^(https?:\/\/[^/?#]+)/i.exec(url)?.[1]
+      : undefined;
+
+    if (!url) problems.push(`${key}_URL is required for linked system "${code}"`);
+    else if (!origin) problems.push(`${key}_URL must be an http(s) URL`);
+    else if (production && !origin.toLowerCase().startsWith('https://')) {
+      problems.push(`${key}_URL must be https in production`);
+    }
+    for (const [name, value] of [[`${key}_SECRET`, secret], [`${key}_SECRET_PREVIOUS`, previousSecret]] as const) {
+      if (value === undefined) {
+        if (name === `${key}_SECRET`) problems.push(`${name} is required for linked system "${code}"`);
+        continue;
+      }
+      if (value.length < MIN_SYSTEM_SECRET_CHARS) problems.push(`${name} must be at least ${MIN_SYSTEM_SECRET_CHARS} characters`);
+      else if (production && isWeakSecret(value)) problems.push(`${name} looks guessable; generate a random one in production`);
+    }
+    if (origin && secret) systems.set(code, { code, origin, secret, previousSecret });
+  }
+
+  if (problems.length > 0) throw new Error(`Invalid linked systems config:\n- ${problems.join('\n- ')}`);
+  return systems;
+}
 
 /** Parses and validates environment variables. Throws if invalid (fail fast at startup). */
 export function loadEnv(source: NodeJS.ProcessEnv = process.env): Env {
-  return envSchema.parse(source);
+  const parsed = envSchema.parse(source);
+  return { ...parsed, linkedSystems: linkedSystemsOf(source, parsed.NODE_ENV === 'production') };
 }
 
 /** `SHARED_STATE` with its default: the database in production, memory elsewhere (ADR-0040). */

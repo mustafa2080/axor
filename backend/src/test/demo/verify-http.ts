@@ -20,7 +20,7 @@
 import { writeFileSync } from 'node:fs';
 import { uuidv7 } from '../../common/id.js';
 import { permissionMatrix, type PlatformPermission, type TenantPermission } from '../../domain/permissions.js';
-import { INVENTORY, PUBLIC, RULES, type RouteCaller } from '../../modules/route-inventory.js';
+import { INVENTORY, PUBLIC, RULES, SIGNED, type RouteCaller } from '../../modules/route-inventory.js';
 import { demoAccounts, demoPassword, type DemoAccount } from './demo-seed.js';
 import { DEMO_COMPANIES, DEMO_STAFF, demoEmail, demoId, memberNumber, membersOf, type DemoCompany } from './demo-set.js';
 
@@ -180,6 +180,8 @@ function allowedByInventory(check: Check, account: DemoAccount): boolean | null 
   const rule = INVENTORY[check.route];
   if (rule === undefined) return null;
   if (rule === PUBLIC) return true;
+  // Signed by a linked system, never a person's token (ADR-0063).
+  if (rule === SIGNED) return false;
   return (RULES[rule] as readonly RouteCaller[]).includes(callerOf(account));
 }
 

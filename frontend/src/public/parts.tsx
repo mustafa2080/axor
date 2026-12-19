@@ -10,6 +10,8 @@ import { planRows, priceView, startingPrice, trialActionLabel, trialRange } from
 import { isSubscribable, planActivityName, plansHref, systemHref, trialLink } from '../lib/public-catalog.ts'
 import { LOGIN_HREF } from '../lib/public-nav.ts'
 import { MARKETING_PATHS } from '../lib/site-routes.ts'
+import { LAYOUT_TEXT } from '../lib/page-texts.ts'
+import { usePageTexts } from './useSiteTexts.ts'
 
 // أجزاء مشتركة بين الصفحات العامة (ADR-0057، المرجع قسم 4): شريط رأس الصفحة الكحلي، القسم، بطاقات الأنظمة،
 // وألواح الباقات. كل رقم فيها من الكتالوج العام، والأيقونات زينة بس (`aria-hidden`).
@@ -420,21 +422,22 @@ export function PlanPrices({ product, plans }: { product: PublicProduct; plans: 
  * ورابط للباقات، فالصفحة ما بتخلصش على فراغ. من غير أي رقم: الأسعار ومدة التجربة في صفحاتهم.
  */
 export function SiteClosing() {
+  const t = usePageTexts('layout', LAYOUT_TEXT)
   return (
     <aside className="web-endband band-dark has-backdrop" aria-label="ابدأ مع AXOR">
       <GridBackdrop />
       <div className="web-endband-inner">
         <div className="web-endband-text">
           {/* فقرة مش عنوان: الشريط بيظهر كمان في هيكل التحميل قبل ما h1 الصفحة يوصل. */}
-          <p className="web-endband-title">جاهز تبدأ؟</p>
-          <p>التسجيل بياخد دقايق، والتجربة المجانية من غير بيانات دفع.</p>
+          <p className="web-endband-title">{t.closingTitle}</p>
+          <p>{t.closingText}</p>
         </div>
         <div className="web-endband-actions">
           <a className="btn btn-lg btn-primary" href={MARKETING_PATHS.plans}>
-            شوف الباقات
+            {t.closingPlans}
           </a>
           <a className="btn btn-lg" href={MARKETING_PATHS.trial}>
-            شروط التجربة المجانية
+            {t.closingTrial}
           </a>
         </div>
       </div>

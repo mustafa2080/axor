@@ -77,7 +77,9 @@ async function rawRequest(
   options: RequestOptions = {},
 ): Promise<unknown> {
   const headers: Record<string, string> = {}
-  if (body !== undefined) headers['content-type'] = 'application/json'
+  // ملف (رفع صورة، ADR-0060) بيتبعت زي ما هو بنوعه؛ أي حاجة تانية JSON.
+  const isFile = body instanceof Blob
+  if (body !== undefined) headers['content-type'] = isFile ? body.type : 'application/json'
   if (accessToken !== null) headers.authorization = `Bearer ${accessToken}`
   if (options.idempotencyKey !== undefined) headers['idempotency-key'] = options.idempotencyKey
 
@@ -86,7 +88,7 @@ async function rawRequest(
     response = await fetch(BASE + path, {
       method,
       headers,
-      body: body === undefined ? undefined : JSON.stringify(body),
+      body: body === undefined ? undefined : isFile ? body : JSON.stringify(body),
       credentials: 'same-origin',
     })
   } catch {

@@ -349,6 +349,12 @@ describe('hostile query input on the round-5 reads: always a 400, never a 500 an
       const path = route.replace('ID', ids.alpha);
       for (const param of params) {
         for (const value of NASTY) {
+          // Fresh in-memory counters every 50 requests: limits are per user now (ADR-0062), and this
+          // test is about input handling, not rate limits. Tokens stay valid across apps.
+          if (sent > 0 && sent % 50 === 0) {
+            await app.close();
+            app = newApp();
+          }
           const res = await app.inject({
             method: 'GET',
             url: `/api/v1${path}?${param}=${encodeURIComponent(value)}`,

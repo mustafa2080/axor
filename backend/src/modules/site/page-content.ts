@@ -1,5 +1,5 @@
 import { z } from 'zod';
-import { hasNoControl, line } from './home-content.js';
+import { hasNoControl, line, uploadedImage } from './home-content.js';
 
 /**
  * The editable content of the four information pages (ADR-0028): FAQ, contact, terms and privacy.
@@ -8,7 +8,7 @@ import { hasNoControl, line } from './home-content.js';
  * database means "not published yet", because these pages carry commitments (terms, privacy) and
  * contact details that only the platform owner can state. Nothing here is ever rendered as HTML.
  */
-export const PAGE_KEYS = ['faq', 'contact', 'terms', 'privacy'] as const;
+export const PAGE_KEYS = ['faq', 'contact', 'terms', 'privacy', 'texts'] as const;
 export type PageKey = (typeof PAGE_KEYS)[number];
 
 export function isPageKey(value: string): value is PageKey {
@@ -79,13 +79,30 @@ export const legalSchema = z
   })
   .refine(withinBudget, 'The page is too long');
 
+// Site texts (ADR-0061): the staff's changes to the built-in wording of every other public page, as
+// `path -> text`, plus the site logo. Only what differs from the built-in text is stored; the web app
+// knows the paths and their defaults, so an unknown path is simply never shown. `null` = all defaults.
+const TEXT_PATH = /^[a-zA-Z][a-zA-Z0-9]{0,39}(\.[a-zA-Z0-9]{1,40}){1,7}$/;
+const MAX_TEXTS = 2000;
+export const textsSchema = z
+  .strictObject({
+    values: z
+      .record(z.string().max(330).regex(TEXT_PATH, 'Not a text path'), z.string().trim().min(1).max(2000).refine(hasNoControl, 'No control characters'))
+      .refine((values) => Object.keys(values).length <= MAX_TEXTS, 'Too many texts'),
+    // The logo in the site header and footer: an image uploaded to the library, or null for the built-in mark.
+    logo: z.string().max(200).regex(uploadedImage, 'The logo must be an image from the library').nullable(),
+  })
+  .refine((value) => JSON.stringify(value).length <= 250_000, 'The texts are too long');
+
 export const pageSchemas = {
   faq: faqSchema,
   contact: contactSchema,
   terms: legalSchema,
   privacy: legalSchema,
+  texts: textsSchema,
 } as const;
 
 export type FaqContent = z.infer<typeof faqSchema>;
 export type ContactContent = z.infer<typeof contactSchema>;
 export type LegalContent = z.infer<typeof legalSchema>;
+export type TextsContent = z.infer<typeof textsSchema>;

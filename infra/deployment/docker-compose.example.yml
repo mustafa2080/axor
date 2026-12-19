@@ -36,6 +36,11 @@ x-api: &api
   environment:
     <<: *api-env
     DATABASE_URL: mysql://axor_app:${DB_APP_PASSWORD:?set DB_APP_PASSWORD in .env}@db:3306/axor
+  # Uploaded site images (ADR-0060): one named volume shared by every instance, so an image uploaded
+  # through api1 is served by api2 too. Writable although the root filesystem is read-only. Back it up
+  # with the database.
+  volumes:
+    - axor-media:/app/storage/media
   depends_on:
     db:
       condition: service_healthy
@@ -91,3 +96,4 @@ services:
     security_opt: ["no-new-privileges:true"]
 volumes:
   axor-db:
+  axor-media:

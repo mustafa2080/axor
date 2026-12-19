@@ -38,8 +38,13 @@ export const BUILTIN_IMAGES = [
   '/images/ai/control-room-960.jpg',
 ] as const;
 
+/** An image uploaded from the dashboard (ADR-0060): the 960 copy, on this site's own `/api/v1/media/`. */
+export const uploadedImage = /^\/api\/v1\/media\/[0-9a-f]{32}-[1-9]\d{0,3}x[1-9]\d{0,4}-960\.webp$/;
+
 export function isAllowedImageUrl(value: string): boolean {
-  return (BUILTIN_IMAGES as readonly string[]).includes(value) || allowedImage.test(value);
+  return (
+    (BUILTIN_IMAGES as readonly string[]).includes(value) || allowedImage.test(value) || uploadedImage.test(value)
+  );
 }
 
 // No control characters (including line breaks): every field here is one line of display text.
@@ -54,7 +59,7 @@ export const line = (max: number) => z.string().trim().min(1).max(max).refine(ha
 const imageUrl = z
   .string()
   .max(500)
-  .refine(isAllowedImageUrl, 'The image must be an https link on an allowed image host, or one of the built-in images');
+  .refine(isAllowedImageUrl, 'The image must be an https link on an allowed image host, a built-in image or an uploaded one');
 
 const image = z.strictObject({ url: imageUrl, alt: line(150) });
 const galleryItem = z.strictObject({ url: imageUrl, alt: line(150), caption: line(100) });

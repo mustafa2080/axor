@@ -9,7 +9,7 @@ import { intParam, parseInput } from '../../common/validation.js';
 import type { AdminContext } from '../../database/repositories/catalog-admin.repository.js';
 import type { AdminSubscriptionsPort } from '../../database/repositories/subscriptions.repository.js';
 import { subscriptionStatuses } from '../../database/schema/index.js';
-import { createAuthenticate } from '../auth/authenticate.js';
+import { createAuthenticate, rateKeyOf } from '../auth/authenticate.js';
 import type { AuthService } from '../auth/auth.service.js';
 import type { PlatformPermission } from '../authz/permissions.js';
 import { requirePlatformScope } from '../../domain/platform-scope.js';
@@ -61,8 +61,11 @@ export function subscriptionsAdminRoutes(
   }
 
   return async function registerSubscriptionsAdminRoutes(app: FastifyInstance): Promise<void> {
+    // Per signed-in user, plus one per-address ceiling for all signed-in groups (ADR-0062).
+    app.addHook('onRequest', app.officeCeiling);
     await app.register(rateLimit, {
       max: () => perInstance(120),
+      keyGenerator: rateKeyOf(auth),
       timeWindow: '1 minute',
       errorResponseBuilder: (_request, context) => tooManyRequests(Math.ceil(context.ttl / 1000)),
     });

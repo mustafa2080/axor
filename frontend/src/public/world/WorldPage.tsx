@@ -16,6 +16,7 @@ import { POSE_CLIP } from '../../three/model-contract.ts'
 import '../../world.css'
 import { Latin } from '../parts.tsx'
 import { usePublicCatalog } from '../usePublicCatalog.ts'
+import { usePageTexts } from '../useSiteTexts.ts'
 import type { CatalogState } from '../usePublicCatalog.ts'
 import { GlobeStage } from './GlobeStage.tsx'
 import { Guide } from './Guide.tsx'
@@ -538,7 +539,7 @@ const PAGES: Readonly<Record<WorldKey, (props: PageProps) => ReactNode>> = {
 }
 
 export default function WorldPage({ world }: WorldPageProps) {
-  const content = DEFAULT_WORLD
+  const content = usePageTexts('world', DEFAULT_WORLD)
   const { state: catalog } = usePublicCatalog()
   const guide = useGuide(world, content[world].guide.length)
   const Page = PAGES[world]

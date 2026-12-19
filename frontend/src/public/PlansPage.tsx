@@ -15,9 +15,11 @@ import type { CatalogData } from './CatalogView.tsx'
 import { FilterLinks } from './FilterLinks.tsx'
 import { PlanCompare } from './PlanCompare.tsx'
 import { Intro, Latin, PlanColumns, SystemStatus, SystemsIndex } from './parts.tsx'
+import { PLANS_TEXT } from '../lib/page-texts.ts'
 import { useReveal } from './useReveal.ts'
+import { usePageTexts } from './useSiteTexts.ts'
 
-function PlansBody({ data, hash }: { data: CatalogData; hash: string }) {
+function PlansBody({ data, hash, t }: { data: CatalogData; hash: string; t: typeof PLANS_TEXT }) {
   const { products, plansByProduct } = data
   const shown = visibleProducts(products)
   const available = shown.filter(isSubscribable)
@@ -38,7 +40,7 @@ function PlansBody({ data, hash }: { data: CatalogData; hash: string }) {
       ) : null}
 
       {selected === null ? (
-        <EmptyState title="مفيش أنظمة متاحة للاشتراك دلوقتي" text="تقدر تشوف الأنظمة المعروضة واللي جاية قريب.">
+        <EmptyState title={t.emptyTitle} text={t.emptyText}>
           <a className="btn" href="/systems">
             شوف الأنظمة
           </a>
@@ -121,7 +123,7 @@ function PlansBody({ data, hash }: { data: CatalogData; hash: string }) {
             <PlanColumns product={selected} plans={plans} headingLevel={3} />
           )}
           <p className="web-section-more">
-            التجربة بتبدأ من غير بيانات دفع، ومدتها من الباقة نفسها. <a href="/trial">شروط التجربة المجانية</a>
+            {t.trialNote} <a href="/trial">{t.trialLink}</a>
           </p>
         </section>
       )}
@@ -144,11 +146,12 @@ export function PlansPage() {
   // `المسار?الاستعلام`: دوال الفلاتر بتقرا اللي بعد `?` بس.
   const hash = useSiteLocation()
   useReveal()
+  const t = usePageTexts('plans', PLANS_TEXT)
   return (
     <main className="web-page">
-      <Intro title="الباقات" lead="السعر والحدود والميزات قدامك قبل ما تسجّل. اختار باقة وابدأ تجربتها." />
+      <Intro title={t.title} lead={t.lead} />
       <div className="page web-body">
-        <CatalogView>{(data) => <PlansBody data={data} hash={hash} />}</CatalogView>
+        <CatalogView>{(data) => <PlansBody data={data} hash={hash} t={t} />}</CatalogView>
       </div>
     </main>
   )

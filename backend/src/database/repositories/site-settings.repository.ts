@@ -52,6 +52,20 @@ export function createSiteSettingsRepository(db: Database['db']) {
     return row ?? { content: null, version: 0, updatedAt: null };
   }
 
+  async function recordMedia(ctx: AdminContext, action: string, mediaId: string, metadata: Record<string, number>) {
+    assertSafeMetadata(metadata);
+    await db.insert(auditLogs).values({
+      id: uuidv7(),
+      actorUserId: ctx.actorUserId,
+      tenantId: null,
+      action,
+      targetType: 'site_media',
+      targetId: mediaId,
+      metadata,
+      requestId: ctx.requestId ?? null,
+    });
+  }
+
   return {
     get(key: string): Promise<SiteSettingView> {
       return read(db, key);
@@ -107,6 +121,26 @@ export function createSiteSettingsRepository(db: Database['db']) {
         if (isDuplicateEntry(error) || isDeadlock(error)) throw contentChanged();
         throw error;
       }
+    },
+
+    /** Audit event for an image added to the site library (ADR-0060). The image itself is a file. */
+    recordMediaUpload(ctx: AdminContext, mediaId: string, bytes: number): Promise<void> {
+      return recordMedia(ctx, 'site.media_uploaded', mediaId, { bytes });
+    },
+
+    /** Audit event for an image removed from the library. */
+    recordMediaDelete(ctx: AdminContext, mediaId: string): Promise<void> {
+      return recordMedia(ctx, 'site.media_deleted', mediaId, {});
+    },
+
+    /**
+     * The setting keys whose saved content points at this image. A handful of rows (home and the
+     * fixed pages), so they are read whole and searched as text: the id is random and long enough
+     * that a match is the image and nothing else.
+     */
+    async settingsUsingMedia(mediaId: string): Promise<string[]> {
+      const rows = await db.select({ key: siteSettings.settingKey, content: siteSettings.content }).from(siteSettings);
+      return rows.filter((row) => JSON.stringify(row.content ?? null).includes(mediaId)).map((row) => row.key);
     },
   };
 }

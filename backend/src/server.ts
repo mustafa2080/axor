@@ -18,9 +18,11 @@ import { createMembersRepository } from './database/repositories/members.reposit
 import { createOverviewAdminRepository } from './database/repositories/overview-admin.repository.js';
 import { createRefreshSessionsRepository } from './database/repositories/refresh-sessions.repository.js';
 import { createSiteSettingsRepository } from './database/repositories/site-settings.repository.js';
+import { createMediaStore } from './modules/media/media-store.js';
 import { createSubscriptionsRepository } from './database/repositories/subscriptions.repository.js';
 import { createTenantsAdminRepository } from './database/repositories/tenants-admin.repository.js';
 import { createCompanyProfileRepository } from './database/repositories/company-profile.repository.js';
+import { createSystemLinksRepository } from './database/repositories/system-links.repository.js';
 import { createDashboardAdminRepository } from './database/repositories/dashboard-admin.repository.js';
 import { createPlatformUsersAdminRepository } from './database/repositories/platform-users-admin.repository.js';
 import { createRenewalRemindersRepository } from './database/repositories/renewal-reminders.repository.js';
@@ -94,7 +96,9 @@ const app = buildApp(env, {
   tenantsAdmin: createTenantsAdminRepository(database.db, { timeZone }),
   overviewAdmin: createOverviewAdminRepository(database.db),
   site: createSiteSettingsRepository(database.db),
+  media: createMediaStore(env.MEDIA_DIR),
   companyProfile: createCompanyProfileRepository(database.db, { timeZone }),
+  systemLinks: createSystemLinksRepository(database.db),
   dashboardAdmin: createDashboardAdminRepository(database.db, { timeZone }),
   platformUsersAdmin: createPlatformUsersAdminRepository(database.db),
 });

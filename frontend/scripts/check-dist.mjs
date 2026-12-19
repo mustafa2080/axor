@@ -44,7 +44,10 @@ if (meta === null) {
     const [name, ...sources] = directive.split(' ')
     for (const source of sources) {
       if (!/^https?:|\/\//.test(source)) continue
-      if (name !== 'img-src') problems.push(`${name} allows a remote origin: ${source}`)
+      // form-action: the linked systems "افتح النظام" posts to (ADR-0063), exact https origins only.
+      if (name === 'form-action') {
+        if (!/^https:\/\/[a-z0-9.-]+(:\d{1,5})?$/.test(source)) problems.push(`form-action allows ${source}`)
+      } else if (name !== 'img-src') problems.push(`${name} allows a remote origin: ${source}`)
       else if (!/^https:\/\/[a-z0-9.-]+$/.test(source)) problems.push(`img-src allows ${source}`)
     }
   }

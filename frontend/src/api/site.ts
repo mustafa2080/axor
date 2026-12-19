@@ -23,7 +23,31 @@ export const saveAdminHome = (expectedVersion: number, content: HomeContent | nu
 // صفحات المعلومات الأربع (ADR-0028): نفس الشكل. `content: null` = ما اتنشرتش. PUT بـ null بيلغي النشر.
 export const getPublicPage = (key: PageKey) => api<HomeSetting>('GET', `/site/pages/${key}`)
 
+/** نصوص الموقع المتعدّلة واللوجو (ADR-0061). نفس مسار صفحات المعلومات بالمفتاح `texts`. */
+export const getPublicTexts = () => api<HomeSetting>('GET', '/site/pages/texts')
+
+export const getAdminTexts = () => api<HomeSetting>('GET', '/admin/site/pages/texts')
+
+export const saveAdminTexts = (expectedVersion: number, content: { values: Record<string, string>; logo: string | null } | null) =>
+  api<HomeSetting>('PUT', '/admin/site/pages/texts', { expectedVersion, content })
+
 export const getAdminPage = (key: PageKey) => api<HomeSetting>('GET', `/admin/site/pages/${key}`)
 
 export const saveAdminPage = (key: PageKey, expectedVersion: number, content: PageContents[PageKey] | null) =>
   api<HomeSetting>('PUT', `/admin/site/pages/${key}`, { expectedVersion, content })
+
+// مكتبة الصور (ADR-0060): backend/src/modules/admin/media-admin.routes.ts. الرفع = الملف نفسه كـ body.
+export interface MediaItem {
+  id: string
+  /** نسخة الـ 960؛ ده اللي بيتحفظ في المحتوى. */
+  url: string
+  width: number
+  height: number
+  createdAt: string
+}
+
+export const listMedia = () => api<{ items: MediaItem[] }>('GET', '/admin/media')
+
+export const uploadMedia = (file: File) => api<MediaItem>('POST', '/admin/media', file)
+
+export const deleteMedia = (id: string) => api<{ id: string }>('DELETE', `/admin/media/${id}`)

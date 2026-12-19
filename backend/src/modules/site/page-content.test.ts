@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { PAGE_KEYS, contactSchema, faqSchema, isPageKey, legalSchema, pageSchemas } from './page-content.js';
+import { PAGE_KEYS, contactSchema, faqSchema, isPageKey, legalSchema, pageSchemas, textsSchema } from './page-content.js';
 
 // The editable content of the four information pages (ADR-0028): what is accepted, and what is
 // refused, before anything reaches the database or a visitor's browser.
@@ -22,7 +22,7 @@ const legal = {
 
 describe('page keys', () => {
   it('knows exactly the four information pages', () => {
-    expect([...PAGE_KEYS]).toEqual(['faq', 'contact', 'terms', 'privacy']);
+    expect([...PAGE_KEYS]).toEqual(['faq', 'contact', 'terms', 'privacy', 'texts']);
     for (const key of PAGE_KEYS) expect(isPageKey(key), key).toBe(true);
   });
 
@@ -104,5 +104,22 @@ describe('every text field is one plain line or paragraph', () => {
     expect(faqSchema.safeParse({ ...faq, title: '   ' }).success).toBe(false);
     expect(legalSchema.safeParse({ ...legal, sections: [{ heading: 'H', paragraphs: ['a\u0000b'] }] }).success).toBe(false);
     expect(contactSchema.safeParse({ ...contact, intro: 'a\tb' }).success).toBe(false);
+  });
+});
+
+describe('site texts (ADR-0061)', () => {
+  const logo = `/api/v1/media/${'a'.repeat(32)}-960x540-960.webp`;
+  it('takes path -> text changes and a library logo', () => {
+    expect(textsSchema.safeParse({ values: { 'world.hub.title': 'عالم جديد', 'plans.lead': 'سطر' }, logo }).success).toBe(true);
+    expect(textsSchema.safeParse({ values: {}, logo: null }).success).toBe(true);
+  });
+  it('refuses odd paths, line breaks, outside logos and extra fields', () => {
+    for (const values of [{ title: 'x' }, { 'a..b': 'x' }, { 'a.b c': 'x' }, { 'a.b': 'one\ntwo' }, { 'a.b': '  ' }, { 'a.b': 'x'.repeat(2001) }]) {
+      expect(textsSchema.safeParse({ values, logo: null }).success, JSON.stringify(values)).toBe(false);
+    }
+    for (const bad of ['https://example.com/logo.png', '/images/hero.webp', `${logo}?x=1`]) {
+      expect(textsSchema.safeParse({ values: {}, logo: bad }).success, bad).toBe(false);
+    }
+    expect(textsSchema.safeParse({ values: {}, logo: null, color: 'red' }).success).toBe(false);
   });
 });

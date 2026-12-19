@@ -21,6 +21,9 @@ axor_*.sql
 *.sql.enc
 *.dump
 
+# Uploaded site images (ADR-0060): data, not source.
+storage/
+
 # Logs
 *.log
 npm-debug.log*
@@ -35,3 +38,6 @@ Thumbs.db
 
 # visual check screenshots
 .shots/
+.tmp-shots/
+.playwright-mcp/
+.unslop-anything/

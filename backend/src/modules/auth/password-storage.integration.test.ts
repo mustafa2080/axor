@@ -34,6 +34,7 @@ const TABLES: Record<(typeof DOMAIN_TABLES)[number], MySqlTable> = {
   site_settings: schema.siteSettings,
   trial_claims: schema.trialClaims,
   subscription_events: schema.subscriptionEvents,
+  system_sign_in_codes: schema.systemSignInCodes,
   subscriptions: schema.subscriptions,
   auth_tokens: schema.authTokens,
   refresh_sessions: schema.refreshSessions,

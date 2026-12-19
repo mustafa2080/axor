@@ -1,5 +1,7 @@
 # ADR-0044: تقسيم حد المعدّل العام على النسخ، وإيه اللي مقبول يفضل لكل نسخة
 
+> **متعدّل جزئياً (2026-12-15) بـ ADR-0062:** المجموعات اللي محتاجة دخول بقت بتعدّ لكل مستخدم، مع سقف واحد لكل عنوان (`RATE_LIMIT_OFFICE_PER_MINUTE`). التقسيم على `API_INSTANCES` لسه ساري على الاتنين. شوف `docs/adr/0062-per-account-rate-limits.md`.
+
 - **الحالة:** متنفّذ (2026-12-01). الكود: `backend/src/common/rate-share.ts`، `backend/src/config/env.ts` (`API_INSTANCES`)، `backend/src/app.ts`، `frontend/src/audit/AuditPage.tsx` و`frontend/src/api/audit.ts` (سجل التدقيق بالمؤشر). الاختبارات: `backend/src/availability.test.ts` (قسم «general rate limit across instances»)، `backend/src/modules/admin/audit-admin.integration.test.ts`.
 - **السياق:** بعد ADR-0040 عدّادات المصادقة بقت مشتركة في القاعدة، لكن فضل حاجتين لكل نسخة لوحدها: حد المعدّل العام (لكل المسارات غير المصادقة) وكاش القراءات العامة. وفضلت قوايم كبيرة بترقيم `offset`. الجولة الرابعة كان عليها تقفل دول أو توثّق قبولهم بسبب.
 

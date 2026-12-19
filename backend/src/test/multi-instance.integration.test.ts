@@ -29,7 +29,9 @@ import { truncateDomainTables } from './db-helpers.js';
 // its OWN auth service and its own memory, exactly like two processes behind a load balancer; the
 // only thing they share is MariaDB (axor_test). The same checks run against two real processes in
 // scripts/two-instance-check.mjs.
-const env = loadEnv(process.env);
+// These tests were written for the old per-address auth allowance of 30 a minute (ADR-0062 made it
+// AUTH_RATE_LIMIT_PER_MINUTE, default 300); keeping 30 keeps them testing the same ceiling.
+const env = loadEnv({ ...process.env, AUTH_RATE_LIMIT_PER_MINUTE: '30' });
 const database = createDatabase(env.DATABASE_URL);
 const { db } = database;
 const ORIGIN = new URL(env.WEB_ORIGIN).origin;

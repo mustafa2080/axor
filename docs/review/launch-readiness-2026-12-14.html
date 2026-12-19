@@ -1,0 +1,191 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>جاهزية AXOR للإطلاق</title>
+<meta name="claude:search" content="تقرير جاهزية منصة SaaS للإطلاق، مكتوب بالعربي. فيه الحكم، والحاجات اللي بتوقف الإطلاق، ومقارنة بالمنصات العالمية، وخطة إطلاق على مراحل. شكله مذكرة مكتب تخطيط بجداول مسطّرة وعلامات حالة.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Readex+Pro:wght@400;600;700&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:light dark;--bg:light-dark(#e7e4df,#171513);--panel:light-dark(#fff,#211e1b);--ink:light-dark(#111,#efebe6);--mute:light-dark(#5b5650,#a9a29a);--rule:light-dark(#111,#efebe6);--line:light-dark(#cfcac3,#3a3530);--acc:#c8371e;--ok:light-dark(#2f6b3a,#7fbf8a);--warn:light-dark(#9a6a00,#e0b14a)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.7 "Readex Pro",Tahoma,sans-serif;overflow-x:clip}
+pre,.scroll{overflow-x:auto}code{overflow-wrap:anywhere;font-size:.9em}html{scroll-padding-top:72px}
+main{max-width:1240px;margin:0 auto;padding:0 clamp(16px,4vw,40px) 64px}
+header.top{border-top:10px solid var(--rule);padding:28px 0 8px}
+.meta{color:var(--mute);font-size:14px;margin:0}
+h1{font-size:clamp(32px,5vw,52px);line-height:1.1;margin:10px 0 14px;font-weight:700}
+h2{font-size:clamp(22px,3vw,30px);line-height:1.25;margin:48px 0 6px;padding-top:14px;border-top:3px solid var(--rule)}
+h3{font-size:18px;margin:0 0 4px}
+p{max-width:70ch}
+.lead{font-size:19px;max-width:62ch}
+.verdict{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,230px),1fr));gap:0;margin:26px 0 8px;background:var(--panel);border:2px solid var(--rule)}
+.verdict div{padding:18px 20px;border-inline-start:1px solid var(--line)}
+.verdict div:first-child{border-inline-start:0}
+.verdict b{display:block;font-size:44px;line-height:1;font-weight:700}
+.verdict .red b{color:var(--acc)}
+.verdict span{color:var(--mute);font-size:14px}
+nav.scroll{display:flex;gap:18px;white-space:nowrap;padding:12px 0;border-bottom:1px solid var(--line);font-size:15px}
+nav a{color:var(--ink)}
+@media(min-width:900px){nav.scroll{position:sticky;top:0;background:var(--bg);z-index:2}}
+table{width:100%;border-collapse:collapse;background:var(--panel);margin:14px 0;font-size:15px}
+th{text-align:start;font-weight:600;border-bottom:2px solid var(--rule);padding:10px 12px;vertical-align:bottom}
+td{border-bottom:1px solid var(--line);padding:12px;vertical-align:top}
+.num td:first-child{font-weight:700;color:var(--acc);width:2.5em}
+.tag{display:inline-block;font-size:13px;padding:1px 10px;border-radius:99px;border:1px solid currentColor;white-space:nowrap}
+.no{color:var(--acc)}.part{color:var(--warn)}.yes{color:var(--ok)}
+.who{color:var(--mute);font-size:14px;display:block;margin-top:4px}
+.cards{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,300px),1fr));gap:14px;margin:14px 0}
+.card{background:var(--panel);padding:18px 20px;border-top:4px solid var(--rule)}
+.card ul{margin:6px 0 0;padding-inline-start:20px}
+.phase{display:grid;grid-template-columns:minmax(0,9em) minmax(0,1fr);gap:0 20px;padding:16px 0;border-bottom:1px solid var(--line)}
+.phase strong{font-size:20px}
+.phase ul{margin:0;padding-inline-start:20px}
+.note{font-size:14px;color:var(--mute)}
+@media(max-width:600px){table{font-size:13px}.stack thead{display:none}.stack tr{display:grid;padding-block:10px}.stack td{display:flow-root;border:0;padding:3px 0;padding-inline-start:8em;text-align:start;width:auto}.stack td::before{content:attr(data-l);float:inline-start;width:7.5em;margin-inline-start:-8em;white-space:normal;color:var(--mute);font-weight:400}.stack td:empty{display:none}.phase{grid-template-columns:1fr}}
+</style>
+<script>new MutationObserver(()=>{for(const c of document.querySelectorAll('.stack td:not([data-l])')){let i=0,p=c;while(p=p.previousElementSibling)i+=p.colSpan;c.dataset.l=c.closest('table').rows[0].cells[i]?.textContent||''}}).observe(document,{childList:true,subtree:true})</script>
+</head>
+<body>
+<main>
+<header class="top">
+<p class="meta">مراجعة جاهزية الإطلاق · 14–15 ديسمبر 2026 · من الكود والاختبارات والـ ADRs وملفات النشر</p>
+<h1>الكود جاهز، والمنتج لسه مش جاهز للإطلاق التجاري</h1>
+<p class="lead">أساس AXOR قوي: الأمان واختبارات العزل والأداء والتوثيق أعلى من أغلب المنتجات في المرحلة دي. اللي ناقص مش كود كتير. ناقص الحاجات اللي حوالين الكود: ربط STARK، وإرسال الإيميل الحقيقي، وسيرفر متجرّب ومراقبة، والشروط القانونية، وقرار التحصيل. التوصية: <strong>إطلاق تجريبي مقفول لعدد قليل من الشركات</strong> بعد ما البنود السبعة تحت تتقفل، وبعدين الإطلاق العام.</p>
+<div class="verdict">
+<div class="red"><b>7</b><span>حاجات بتوقف الإطلاق</span></div>
+<div><b>8</b><span>حاجات مهمة في أول شهر</span></div>
+<div class="red"><b>فاشل</b><span>بناء الواجهة واختبارات الـ dashboard</span></div>
+<div><b>0</b><span>ثغرات حرجة أو عالية في آخر مراجعة أمنية</span></div>
+</div>
+</header>
+
+<nav class="scroll" aria-label="أقسام التقرير">
+<a href="#checks">الفحص الآلي</a><a href="#blockers">اللي بيوقف الإطلاق</a><a href="#soon">أول شهر</a><a href="#global">مقارنة بالمنصات العالمية</a><a href="#strong">نقط القوة</a><a href="#plan">خطة الإطلاق</a><a href="#decisions">قرارات المدير</a>
+</nav>
+
+<h2 id="checks">الفحص الآلي النهارده: البناء مكسور</h2>
+<p><code>secret-scan</code> و<code>typecheck</code> و<code>lint</code> واختبارات السكربتات عدّوا. <strong>بناء الواجهة فشل</strong>: سكربت الـ prerender لسه بيدوّر على ملف خط IBM Plex Sans Arabic، والخط اتغيّر لـ Readex Pro في آخر commit (الرسالة: <code>font file ibm-plex-sans-arabic-arabic-400-normal is not in dist/assets</code>). يعني النسخة الحالية ما تتنشرش. وفي اختبارات الخادم، 3 اختبارات لعدد الاستعلامات في الـ dashboard فشلت، والتشغيل علّق بعدها فاتوقف قبل ما يخلص. الاتنين لازم يتصلحوا قبل أي نشر.</p>
+<h2 id="blockers">سبع حاجات لازم تتقفل قبل أي عميل حقيقي</h2>
+<p>كل بند متحقق منه في الكود أو المستندات. البنود 1 و5 و7 محتاجة قرار أو حاجة من برّه الفريق، والباقي شغل هندسي.</p>
+<table class="stack num">
+<thead><tr><th>#</th><th>الناقص</th><th>ليه بيوقف الإطلاق</th><th>الدليل</th></tr></thead>
+<tbody>
+<tr><td>1</td><td><strong>ربط نظام الشحن STARK</strong><span class="who">قرار + كود STARK</span></td><td>ده المنتج اللي العميل بيدفع عشانه. النهارده العميل يسجّل ويبدأ تجربة، ويوصل للوحة الاشتراكات، لكن مفيش طريقة يدخل بيها نظام الشحن نفسه.</td><td>كل بنود القسم 15 والمرحلة F في <code>TASKS.md</code> مفتوحة. كود STARK مش في المستودع.</td></tr>
+<tr><td>2</td><td><strong>إرسال إيميل حقيقي</strong></td><td>الخادم بيدعم <code>MAIL_TRANSPORT=console</code> بس، وفي الإنتاج بيرفض يشغّل الإيميل بيه. يعني استعادة كلمة المرور وتأكيد البريد وتذكير التجديد مش هيوصلوا لحد.</td><td><code>backend/src/config/env.ts</code> سطر 135 و234 و242.</td></tr>
+<tr><td>3</td><td><strong>سيرفر إنتاج وstaging متجرّبين</strong></td><td>ملفات النشر مكتوب عليها «ما اتجربتش على سيرفر حقيقي». مفيش staging، والـ HTTPS والدومين مش متظبطين، والـ CI بيفحص بس ومبينشرش.</td><td><code>infra/deployment/README.md</code>، <code>docs/runbooks/deploy.md</code> «ما لم يُغطَّ بعد».</td></tr>
+<tr><td>4</td><td><strong>مراقبة وتنبيهات</strong></td><td>لو الخدمة وقعت بالليل محدش هيعرف غير من العملاء. مفيش أداة مراقبة، ولا فحص خارجي، ولا تتبع أخطاء، ولا تجميع للوج.</td><td><code>infra/monitoring/</code> فاضي. <code>slo-and-alerts.md</code> مقترح على الورق بس.</td></tr>
+<tr><td>5</td><td><strong>الشروط وسياسة الخصوصية</strong><span class="who">محامي + بيانات الشركة</span></td><td>المسودات موجودة، لكن ناقصها الاسم القانوني للشركة ورقم السجل التجاري ومراجعة محامي. المنصة بتخزن بيانات شخصية، فقانون حماية البيانات المصري 151 لسنة 2020 بيسري عليها.</td><td><code>docs/legal/terms-draft.md</code> و<code>privacy-draft.md</code>: «مسودة، مش منشورة».</td></tr>
+<tr><td>6</td><td><strong>حد الطلبات لكل عنوان IP</strong></td><td>اختبار الحمل لقى إن شركة كاملة ورا راوتر واحد (عنوان واحد) <strong>كل طلباتها اترفضت 429</strong>. ده بالظبط شكل عميل B2B في مكتب. تقرير الحمل بيقول إنه أول حاجة لازم تتصلح.</td><td><code>docs/performance/load-500x300.md</code> سطر 36 و372. ADR-0044 ما غيّرش ده.</td></tr>
+<tr><td>7</td><td><strong>طريقة التحصيل والفواتير</strong><span class="who">قرار مدير</span></td><td>مفيش دفع إلكتروني ولا فواتير. التجديد يدوي من اللوحة (ADR-0052)، وده مقبول في إطلاق تجريبي بشرط إن خطوات التحصيل تكون مكتوبة. لعملاء شركات في مصر هتحتاج فاتورة ضريبية متوافقة مع منظومة الفاتورة الإلكترونية.</td><td>المرحلة H في <code>TASKS.md</code>. مفيش كود للفواتير في <code>backend/src</code>.</td></tr>
+</tbody>
+</table>
+
+<h2 id="soon">ثمانية حاجات مهمة في أول شهر بعد الإطلاق التجريبي</h2>
+<div class="cards">
+<div class="card"><h3>أمان الحسابات</h3><ul>
+<li>MFA إجباري لموظفي المنصة. المراجعة الأمنية مصنّفاه «متوسط، مفتوح» (F-09)، وحساب المالك بيتحكم في كل الشركات.</li>
+<li>ملف <code>security.txt</code> ناقصه بس عنوان التواصل (F-13).</li>
+</ul></div>
+<div class="card"><h3>تجربة العميل</h3><ul>
+<li>الترقية والتجديد من اللوحة النهارده «كلّم الدعم» بس.</li>
+<li>العميل ما بيشوفش استخدامه مقابل حدود الباقة بشكل كامل.</li>
+<li>محتاجين قناة دعم واضحة (إيميل أو واتساب) ومكتوب جنبها وقت الرد.</li>
+</ul></div>
+<div class="card"><h3>التشغيل</h3><ul>
+<li>نسخ احتياطي مجدول ومشفّر برّه السيرفر. السكربتات موجودة واتجربت محلياً مرة واحدة بس.</li>
+<li>قاعدة بيانات واحدة من غير failover، فالوعد الصادق 99.5% في الشهر، مش 99.9%.</li>
+<li>صفحة حالة الخدمة (status page) بسيطة.</li>
+</ul></div>
+<div class="card"><h3>الكود والفريق</h3><ul>
+<li>المستودع فيه 5 commits بس، وفيه 72 ملف متعدّل من غير commit. لازم يتحفظ الشغل ويبدأ العمل بالـ Pull Requests قبل أي نشر.</li>
+<li>قياس استخدام المنتج (مين سجّل، مين بدأ تجربة، مين جدّد) عشان نعرف الإطلاق نجح ولا لأ.</li>
+</ul></div>
+</div>
+
+<h2 id="global">مقارنة بالمنصات العالمية: نفس الأساسيات، والناقص في الحاجات اللي حوالين المنتج</h2>
+<p>المقارنة بالحاجات اللي بقت عادية في أي منصة SaaS للشركات زي Shopify وZoho وHubSpot وFreshworks. مش مطلوب نعملها كلها قبل الإطلاق. العمود الأخير بيقول إمتى.</p>
+<div class="scroll">
+<table class="stack">
+<thead><tr><th>الميزة</th><th>في AXOR النهارده</th><th>إمتى</th></tr></thead>
+<tbody id="cmp"></tbody>
+</table>
+</div>
+<p class="note">«موجود» معناه إن الكود والاختبارات موجودين في المستودع. ما اتجربش على سيرفر إنتاج لأنه مش موجود لسه.</p>
+
+<h2 id="strong">نقط القوة: الأساس الهندسي أعلى من المعتاد في المرحلة دي</h2>
+<div class="cards">
+<div class="card"><h3>الأمان</h3><p>مراجعتين أمنيتين من غير ثغرة حرجة أو عالية. فيه CSP صارمة، وتدوير للجلسات، وحماية من التخمين، وتأكيد كلمة المرور قبل العمليات الحساسة، وسجل تدقيق، وفحص أسرار في الـ CI.</p></div>
+<div class="card"><h3>عزل الشركات</h3><p>هوية الشركة بتيجي من الخادم بس، وعليها اختبارات تكامل على MariaDB حقيقية، وفيه اختبارات حراسة بتقرا الكود نفسه.</p></div>
+<div class="card"><h3>الأداء</h3><p>600 مستخدم متصل في نفس الوقت (حوالي 200 طلب في الثانية) بزمن استجابة متوسطه 5 مللي ثانية على جهاز صغير. وفيه حارس بيمنع أي زيادة في عدد استعلامات قاعدة البيانات لكل مسار.</p></div>
+<div class="card"><h3>التوثيق</h3><p>61 قرار معماري مكتوب، وفيه runbooks للنشر والتراجع والنسخ الاحتياطي والأعطال، وconstitution للمشروع.</p></div>
+</div>
+
+<h2 id="plan">خطة الإطلاق: ثلاث مراحل، وكل مرحلة ليها شرط خروج</h2>
+<div class="phase"><strong>1. تجهيز</strong><ul>
+<li>إصلاح بناء الواجهة واختبارات الـ dashboard، و<code>pnpm check</code> كامل أخضر.</li>
+<li>حفظ الشغل في git وفتح PR.</li>
+<li>إصلاح حد الطلبات لكل عنوان (البند 6، شغّال عليه دلوقتي).</li>
+<li>ربط مزوّد إيميل وظبط SPF وDKIM وDMARC.</li>
+<li>سيرفر staging وبعده إنتاج بـ HTTPS.</li>
+<li>مراقبة: فحص خارجي وتتبع أخطاء وتنبيهات.</li>
+<li>تجربة استعادة نسخة احتياطية على السيرفر.</li>
+<li><strong>شرط الخروج:</strong> كل رحلات <code>pnpm e2e</code> بتعدّي على staging، واستعادة النسخة الاحتياطية اتجربت.</li>
+</ul></div>
+<div class="phase"><strong>2. تجريبي مقفول</strong><ul>
+<li>ربط STARK لأول نسخة شغالة.</li>
+<li>الشروط والخصوصية بعد مراجعة المحامي.</li>
+<li>MFA لموظفي المنصة.</li>
+<li>من 3 لـ 5 شركات بتحصيل يدوي مكتوب.</li>
+<li><strong>شرط الخروج:</strong> أسبوعين من غير عطل كبير، والعملاء دخلوا نظام الشحن فعلاً.</li>
+</ul></div>
+<div class="phase"><strong>3. إطلاق عام</strong><ul>
+<li>دفع إلكتروني وفواتير.</li>
+<li>ترقية وتجديد من اللوحة.</li>
+<li>صفحة حالة الخدمة وقناة دعم.</li>
+<li>قياس استخدام المنتج.</li>
+<li><strong>شرط الخروج:</strong> بنود «معايير قبول الإطلاق» في القسم 18 من <code>TASKS.md</code> كلها مقفولة.</li>
+</ul></div>
+
+<h2 id="decisions">ستة قرارات محتاجة المدير قبل ما نبدأ</h2>
+<table class="stack num">
+<thead><tr><th>#</th><th>القرار</th><th>ليه دلوقتي</th></tr></thead>
+<tbody>
+<tr><td>1</td><td>طريقة ربط STARK: نفس الدومين ولا دخول موحّد ولا API، ومين عنده الكود</td><td>ده أطول بند، ومن غيره مفيش منتج.</td></tr>
+<tr><td>2</td><td>التحصيل في البداية يدوي ولا بوابة دفع (Paymob أو Fawry مثلاً)، ومين بيطلّع الفاتورة الضريبية</td><td>بيحدد هل نبدأ تجريبي ولا عام.</td></tr>
+<tr><td>3</td><td>مكان الاستضافة ومزوّد الإيميل والدومين</td><td>بنود 2 و3 و4 مستنياه.</td></tr>
+<tr><td>4</td><td>أداة المراقبة، ومين بيستقبل التنبيه بالليل</td><td>من غيره المراقبة ملهاش لازمة.</td></tr>
+<tr><td>5</td><td>الاسم القانوني للشركة ومحامي يراجع الشروط والخصوصية</td><td>مينفعش نشيل كلمة «مسودة» من غيره.</td></tr>
+<tr><td>6</td><td>قائمة الشركات التجريبية الأولى</td><td>عشان نختبر على عملاء حقيقيين ونقيس.</td></tr>
+</tbody>
+</table>
+<p class="note">ما اتراجعش في التقرير ده: كود STARK (مش موجود)، وسيرفر الإنتاج (مش موجود)، وأي اختبار متصفح على أجهزة حقيقية. قريت 20 ADR بالتفصيل من 61، والباقي بالعناوين. مقارنة المنصات العالمية مبنية على ميزاتها المعروفة، مش على قياس.</p>
+</main>
+<script>
+{
+const rows=[
+["تسجيل ذاتي وتجربة مجانية","yes","موجود","—"],
+["باقات وأسعار من لوحة الإدارة","yes","موجود","—"],
+["عزل بيانات الشركات وصلاحيات وأدوار","yes","موجود","—"],
+["سجل تدقيق للعمليات","yes","موجود","—"],
+["استعادة كلمة المرور وتأكيد البريد","part","الكود موجود، والإرسال الحقيقي ناقص","قبل التجريبي"],
+["الدخول للمنتج نفسه بعد الاشتراك","no","مش موجود (STARK)","قبل التجريبي"],
+["MFA (تحقق بخطوتين)","no","مش موجود","قبل التجريبي للموظفين، وبعدين للعملاء"],
+["دفع إلكتروني وفواتير","no","مش موجود، والتجديد يدوي","قبل الإطلاق العام"],
+["ترقية وإلغاء ذاتي من اللوحة","part","العرض موجود، والفعل «كلّم الدعم»","قبل الإطلاق العام"],
+["مراقبة وتتبع أخطاء","no","مش موجود","قبل التجريبي"],
+["صفحة حالة الخدمة","no","مش موجود","قبل الإطلاق العام"],
+["مركز مساعدة ودعم","part","صفحات الأسئلة الشائعة والتواصل موجودة","قبل الإطلاق العام"],
+["قياس استخدام المنتج","no","مش موجود","أول شهر"],
+["دخول موحّد SSO للشركات الكبيرة","no","مش موجود","بعد الإطلاق، حسب الطلب"],
+["لغة إنجليزية","no","عربي بس، والتصميم جاهز لإضافتها","بعد الإطلاق"]
+];
+const lbl={yes:"موجود",part:"جزئي",no:"ناقص"};
+const esc=s=>s.replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+document.getElementById("cmp").innerHTML=rows.map(([f,s,t,w])=>`<tr><td>${esc(f)}</td><td><span class="tag ${s}">${lbl[s]}</span> ${s==="yes"?"":esc(t)}</td><td>${esc(w)}</td></tr>`).join("");
+}
+</script>
+</body>
+</html>

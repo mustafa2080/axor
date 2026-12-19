@@ -63,8 +63,23 @@ export function builtinImageSources(url: string): { webp: string; jpg: string } 
   }
 }
 
+/**
+ * صورة اترفعت من لوحة التحكم (ADR-0060): نسخة الـ 960 على `/api/v1/media/` في نفس الموقع، واسمها فيه
+ * أبعادها. بيرجّع أساس الاسم (عشان باقي العروض) والأبعاد، أو null لو الرابط مش صورة مرفوعة.
+ */
+export function uploadedImage(value: string): { base: string; width: number; height: number } | null {
+  const match = /^(\/api\/v1\/media\/[0-9a-f]{32}-([1-9]\d{0,3})x([1-9]\d{0,4}))-960\.webp$/.exec(value)
+  if (match === null) return null
+  return { base: match[1]!, width: Number(match[2]), height: Number(match[3]) }
+}
+
+/** `srcset` الصورة المرفوعة بالتلات عروض اللي الخادم بيكتبها. */
+export function uploadedImageSources(base: string): string {
+  return [480, 960, 1440].map((width) => `${base}-${width}.webp ${width}w`).join(', ')
+}
+
 export function isAllowedImageUrl(value: string): boolean {
-  if (isBuiltinImage(value)) return true
+  if (isBuiltinImage(value) || uploadedImage(value) !== null) return true
   let url: URL
   try {
     url = new URL(value)
@@ -305,7 +320,7 @@ function imageProblem(label: string, url: string, alt: string): string | null {
   if (trimmed === '') return `${label}: اكتب رابط الصورة.`
   if (trimmed.length > MAX.url) return `${label}: الرابط أطول من ${MAX.url} حرف.`
   if (!isAllowedImageUrl(trimmed)) {
-    return `${label}: الرابط لازم يكون https ومن ${IMAGE_HOSTS.join(' أو ')}، أو صورة من الصور المدمجة.`
+    return `${label}: اختار صورة من مكتبة الصور، أو رابط https من ${IMAGE_HOSTS.join(' أو ')}.`
   }
   return textProblem(`${label} (الوصف)`, alt, MAX.alt)
 }

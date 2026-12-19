@@ -3,7 +3,7 @@ import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { describe, expect, it } from 'vitest';
 import type { RouteCaller } from './modules/route-inventory.js';
-import { INVENTORY, PUBLIC, RULES } from './modules/route-inventory.js';
+import { INVENTORY, PUBLIC, RULES, SIGNED } from './modules/route-inventory.js';
 
 // docs/api/routes.md is generated from the access table that route-guard.integration.test.ts
 // proves against the running app, plus the one-line notes below. This test fails when the file
@@ -35,6 +35,10 @@ const NOTES: Record<string, string> = {
   'PUT /api/v1/admin/site/home': 'حفظ محتوى الرئيسية (بيتحقق من رقم النسخة).',
   'GET /api/v1/admin/site/pages/:key': 'محتوى صفحة معلومات للمحرر.',
   'PUT /api/v1/admin/site/pages/:key': 'حفظ صفحة معلومات.',
+  'GET /api/v1/media/:name': 'صورة مرفوعة (WebP). الاسم عشوائي والملف ما بيتغيرش، فبتتخزن عند المتصفح سنة.',
+  'GET /api/v1/admin/media': 'مكتبة الصور: الأحدث الأول.',
+  'POST /api/v1/admin/media': 'رفع صورة: الـ body هو الصورة نفسها (JPG/PNG/WebP لحد 8 ميجا). بتتصغّر لـ 3 عروض WebP ومن غير بيانات الكاميرا.',
+  'DELETE /api/v1/admin/media/:id': 'مسح صورة من المكتبة. بيترفض بـ 409 لو صفحة محفوظة لسه بتستخدمها.',
   'GET /api/v1/subscriptions': 'اشتراكات شركتي.',
   'POST /api/v1/subscriptions/trial': 'بدء تجربة مجانية لباقة.',
   'POST /api/v1/subscriptions/:productCode/cancel': 'إلغاء اشتراك شركتي في نظام.',
@@ -85,6 +89,11 @@ const NOTES: Record<string, string> = {
   'PATCH /api/v1/admin/platform-users/:id/role': 'تغيير دور موظف. محتاج كلمة مرور المالك تاني. آخر مالك ما ينفعش ينزل.',
   'POST /api/v1/admin/platform-users/:id/disable': 'تعطيل موظف وإخراجه من كل أجهزته. محتاج كلمة مرور المالك تاني.',
   'POST /api/v1/admin/platform-users/:id/enable': 'إعادة تفعيل موظف. محتاج كلمة مرور المالك تاني.',
+  'GET /api/v1/company/systems': 'الأنظمة المربوطة اللي الشركة مشتركة فيها، ومين يقدر يفتحها (ADR-0063). موجود بس مع `LINKED_SYSTEMS`.',
+  'POST /api/v1/company/systems/:code/sign-in': 'كود دخول لمرة واحدة صالح 60 ثانية لفتح النظام. بيتسجل في سجل الشركة. موجود بس مع `LINKED_SYSTEMS`.',
+  'POST /api/v1/integrations/:code/sign-in/exchange': 'النظام المربوط بيبدّل الكود بالمستخدم والشركة والاشتراك. طلب موقّع HMAC، أي خطأ في التوقيع `401`. موجود بس مع `LINKED_SYSTEMS`.',
+  'GET /api/v1/integrations/:code/tenants/:tenantId': 'النظام المربوط بيقرا اسم الشركة وحالتها واشتراكها فيه و`access`، تقريباً مرة كل دقيقة. `404` لو الشركة مش مشتركة في النظام ده. طلب موقّع HMAC.',
+  'GET /api/v1/integrations/:code/tenants/:tenantId/users/:userId': 'النظام المربوط بيسأل المستخدم لسه نشط ومالك أو مدير في الشركة ولا لأ: `{ active, role }`. مش بيرجّع `404` أبداً عشان ميكشفش وجود المستخدم. طلب موقّع HMAC.',
 };
 
 const CALLER_NAMES: Record<RouteCaller, string> = {
@@ -100,6 +109,7 @@ const CALLER_NAMES: Record<RouteCaller, string> = {
 function accessOf(key: string): string {
   const rule = INVENTORY[key];
   if (rule === undefined || rule === PUBLIC) return 'عام (من غير دخول)';
+  if (rule === SIGNED) return 'النظام المربوط (طلب موقّع)';
   const callers = RULES[rule] as RouteCaller[];
   if (callers.length === Object.keys(CALLER_NAMES).length) return 'أي مستخدم مسجل دخول';
   return callers.map((caller) => CALLER_NAMES[caller]).join('، ');
@@ -110,10 +120,12 @@ const GROUPS: Array<[title: string, prefix: string]> = [
   ['الدخول والحساب', '/api/v1/auth'],
   ['الكتالوج العام', '/api/v1/catalog'],
   ['محتوى الموقع العام', '/api/v1/site'],
+  ['صور الموقع المرفوعة', '/api/v1/media'],
   ['اشتراكات الشركة', '/api/v1/subscriptions'],
   ['أعضاء الشركة', '/api/v1/members'],
   ['ملف الشركة', '/api/v1/company'],
   ['لوحة الإدارة (موظفو المنصة)', '/api/v1/admin'],
+  ['الأنظمة المربوطة', '/api/v1/integrations'],
 ];
 
 function render(): string {

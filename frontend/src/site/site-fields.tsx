@@ -81,7 +81,7 @@ export function Section({ title, hint, children }: { title: string; hint?: strin
 }
 
 /** تابات صفحات الموقع: سطر روابط بالحجم العادي تحت عنوان الصفحة. */
-export function SiteTabs({ page }: { page: PageKey | null }) {
+export function SiteTabs({ page }: { page: PageKey | 'texts' | null }) {
   return (
     <nav className="site-tabs" aria-label="صفحات الموقع">
       <a href="#/site" aria-current={page === null ? 'page' : undefined}>
@@ -92,6 +92,9 @@ export function SiteTabs({ page }: { page: PageKey | null }) {
           {PAGE_LABELS[key]}
         </a>
       ))}
+      <a href="#/site?page=texts" aria-current={page === 'texts' ? 'page' : undefined}>
+        نصوص الصفحات واللوجو
+      </a>
     </nav>
   )
 }

@@ -18,6 +18,8 @@ export interface Preload {
   home?: { content: unknown }
   /** `content` زي ما الخادم رجّعه من `/site/pages/<key>`؛ null = الصفحة ما اتنشرتش. */
   pages?: Partial<Record<PageKey, { content: unknown }>>
+  /** نصوص الموقع المتعدّلة واللوجو (ADR-0061)، زي ما الخادم رجّعهم من `/site/pages/texts`. */
+  texts?: { content: unknown }
 }
 
 let current: Preload = {}
@@ -49,6 +51,11 @@ export function rememberHome(content: unknown): void {
 
 export function rememberPage(key: PageKey, content: unknown): void {
   current = { ...current, pages: { ...current.pages, [key]: { content } } }
+  changed()
+}
+
+export function rememberTexts(content: unknown): void {
+  current = { ...current, texts: { content } }
   changed()
 }
 

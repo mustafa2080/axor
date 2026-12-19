@@ -107,10 +107,11 @@ export async function mountRobot(container: HTMLElement, canvas: HTMLCanvasEleme
       stage.camera.position.set(0, 1.25, distance)
       stage.camera.lookAt(0, 0.96, 0)
     } else if (isBust()) {
-      // من الوسط لفوق، والدراع اليمين (شمال الشاشة) وهو مرفوع جوه الإطار: المركز مزاح ناحيته.
-      const distance = Math.max(2.35, 0.63 / (aspect * 0.268))
-      stage.camera.position.set(-0.08, 1.2, distance)
-      stage.camera.lookAt(-0.08, 1.12, 0)
+      // من الوسط لفوق، والدراعين جوه الإطار: اليمين وهو بيشاور لفوق (شمال الشاشة) والشمال وهو بيحيّي (يمين
+      // الشاشة)، فالكاميرا في النص وواسعة كفاية للاتنين. (three.css بيكبّر الصورة الثابتة لنفس الإطار.)
+      const distance = Math.max(2.8, 0.75 / (aspect * 0.268))
+      stage.camera.position.set(0, 1.2, distance)
+      stage.camera.lookAt(0, 1.12, 0)
     } else {
       const distance = floor ? 3.9 / Math.min(1, aspect) : Math.max(3.7, 2.5 / aspect + 1.4)
       stage.camera.position.set(0, floor ? 1.05 : 0.9, distance)

@@ -225,6 +225,30 @@ describe('loadEnv', () => {
     ).toThrow();
   });
 
+  it('sets the rate-limit allowances and names a bad one without echoing it (ADR-0062)', () => {
+    const base = { DATABASE_URL: testUrl, JWT_ACCESS_SECRET: testSecret };
+    const parsed = loadEnv(base);
+    expect(parsed.RATE_LIMIT_OFFICE_PER_MINUTE).toBe(6000);
+    expect(parsed.AUTH_RATE_LIMIT_PER_MINUTE).toBe(300);
+    for (const [name, bad] of [
+      ['RATE_LIMIT_OFFICE_PER_MINUTE', 'abc'],
+      ['RATE_LIMIT_OFFICE_PER_MINUTE', '0'],
+      ['RATE_LIMIT_OFFICE_PER_MINUTE', '987654321'],
+      ['AUTH_RATE_LIMIT_PER_MINUTE', 'abc'],
+      ['AUTH_RATE_LIMIT_PER_MINUTE', '0'],
+      ['AUTH_RATE_LIMIT_PER_MINUTE', '987654321'],
+    ] as const) {
+      let message = '';
+      try {
+        loadEnv({ ...base, [name]: bad });
+      } catch (error) {
+        message = String(error);
+      }
+      expect(message, `${name}=${bad}`).toContain(name);
+      expect(message).not.toContain(bad === '0' ? '"0"' : bad);
+    }
+  });
+
   it('rejects an invalid port (fail fast)', () => {
     expect(() =>
       loadEnv({ API_PORT: '99999', DATABASE_URL: testUrl, JWT_ACCESS_SECRET: testSecret }),

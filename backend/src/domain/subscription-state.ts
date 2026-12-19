@@ -1,4 +1,4 @@
-import type { SubscriptionStatus } from '../database/schema/index.js';
+import type { SubscriptionStatus, TenantStatus } from '../database/schema/index.js';
 
 // Subscription lifecycle rules (ADR-0007). Pure functions, no database: every transition and every
 // "may this company use the system right now?" answer goes through here so the rules live in one
@@ -35,6 +35,19 @@ export interface EntitlementInput {
 export function isEntitled(subscription: EntitlementInput, now: Date): boolean {
   if (subscription.status !== 'trialing' && subscription.status !== 'active') return false;
   return subscription.currentPeriodEnd !== null && subscription.currentPeriodEnd.getTime() > now.getTime();
+}
+
+/**
+ * Whether a company may use a linked system right now (ADR-0063): the company is active and its
+ * subscription to that system's product is entitled. One rule for sign-in and for the system's
+ * periodic checks, built on `isEntitled` so access ends exactly where the subscription does.
+ */
+export function hasSystemAccess(
+  tenantStatus: TenantStatus,
+  subscription: EntitlementInput | null,
+  now: Date,
+): boolean {
+  return tenantStatus === 'active' && subscription !== null && isEntitled(subscription, now);
 }
 
 const DAY_MS = 86_400_000;

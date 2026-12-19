@@ -107,7 +107,8 @@ describe('layering (ADR-0045)', () => {
     for (const file of routes) {
       const text = code(file);
       expect(text, file).not.toMatch(/from\s+['"]drizzle-orm/);
-      expect(text, file).not.toMatch(/\.(select|insert|update|delete|execute|transaction)\(/);
+      // `app.delete(` is a Fastify route (DELETE /admin/media/:id), not a query.
+      expect(text, file).not.toMatch(/(?<!\bapp)\.(select|insert|update|delete|execute|transaction)\(/);
       expect(text, file).not.toMatch(/database\/client\.js/);
     }
   });
@@ -188,8 +189,8 @@ const UNSCOPED_REVIEWED: Record<string, { count: number; why: string }> = {
     why: 'staff aggregates across companies; counts only',
   },
   'database/repositories/site-settings.repository.ts': {
-    count: 1,
-    why: 'audit row of a site content change: platform-level, tenant_id is null',
+    count: 2,
+    why: 'audit rows of a site content change and of an image upload (ADR-0060): platform-level, tenant_id is null',
   },
   'database/repositories/dashboard-admin.repository.ts': {
     count: 14,
@@ -208,6 +209,10 @@ const UNSCOPED_REVIEWED: Record<string, { count: number; why: string }> = {
   'database/repositories/renewal-reminders.repository.ts': {
     count: 3,
     why: 'the reminder job (ADR-0051): system work across companies, like the expiry job; no route reaches it (a page of ids from the end-date index, the details of those ids, and the owners of the batch)',
+  },
+  'database/repositories/system-links.repository.ts': {
+    count: 2,
+    why: 'the signed state reads of a linked system (ADR-0063): one company, or one user of it, by the ids in the path, only if the company subscribes to that system\'s own product',
   },
   'database/repositories/company-profile.repository.ts': {
     count: 0,
@@ -319,9 +324,10 @@ describe('tenant filter (ADR-0045)', () => {
     const fromInput = /\btenantId:\s*(uuid|z\.)|\b(body|query|params|input)\.tenantId\b/g;
     for (const file of productionFiles().filter((f) => f.endsWith('.routes.ts'))) {
       const hits = code(file).match(fromInput)?.length ?? 0;
-      // The one reviewed exception: the staff audit filter (platform:audit:read), one schema
-      // field and its use.
-      const allowed = file === 'modules/admin/audit-admin.routes.ts' ? 3 : 0;
+      // The reviewed exceptions: the staff audit filter (platform:audit:read), one schema field
+      // and its use; and the signed state read of a linked system (ADR-0063), which answers only
+      // for companies subscribed to that system's own product (two routes' fields and the hook's bound).
+      const allowed = { 'modules/admin/audit-admin.routes.ts': 3, 'modules/systems/integration.routes.ts': 3 }[file] ?? 0;
       expect(hits, `${file}: the company comes from the scope, never from the request`).toBe(allowed);
     }
   });
@@ -356,7 +362,7 @@ describe('staff and company surfaces stay apart (ADR-0045)', () => {
 
   it('staff routes build their context only through requirePlatformScope', () => {
     const staff = productionFiles().filter((f) => f.startsWith('modules/admin/') && f.endsWith('.routes.ts'));
-    expect(staff.length).toBe(8);
+    expect(staff.length).toBe(9);
     for (const file of staff) {
       const text = code(file);
       expect(text, file).toMatch(/requirePlatformScope\(request\.auth\?\.principal, /);
@@ -390,6 +396,7 @@ describe('staff and company surfaces stay apart (ADR-0045)', () => {
       'database/repositories/platform-users-admin.repository.ts',
       'database/repositories/site-settings.repository.ts',
       'database/repositories/subscriptions.repository.ts',
+      'database/repositories/system-links.repository.ts',
       'database/repositories/tenant-audit-logs.repository.ts',
       'database/repositories/tenants-admin.repository.ts',
     ]);

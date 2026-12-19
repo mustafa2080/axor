@@ -2,7 +2,7 @@
 import { readdirSync, readFileSync } from 'node:fs'
 import path from 'node:path'
 import { describe, expect, it } from 'vitest'
-import { buildCsp, buildCspHeader } from './csp.ts'
+import { buildCsp, buildCspHeader, linkedSystemOrigins } from './csp.ts'
 import { IMAGE_HOSTS } from './home-content.ts'
 
 // Two things keep the strict policy in csp.ts honest (ADR-0014): the policy itself must stay strict,
@@ -23,6 +23,27 @@ function code(file: string): string {
     .replace(/\/\*[\s\S]*?\*\//g, '')
     .replace(/(^|[^:'"`\\])\/\/.*$/gm, '$1')
 }
+
+describe('linked system origins in form-action (ADR-0063)', () => {
+  it('adds only the configured origins to form-action, nowhere else', () => {
+    const policy = buildCsp(['https://caprina.example.com'])
+    expect(policy).toContain("form-action 'self' https://caprina.example.com;")
+    expect(policy.split('https://caprina.example.com')).toHaveLength(2)
+    expect(buildCsp()).toContain("form-action 'self';")
+  })
+
+  it('accepts exact https origins, and http://localhost outside production only', () => {
+    expect(linkedSystemOrigins(undefined, true)).toEqual([])
+    expect(linkedSystemOrigins(' https://a.example.com , https://b.example.com:8443 ', true)).toEqual([
+      'https://a.example.com',
+      'https://b.example.com:8443',
+    ])
+    expect(linkedSystemOrigins('http://localhost:8000', false)).toEqual(['http://localhost:8000'])
+    for (const bad of ['http://localhost:8000', 'http://a.example.com', 'https://a.example.com/path', 'https://*.example.com', "'unsafe-inline'"]) {
+      expect(() => linkedSystemOrigins(bad, true), bad).toThrow(/VITE_LINKED_SYSTEM_ORIGINS/)
+    }
+  })
+})
 
 describe('Content Security Policy', () => {
   const directives = new Map(

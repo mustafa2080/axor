@@ -13,6 +13,9 @@ import { NearestCell, PlansCell } from '../tenants/TenantsPage.tsx'
 import type { TenantRow } from '../api/tenants.ts'
 import { MembersTable } from './MembersPage.tsx'
 import { SeatUsage, SubscriptionSection } from './MySubscriptions.tsx'
+import { SystemsList } from './SystemsCard.tsx'
+import { openErrorMessage, postToSystem } from '../lib/linked-systems.ts'
+import { ApiError } from '../api/client.ts'
 import { ContactFacts, ContactForm, IdentityFacts, ProfileSubscriptions } from './ProfilePage.tsx'
 import { RenewalCountdown, RenewalNote } from './Renewal.tsx'
 import { profileFigure, renewalView } from '../lib/renewal-view.ts'
@@ -418,5 +421,58 @@ describe('SeatUsage (company home)', () => {
     expect(out.indexOf('sub-terms-foot')).toBeGreaterThan(out.indexOf('class="facts'))
     expect(out).toContain('mailto:help@company.example')
     expect(html(<SubscriptionSection item={trial} onCancel={noop} />)).not.toContain('mailto:')
+  })
+})
+
+describe('SystemsList (ADR-0063)', () => {
+  const caprina = { code: 'caprina', name: 'CAPRINA', access: true, canOpen: true }
+
+  it('shows the open button only when the user may open the system', () => {
+    const owner = html(<SystemsList systems={[caprina]} opening={null} error={null} onOpen={noop} />)
+    expect(owner).toContain('افتح النظام')
+    expect(owner).toContain('الوصول مفتوح')
+    clean(owner)
+    const member = html(<SystemsList systems={[{ ...caprina, canOpen: false }]} opening={null} error={null} onOpen={noop} />)
+    expect(member).not.toContain('افتح النظام')
+    expect(member).toContain('لمالك الشركة ومديرها')
+    const ended = html(<SystemsList systems={[{ ...caprina, access: false, canOpen: false }]} opening={null} error={null} onOpen={noop} />)
+    expect(ended).toContain('الوصول مقفول')
+    expect(ended).toContain('محفوظة')
+  })
+
+  it('renders nothing without systems, a dash for a missing name, and the error', () => {
+    expect(html(<SystemsList systems={[]} opening={null} error={null} onOpen={noop} />)).toBe('')
+    const odd = html(<SystemsList systems={[{ ...caprina, name: null as unknown as string }]} opening="caprina" error="خطأ" onOpen={noop} />)
+    expect(odd).toContain('—')
+    expect(odd).toContain('جاري الفتح')
+    expect(odd).toContain('role="alert"')
+    clean(odd)
+  })
+
+  it('explains 403 and 404 in Arabic', () => {
+    expect(openErrorMessage(new ApiError(403, 'SYSTEM_ACCESS_DENIED', 'x'))).toContain('مش فعّال')
+    expect(openErrorMessage(new ApiError(403, 'FORBIDDEN', 'x'))).toContain('لمالك الشركة ومديرها')
+    expect(openErrorMessage(new ApiError(404, 'NOT_FOUND', 'x'))).toContain('مش مربوط')
+  })
+
+  it('posts the code in a hidden form and removes the form', () => {
+    const events: string[] = []
+    const element = (tag: string) => {
+      const node: Record<string, unknown> = {
+        tag,
+        children: [] as unknown[],
+        append: (child: unknown) => (node.children as unknown[]).push(child),
+        submit: () => events.push(`submit ${String(node.method)} ${String(node.action)} ${JSON.stringify((node.children as Array<Record<string, unknown>>).map((c) => [c.type, c.name, c.value]))}`),
+        remove: () => events.push('removed'),
+      }
+      return node
+    }
+    const doc = { createElement: element, body: { append: () => events.push('attached') } } as unknown as Document
+    postToSystem('http://localhost:8000/api/axor/sign-in', 'secret-code', doc)
+    expect(events).toEqual([
+      'attached',
+      'submit post http://localhost:8000/api/axor/sign-in [["hidden","code","secret-code"]]',
+      'removed',
+    ])
   })
 })

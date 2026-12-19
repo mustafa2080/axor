@@ -57,6 +57,22 @@ export async function listCompanyAuditLogs(cursor: string | null): Promise<{ ite
   return { items: page.data, nextCursor: page.meta?.nextCursor ?? null }
 }
 
+// الأنظمة المربوطة (ADR-0063). الشركة هي اللي في الجلسة.
+export interface LinkedSystem {
+  code: string
+  name: string
+  /** الشركة نشطة والاشتراك ساري. */
+  access: boolean
+  /** المستخدم ده يقدر يفتحه (مالك الشركة أو مديرها، والوصول مفتوح). */
+  canOpen: boolean
+}
+
+export const listMySystems = () => api<LinkedSystem[]>('GET', '/company/systems')
+
+/** كود دخول لمرة واحدة والعنوان اللي يتبعت له. الكود ما يتخزنش. */
+export const openSystem = (code: string) =>
+  api<{ action: string; code: string; expiresInSeconds: number }>('POST', `/company/systems/${encodeURIComponent(code)}/sign-in`)
+
 export const listPublicProducts = () => api<PublicProduct[]>('GET', '/catalog/products')
 
 export const listPublicPlans = (productCode: string) =>

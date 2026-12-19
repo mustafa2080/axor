@@ -6,6 +6,7 @@
 
 - **قاعدة بيانات التطبيق كلها** (12 جدول حالياً بما فيهم `__drizzle_migrations`).
 - **الأسرار (`JWT_ACCESS_SECRET` وغيره) مش جزء من النسخة.** مكانها مخزن الأسرار. فقدان السر مش بيضيّع بيانات: بيبطّل الـ access tokens بس، والـ refresh tokens (محفوظة في القاعدة) بتجدّد الجلسات.
+- **صور الموقع المرفوعة** (ADR-0060): ملفات في `MEDIA_DIR` (الـ volume `axor-media`)، مش في القاعدة. لازم تتنسخ مع كل نسخة للقاعدة، وإلا الصفحات المحفوظة هتشاور على صور مش موجودة. تحت في «نسخ الصور».
 - **الكود** في Git، مش محتاج نسخ احتياطي منفصل.
 
 ## النسخة حساسة
@@ -42,6 +43,22 @@ Remove-Item Env:MYSQL_PWD
 - `--default-character-set=utf8mb4` مهم عشان العربي.
 - على Windows مسار الأداة: `C:\Program Files\MariaDB 12.3\bin\mariadb-dump.exe` (مش في الـ PATH).
 - يُفضَّل ملف خيارات (`--defaults-extra-file`) بدل المتغير؛ **ما اتجرّبش**.
+
+## نسخ الصور
+
+خد الصور **بعد** نسخة القاعدة مباشرة: صورة اترفعت في النص هتبقى زيادة في النسخة، وده مش بيضر (ممكن تتمسح من المكتبة). العكس هو اللي بيضر.
+
+```bash
+# على السيرفر (Docker): الـ volume كله في ملف واحد
+docker run --rm -v axor-media:/media:ro -v "$PWD":/out alpine tar czf /out/axor_media_YYYYMMDD_HHMM.tar.gz -C /media .
+```
+
+```powershell
+# محلياً: المجلد اللي في MEDIA_DIR (الافتراضي storage/media)
+tar czf axor_media_YYYYMMDD_HHMM.tar.gz -C storage/media .
+```
+
+الاستعادة: فك الملف في نفس المجلد/الـ volume قبل تشغيل الـ API (`tar xzf axor_media_….tar.gz -C storage/media`). الصور مش حساسة (عامة على الموقع وبيانات الكاميرا متشالة منها)، بس تتخزن مع نسخة القاعدة عشان يرجعوا مع بعض. **ما اتجرّبش على السيرفر.**
 
 ## الاستعادة
 

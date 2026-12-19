@@ -160,3 +160,72 @@
   border-radius: var(--radius-md);
   background-color: var(--bg);
 }
+
+/* مكتبة الصور (ADR-0060): معاينة صغيرة جنب زرار المكتبة، وشبكة صور بتتختار بالضغط. */
+.media-field {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-200);
+}
+.media-thumb {
+  inline-size: 96px;
+  block-size: 64px;
+  object-fit: cover;
+  border: var(--hairline) solid var(--rule);
+  border-radius: var(--radius-sm);
+  background: var(--surface-2);
+}
+.media-upload {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-200);
+  margin-block-end: var(--space-300);
+}
+.media-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(140px, 1fr));
+  gap: var(--space-200);
+  margin: var(--space-0);
+  padding: var(--space-0);
+  list-style: none;
+}
+.media-pick {
+  display: block;
+  inline-size: 100%;
+  padding: var(--space-0);
+  border: var(--hairline) solid var(--rule);
+  border-radius: var(--radius-sm);
+  background: var(--surface-2);
+  overflow: hidden;
+  cursor: pointer;
+}
+.media-pick:hover,
+.media-pick:focus-visible {
+  border-color: var(--accent);
+}
+.media-pick img {
+  display: block;
+  inline-size: 100%;
+  block-size: auto;
+  aspect-ratio: 3 / 2;
+  object-fit: cover;
+}
+
+.media-delete {
+  margin-block-start: var(--space-100);
+  color: var(--danger);
+}
+
+/* «نصوص الصفحات» (ADR-0061): معاينة اللوجو على خلفية الشريط الكحلي. */
+.texts-logo {
+  display: inline-flex;
+  align-items: center;
+  padding: var(--space-100) var(--space-200);
+  border-radius: var(--radius-sm);
+  background: var(--surface-2);
+}
+.texts-editor {
+  max-inline-size: 60rem;
+}

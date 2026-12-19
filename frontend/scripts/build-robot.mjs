@@ -196,6 +196,9 @@ const POSE = {
   },
 }
 const CURL = { open: [-0.16, 0, 0], closed: [-1.75, 0, 0] }
+// وضع الكف والإبهام في الإشارة (point وraise).
+const POINT_HAND = [0, 3.1, 0]
+const THUMB_TUCK = [-0.9, 0, -0.15]
 
 function buildArm(side, m) {
   // side: +1 = دراع الروبوت الشمال (+X، يمين الشاشة)، -1 = اليمين (-X)
@@ -552,13 +555,20 @@ function clips(variant) {
 
   // الإشارة: الدراع اليمين (-X، شمال الشاشة) يتمد على جنبه ولفوق شوية، السبابة مفرودة والباقي مقفول، والراس
   // والجذع بيلفّوا ناحية الإشارة؛ آخر وضع بيتثبّت. (في المدخل الكرة على شمال الشاشة من الروبوت.)
+  // قبضة الإشارة: السبابة مفرودة لآخرها (عقلتها التانية كمان)، والإبهام مضموم على الصوابع المقفولة، وضهر
+  // الكف ناحية الزائر، فالإيد تتقري «بيشاور» من غير ما تبان ملووية أو مكسورة.
+  const fist = (times) => [
+    quat('FingersR', times, [CURL.open, CURL.closed, CURL.closed]),
+    quat('IndexR', times, [CURL.open, [0, 0, 0], [0, 0, 0]]),
+    quat('IndexRB', times, [[-0.3, 0, 0], [0, 0, 0], [0, 0, 0]]),
+    quat('ThumbR', times, [[-0.35, 0, -0.75], THUMB_TUCK, THUMB_TUCK]),
+  ]
   const aim = [-0.3, 0, -1.88]
   const point = new THREE.AnimationClip('point', 1.2, [
     quat('ArmR', [0, 0.75, 1.2], [R.ArmR, nudge(aim, 0, 0, -0.06), aim]),
     quat('ForearmR', [0, 0.75, 1.2], [R.ForearmR, [-0.16, 0, 0], [-0.2, 0, 0]]),
-    quat('HandR', [0, 0.6, 1.2], [R.HandR, [0, 1.35, 0], [0, 1.35, 0]]),
-    quat('FingersR', [0, 0.55, 1.2], [CURL.open, CURL.closed, CURL.closed]),
-    quat('IndexR', [0, 0.55, 1.2], [CURL.open, [0, 0, 0], [0, 0, 0]]),
+    quat('HandR', [0, 0.6, 1.2], [R.HandR, POINT_HAND, POINT_HAND]),
+    ...fist([0, 0.55, 1.2]),
     quat('Head', [0, 0.75, 1.2], [[0, 0, 0], [-0.05, -0.48, -0.05], [-0.05, -0.45, -0.05]]),
     quat('Chest', [0, 0.75, 1.2], [[0, 0, 0], [0, -0.2, 0.03], [0, -0.18, 0.03]]),
   ])
@@ -568,9 +578,8 @@ function clips(variant) {
   const raise = new THREE.AnimationClip('raise', 1.2, [
     quat('ArmR', [0, 0.75, 1.2], [R.ArmR, nudge(high, 0, 0, -0.06), high]),
     quat('ForearmR', [0, 0.75, 1.2], [R.ForearmR, [-0.2, 0, 0], [-0.26, 0, 0]]),
-    quat('HandR', [0, 0.6, 1.2], [R.HandR, [0, 1.35, 0], [0, 1.35, 0]]),
-    quat('FingersR', [0, 0.55, 1.2], [CURL.open, CURL.closed, CURL.closed]),
-    quat('IndexR', [0, 0.55, 1.2], [CURL.open, [0, 0, 0], [0, 0, 0]]),
+    quat('HandR', [0, 0.6, 1.2], [R.HandR, POINT_HAND, POINT_HAND]),
+    ...fist([0, 0.55, 1.2]),
     quat('Head', [0, 0.75, 1.2], [[0, 0, 0], [-0.26, -0.32, -0.06], [-0.24, -0.3, -0.06]]),
     quat('Chest', [0, 0.75, 1.2], [[0, 0, 0], [-0.03, -0.14, 0.04], [-0.03, -0.12, 0.04]]),
   ])

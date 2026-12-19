@@ -10,7 +10,9 @@ import { sitePageOf } from '../lib/page-content.ts'
 import { useHash } from '../lib/useRoute.ts'
 import { useSubmit } from '../lib/useSubmit.ts'
 import { HomeView } from '../public/HomePage.tsx'
+import { ImageField } from './MediaLibrary.tsx'
 import { PageEditor } from './PageEditors.tsx'
+import { TextsEditor } from './TextsEditor.tsx'
 import { removeAt, replaceAt } from './list-edit.ts'
 import { AddRow, EditorColumns, EditorNotes, Row, Section, SiteTabs, Text } from './site-fields.tsx'
 import '../app-screens.css'
@@ -21,7 +23,7 @@ type State =
   | { status: 'error'; message: string }
   | { status: 'ready'; version: number; content: HomeContent; saved: boolean }
 
-const IMAGE_HINT = 'رابط صورة https من images.unsplash.com أو images.pexels.com، أو مسار صورة مدمجة زي /images/ai/control-room-960.jpg أو /images/gallery/port-960.jpg.'
+const IMAGE_HINT = 'اختار صورة من المكتبة أو ارفع صورة جديدة. ولو عايز تحط رابط: https من images.unsplash.com أو images.pexels.com، أو مسار صورة مدمجة زي /images/ai/control-room-960.jpg.'
 
 function Editor({
   version,
@@ -99,18 +101,14 @@ function Editor({
               <Text label="الوصف" long value={draft.hero.lead} max={MAX.heroLead} onChange={(v) => change((d) => ({ ...d, hero: { ...d.hero, lead: v } }))} />
               <Text label="نص زر الباقات" value={draft.hero.primaryLabel} max={MAX.button} onChange={(v) => change((d) => ({ ...d, hero: { ...d.hero, primaryLabel: v } }))} />
               <Text label="نص زر الدخول" value={draft.hero.secondaryLabel} max={MAX.button} onChange={(v) => change((d) => ({ ...d, hero: { ...d.hero, secondaryLabel: v } }))} />
-              <Field label="رابط صورة الواجهة" hint={IMAGE_HINT}>
-                <input type="url" dir="ltr" value={draft.hero.image.url} maxLength={MAX.url} onChange={(e) => change((d) => ({ ...d, hero: { ...d.hero, image: { ...d.hero.image, url: e.target.value } } }))} />
-              </Field>
+              <ImageField label="رابط صورة الواجهة" hint={IMAGE_HINT} value={draft.hero.image.url} max={MAX.url} onChange={(url) => change((d) => ({ ...d, hero: { ...d.hero, image: { ...d.hero.image, url } } }))} />
               <Text label="وصف صورة الواجهة" value={draft.hero.image.alt} max={MAX.alt} onChange={(v) => change((d) => ({ ...d, hero: { ...d.hero, image: { ...d.hero.image, alt: v } } }))} />
             </Section>
 
             <Section title="أقسام رسم ونص" hint="كل قسم عنوان وجملة وجنبهم رسم من تصميم الموقع بيتحدد حسب الرابط. لو عايز صورة مكان الرسم حط رابطها. لو مسحتهم كلهم الأقسام دي بتختفي من الصفحة.">
               {draft.splits.items.map((split, i) => (
                 <Row key={i} title={`قسم ${i + 1}`} onRemove={() => change((d) => ({ ...d, splits: { items: removeAt(d.splits.items, i) } }))}>
-                  <Field label="رابط صورة (اختياري)" hint={`سيبه فاضي عشان يظهر رسم الموقع. ${IMAGE_HINT}`}>
-                    <input type="url" dir="ltr" value={split.image?.url ?? ''} maxLength={MAX.url} onChange={(e) => change((d) => ({ ...d, splits: { items: replaceAt(d.splits.items, i, { ...split, image: { alt: split.image?.alt ?? '', url: e.target.value } }) } }))} />
-                  </Field>
+                  <ImageField label="رابط صورة (اختياري)" hint={`سيبه فاضي عشان يظهر رسم الموقع. ${IMAGE_HINT}`} value={split.image?.url ?? ''} max={MAX.url} onChange={(url) => change((d) => ({ ...d, splits: { items: replaceAt(d.splits.items, i, { ...split, image: { alt: split.image?.alt ?? '', url } }) } }))} />
                   {split.image === undefined || split.image.url.trim() === '' ? null : (
                     <Text label="وصف الصورة" value={split.image.alt} max={MAX.alt} onChange={(v) => change((d) => ({ ...d, splits: { items: replaceAt(d.splits.items, i, { ...split, image: { url: split.image?.url ?? '', alt: v } }) } }))} />
                   )}
@@ -149,9 +147,7 @@ function Editor({
               <Text label="عنوان القسم" value={draft.gallery.title} max={MAX.heading} onChange={(v) => change((d) => ({ ...d, gallery: { ...d.gallery, title: v } }))} />
               {draft.gallery.items.map((item, i) => (
                 <Row key={i} title={`صورة ${i + 1}`} onRemove={() => change((d) => ({ ...d, gallery: { ...d.gallery, items: removeAt(d.gallery.items, i) } }))}>
-                  <Field label="الرابط" hint={IMAGE_HINT}>
-                    <input type="url" dir="ltr" value={item.url} maxLength={MAX.url} onChange={(e) => change((d) => ({ ...d, gallery: { ...d.gallery, items: replaceAt(d.gallery.items, i, { ...item, url: e.target.value }) } }))} />
-                  </Field>
+                  <ImageField label="الرابط" hint={IMAGE_HINT} value={item.url} max={MAX.url} onChange={(url) => change((d) => ({ ...d, gallery: { ...d.gallery, items: replaceAt(d.gallery.items, i, { ...item, url }) } }))} />
                   <Text label="وصف الصورة" value={item.alt} max={MAX.alt} onChange={(v) => change((d) => ({ ...d, gallery: { ...d.gallery, items: replaceAt(d.gallery.items, i, { ...item, alt: v }) } }))} />
                   <Text label="التعليق" value={item.caption} max={MAX.caption} onChange={(v) => change((d) => ({ ...d, gallery: { ...d.gallery, items: replaceAt(d.gallery.items, i, { ...item, caption: v }) } }))} />
                 </Row>
@@ -271,7 +267,11 @@ export function SitePage() {
   const page = sitePageOf(hash)
   return (
     <>
-      {page === null ? <HomeSite /> : <PageEditor key={page} pageKey={page} />}
+      {page === null ? (
+        new URLSearchParams(hash.split('?')[1] ?? '').get('page') === 'texts' ? <TextsEditor /> : <HomeSite />
+      ) : (
+        <PageEditor key={page} pageKey={page} />
+      )}
     </>
   )
 }

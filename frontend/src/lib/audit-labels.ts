@@ -48,6 +48,8 @@ export const AUDIT_ACTION_LABELS: Record<string, string> = {
   'site.home_reset': 'استرجاع الصفحة الرئيسية للافتراضي',
   'site.page_updated': 'تعديل صفحة معلومات (أسئلة/تواصل/شروط/خصوصية)',
   'site.page_reset': 'إلغاء نشر صفحة معلومات',
+  'site.media_uploaded': 'رفع صورة لمكتبة الموقع',
+  'site.media_deleted': 'مسح صورة من مكتبة الموقع',
 }
 
 export const AUDIT_ACTIONS = Object.keys(AUDIT_ACTION_LABELS)
@@ -77,6 +79,7 @@ const TARGET_LABELS: Readonly<Record<string, string>> = {
   product: 'نظام',
   activity: 'نشاط',
   site_setting: 'محتوى الموقع',
+  site_media: 'صورة في مكتبة الموقع',
   session: 'جلسة',
   export: 'تصدير',
 }

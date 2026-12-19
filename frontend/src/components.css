@@ -1709,6 +1709,13 @@ input[type='radio']:checked:disabled {
 .brand-dot {
   fill: var(--brand-dot);
 }
+.brand-logo {
+  display: block;
+  inline-size: auto;
+  max-inline-size: 10rem;
+  block-size: 2rem;
+  object-fit: contain;
+}
 .brand-name {
   font: var(--body-1);
   font-size: var(--text-lg);

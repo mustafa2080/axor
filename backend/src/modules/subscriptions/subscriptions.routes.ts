@@ -6,7 +6,7 @@ import { tooManyRequests, unauthorized } from '../../common/errors.js';
 import { ok } from '../../common/response.js';
 import { parseInput } from '../../common/validation.js';
 import type { TenantSubscriptionsPort } from '../../database/repositories/subscriptions.repository.js';
-import { createAuthenticate } from '../auth/authenticate.js';
+import { createAuthenticate, rateKeyOf } from '../auth/authenticate.js';
 import type { AuthService } from '../auth/auth.service.js';
 import type { Permission } from '../authz/permissions.js';
 import { authorize } from '../authz/permissions.js';
@@ -36,8 +36,11 @@ export function subscriptionsRoutes(auth: AuthService, subscriptions: TenantSubs
   }
 
   return async function registerSubscriptionRoutes(app: FastifyInstance): Promise<void> {
+    // Per signed-in user, plus one per-address ceiling for all signed-in groups (ADR-0062).
+    app.addHook('onRequest', app.officeCeiling);
     await app.register(rateLimit, {
       max: () => perInstance(60),
+      keyGenerator: rateKeyOf(auth),
       timeWindow: '1 minute',
       errorResponseBuilder: (_request, context) => tooManyRequests(Math.ceil(context.ttl / 1000)),
     });

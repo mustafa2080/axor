@@ -4,8 +4,8 @@ import cors from '@fastify/cors';
 import helmet from '@fastify/helmet';
 import rateLimit, { type FastifyRateLimitStoreCtor } from '@fastify/rate-limit';
 import Fastify from 'fastify';
-import { configureInstanceCount } from './common/rate-share.js';
-import type { FastifyError, FastifyRequest } from 'fastify';
+import { addressKey, configureInstanceCount, perInstance } from './common/rate-share.js';
+import type { FastifyError, FastifyReply, FastifyRequest } from 'fastify';
 import type { Env } from './config/env.js';
 import { AppError, tooManyRequests } from './common/errors.js';
 import { databaseUnavailable, isDatabaseBusy } from './database/errors.js';
@@ -13,6 +13,7 @@ import { SECRET_PATHS, maskIp, serializeError } from './common/log-safe.js';
 import { healthRoutes } from './modules/health/health.routes.js';
 import type { HealthDeps } from './modules/health/health.routes.js';
 import { authRoutes } from './modules/auth/auth.routes.js';
+import { rateKeyOf } from './modules/auth/authenticate.js';
 import type { AuthService } from './modules/auth/auth.service.js';
 import { catalogRoutes } from './modules/catalog/catalog.routes.js';
 import type { CatalogRepository } from './database/repositories/catalog.repository.js';
@@ -32,6 +33,9 @@ import { overviewAdminRoutes } from './modules/admin/overview-admin.routes.js';
 import type { SiteSettingsRepository } from './database/repositories/site-settings.repository.js';
 import { siteAdminRoutes } from './modules/admin/site-admin.routes.js';
 import { siteRoutes } from './modules/site/site.routes.js';
+import { mediaAdminRoutes } from './modules/admin/media-admin.routes.js';
+import { mediaRoutes } from './modules/media/media.routes.js';
+import type { MediaStore } from './modules/media/media-store.js';
 import { registerLoadShedding } from './common/load-shedding.js';
 import { createPublicCache } from './common/public-cache.js';
 import { createShortCache } from './common/short-cache.js';
@@ -43,6 +47,9 @@ import { dashboardAdminRoutes, type PlatformSettingsView } from './modules/admin
 import type { PlatformUsersAdminRepository } from './database/repositories/platform-users-admin.repository.js';
 import { platformUsersAdminRoutes } from './modules/admin/platform-users-admin.routes.js';
 import { sharedStateOf } from './config/env.js';
+import type { SystemLinksRepository } from './database/repositories/system-links.repository.js';
+import { companySystemsRoutes } from './modules/systems/company-systems.routes.js';
+import { integrationRoutes } from './modules/systems/integration.routes.js';
 
 export type AppDeps = HealthDeps & {
   /** Optional so that tests of unrelated parts do not need a database. */
@@ -68,6 +75,8 @@ export type AppDeps = HealthDeps & {
   platformUsersAdmin?: PlatformUsersAdminRepository;
   /** Editable site content: public read, and staff edit (needs `auth` for the admin routes). */
   site?: SiteSettingsRepository;
+  /** Uploaded site images (ADR-0060): public read, and the staff library (needs `auth` and `site`). */
+  media?: MediaStore;
   /**
    * `Idempotency-Key` support for the admin writes that are not repeatable (ADR-0026). Optional:
    * without it those routes behave as before and the header is ignored.
@@ -75,6 +84,11 @@ export type AppDeps = HealthDeps & {
   idempotency?: Idempotency;
   /** Shared counter store for the auth routes' rate limit (ADR-0040). Default: in memory. */
   authRateLimitStore?: FastifyRateLimitStoreCtor;
+  /**
+   * Linked systems (ADR-0063): the company panel's list and sign-in codes (needs `auth`), and the
+   * signed routes the systems call. Registered only when LINKED_SYSTEMS names at least one system.
+   */
+  systemLinks?: SystemLinksRepository;
 };
 
 export interface AppOptions {
@@ -343,6 +357,21 @@ export function buildApp(env: Env, deps: AppDeps, options: AppOptions = {}) {
         void reply.code(404).send({ error: { code: 'NOT_FOUND', message: 'Resource not found' } });
       },
     );
+    // The office ceiling (ADR-0062): signed-in groups count per user, and this ONE counter (one call,
+    // one store) caps all signed-in requests from one address together. Requests without a genuine
+    // token are skipped here: they are already counted per address by their group.
+    if (deps.auth !== undefined) {
+      const rateKey = rateKeyOf(deps.auth);
+      const ceiling = app.rateLimit({
+        max: () => perInstance(env.RATE_LIMIT_OFFICE_PER_MINUTE),
+        timeWindow: '1 minute',
+        keyGenerator: (request) => addressKey(request.ip),
+        allowList: async (request) => !(await rateKey(request)).startsWith('user:'),
+      });
+      app.decorate('officeCeiling', async (request: FastifyRequest, reply: FastifyReply) => {
+        await ceiling.call(app, request, reply);
+      });
+    }
   });
 
   // Unified error shape. Never expose stack traces or internal details.
@@ -462,7 +491,21 @@ export function buildApp(env: Env, deps: AppDeps, options: AppOptions = {}) {
     void app.register(siteRoutes(deps.site, publicCache), { prefix: '/api/v1' });
     if (deps.auth !== undefined) {
       void app.register(siteAdminRoutes(deps.auth, deps.site), { prefix: '/api/v1' });
+      if (deps.media !== undefined) {
+        void app.register(mediaAdminRoutes(deps.auth, deps.site, deps.media), { prefix: '/api/v1' });
+      }
     }
+  }
+  if (deps.media !== undefined) {
+    void app.register(mediaRoutes(deps.media), { prefix: '/api/v1' });
+  }
+  if (deps.systemLinks !== undefined && env.linkedSystems.size > 0) {
+    if (deps.auth !== undefined) {
+      void app.register(companySystemsRoutes(deps.auth, deps.systemLinks, env.linkedSystems), { prefix: '/api/v1' });
+    }
+    void app.register(integrationRoutes(deps.systemLinks, env.linkedSystems, env.SYSTEM_RATE_LIMIT_PER_MINUTE), {
+      prefix: '/api/v1',
+    });
   }
 
   return app;

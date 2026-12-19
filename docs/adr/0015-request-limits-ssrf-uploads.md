@@ -9,7 +9,7 @@
 2. **النوع:** JSON بس. `text/plain` اتشال من الـ parsers، فأي نوع تاني (نموذج `x-www-form-urlencoded` أو `multipart/form-data` أو XML أو `octet-stream`) بيرجع 415.
 3. **طول الـ path params:** `maxParamLength = 100` (الأكواد والـ UUID أقصر بكتير). الأطول بيرجع 414.
 4. **الوقت:** `requestTimeout = 30s` و`headersTimeout = 15s`، عشان العميل البطيء (slowloris) ما يفضلش ماسك اتصال.
-5. **رفع الملفات:** مش مدعوم. مفيش parser للـ multipart، وحارس ساكن بيفشل لو ظهر `@fastify/multipart` أو `multer` أو `busboy` أو `formidable` في الـ dependencies أو الـ imports. أول ميزة رفع لازم تيجي بتصميمها (حجم، أنواع بالمحتوى مش بالامتداد، تخزين برّه الـ web root، فحص).
+5. **رفع الملفات:** (2026-12-11: أول رفع اتعمل بتصميمه في ADR-0060، صور الموقع بس، من غير multipart.) مش مدعوم. مفيش parser للـ multipart، وحارس ساكن بيفشل لو ظهر `@fastify/multipart` أو `multer` أو `busboy` أو `formidable` في الـ dependencies أو الـ imports. أول ميزة رفع لازم تيجي بتصميمها (حجم، أنواع بالمحتوى مش بالامتداد، تخزين برّه الـ web root، فحص).
 6. **SSRF:** مفيش مكان في الخادم بيعمل طلب لعنوان المستخدم بيأثر فيه. الحارس الساكن (`outbound-safety.test.ts`) بيفشل لو ظهر HTTP client (`axios` أو `undici` أو `fetch(` ...) أو socket خام أو DNS أو `child_process` أو `new URL(...)` من غير `env.`. الاستثناء الوحيد دوال تحليل الـ IP في `node:net` (`isIPv4`/`isIPv6`) اللي بيستخدمها `maskIp`، ومش بتفتح اتصال.
 
 ## خارج النطاق

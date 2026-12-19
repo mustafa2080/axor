@@ -690,6 +690,13 @@
 .world-globe-still-body {
   fill: var(--bg-deep);
 }
+.world-globe-still-land {
+  fill: none;
+  stroke: var(--muted);
+  stroke-width: 1.7;
+  stroke-linecap: round;
+  opacity: 0.85;
+}
 .world-globe-still-line {
   fill: none;
   stroke: var(--rule);

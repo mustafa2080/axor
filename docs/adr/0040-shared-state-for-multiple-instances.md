@@ -1,5 +1,7 @@
 # ADR-0040: حالة مشتركة لتشغيل أكتر من نسخة من الـ API
 
+> **متعدّل جزئياً (2026-12-15) بـ ADR-0062:** حد مسارات الدخول بقى لكل عنوان قبل الجلسة (`AUTH_RATE_LIMIT_PER_MINUTE`، الافتراضي 300 بدل 30)، ولكل مستخدم على المسارات اللي محتاجة جلسة. المخزن المشترك ما اتغيّرش. شوف `docs/adr/0062-per-account-rate-limits.md`.
+
 - **الحالة:** متنفّذ (2026-11-30). الكود: `backend/src/database/repositories/shared-counters.repository.ts`، `job-leases.repository.ts`، migration `0013_shared_counters_and_job_leases`، `backend/src/server.ts`. الاختبار: `backend/src/test/multi-instance.integration.test.ts`.
 - **السياق:** قبل كده الـ runbook كان بيقول «instance واحد بس»: عدّادات محاولات الدخول وحد المعدّل في ذاكرة كل عملية، والمهام الدورية (انتهاء الاشتراكات والتنضيف) بتشتغل من كل عملية. بنسختين المهاجم بياخد ضعف المحاولات، والمهمة بتتنفذ مرتين.
 

@@ -916,6 +916,18 @@ export function createAuthService(deps: AuthServiceDeps) {
       await Promise.all([...pendingAudits, ...pendingMails]);
     },
 
+    /**
+     * The user id of a genuine, unexpired access token, or null. Only the token check, no database:
+     * it picks the rate-limit counter before `authenticate` runs (ADR-0062), never grants access.
+     */
+    async verifiedUserId(accessToken: string): Promise<string | null> {
+      try {
+        return (await accessTokens.verify(accessToken)).userId;
+      } catch {
+        return null;
+      }
+    },
+
     /** Resolves a Bearer access token to the current, database-backed identity. */
     async authenticate(accessToken: string): Promise<AuthenticatedUser> {
       const verified = await accessTokens.verify(accessToken);

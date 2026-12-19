@@ -16,7 +16,7 @@ import { subscriptionStatuses, tenantStatuses } from '../../database/schema/inde
 import { localDateString, parseCalendarDate, parseYearMonth, yearMonthOf } from '../../domain/calendar.js';
 import { hasPermission, permissionMatrix, type PlatformPermission } from '../../domain/permissions.js';
 import { requirePlatformScope, type PlatformScope } from '../../domain/platform-scope.js';
-import { createAuthenticate } from '../auth/authenticate.js';
+import { createAuthenticate, rateKeyOf } from '../auth/authenticate.js';
 import type { AuthService } from '../auth/auth.service.js';
 import { contactFields, sentFields, staffNoteField } from '../company/contact-schema.js';
 
@@ -145,8 +145,11 @@ export function dashboardAdminRoutes(
   }
 
   return async function registerDashboardAdminRoutes(app: FastifyInstance): Promise<void> {
+    // Per signed-in user, plus one per-address ceiling for all signed-in groups (ADR-0062).
+    app.addHook('onRequest', app.officeCeiling);
     await app.register(rateLimit, {
       max: () => perInstance(120),
+      keyGenerator: rateKeyOf(auth),
       timeWindow: '1 minute',
       errorResponseBuilder: (_request, context) => tooManyRequests(Math.ceil(context.ttl / 1000)),
     });

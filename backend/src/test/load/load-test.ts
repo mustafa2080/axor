@@ -25,7 +25,7 @@ import { existsSync, mkdtempSync, readFileSync, writeFileSync } from 'node:fs';
 import http from 'node:http';
 import { tmpdir } from 'node:os';
 import path from 'node:path';
-import { fileURLToPath } from 'node:url';
+import { fileURLToPath, pathToFileURL } from 'node:url';
 import mysql, { type RowDataPacket } from 'mysql2/promise';
 import { createAccessTokenService } from '../../modules/auth/access-token.js';
 import { hashPassword } from '../../modules/auth/password.js';
@@ -155,7 +155,7 @@ async function startServers(databaseUrl: string): Promise<Server[]> {
   const servers: Server[] = [];
   for (let i = 0; i < INSTANCES; i += 1) {
     const port = BASE_PORT + i;
-    const child = spawn(process.execPath, ['--import', path.join(here, 'probe.mjs'), 'dist/server.js'], {
+    const child = spawn(process.execPath, ['--import', pathToFileURL(path.join(here, 'probe.mjs')).href, 'dist/server.js'], {
       cwd: backendRoot,
       stdio: ['ignore', 'ignore', 'inherit'],
       env: {

@@ -42,6 +42,7 @@ const BODYLESS_WRITES = new Set([
   'post /members/:id/enable',
   'post /admin/subscriptions/:id/cancel',
   'post /subscriptions/:productCode/cancel',
+  'post /company/systems/:code/sign-in', // the system is the code in the path, the user is the caller (ADR-0063)
 ]);
 
 describe('request schemas', () => {
@@ -102,6 +103,8 @@ const BOUNDED_BY_DESIGN = new Set([
   'get /admin/site/home', // the same single row, for the editor
   'get /site/pages/:key', // one row of four known pages: faq, contact, terms, privacy (ADR-0028)
   'get /admin/site/pages/:key', // the same single row, for the editor
+  'get /media/:name', // one file, by its exact name (ADR-0060)
+  'get /admin/media', // the image library, newest 300 at most (MAX_LISTED in media-store.ts)
   // Round 5 (ADR-0049):
   'get /company/profile', // one object: the caller's own company
   'get /admin/dashboard', // fixed-size aggregate: counters only
@@ -115,6 +118,9 @@ const BOUNDED_BY_DESIGN = new Set([
   'get /admin/platform-users', // platform staff: a handful of rows, capped at 500 in the query
   'get /admin/exports/companies.csv', // capped at EXPORT_MAX_ROWS, streamed in batches, audited, 10/minute
   'get /admin/exports/renewals.csv', // the same cap, stream and audit
+  'get /company/systems', // one row per configured linked system (LINKED_SYSTEMS), a handful (ADR-0063)
+  'get /integrations/:code/tenants/:tenantId', // one company's state, not a list (ADR-0063)
+  'get /integrations/:code/tenants/:tenantId/users/:userId', // one user's state, not a list (ADR-0063)
 ]);
 
 // Known gaps, on purpose in a separate list: the test fails when one is fixed, so it gets removed.

@@ -10,6 +10,8 @@ import { NavIcon } from './NavIcon.tsx'
 import { navIconKind } from '../lib/nav-icon-kind.ts'
 import { SkipLink } from './SkipLink.tsx'
 import { BrandMark, CircuitTrace, GridBackdrop } from './ui.tsx'
+import { LAYOUT_TEXT } from '../lib/page-texts.ts'
+import { usePageTexts, useSiteTexts } from '../public/useSiteTexts.ts'
 
 // سنة الحقوق بتتحسب مرة واحدة وقت تحميل الصفحة (مش في كل render).
 const COPYRIGHT_YEAR = new Date().getFullYear()
@@ -20,13 +22,6 @@ const MENU_EXIT_MS = 300
 type MenuState = 'closed' | 'open' | 'closing'
 /** الإغلاق مرحلتين: `closing` (اللوحة بتتلاشى) ← `closed`. اللي مش مفتوحة مبتتغيّرش. */
 const leave = (state: MenuState): MenuState => (state === 'open' ? 'closing' : state)
-/** أعمدة روابط الـ footer: كلها صفحات موجودة فعلاً (نفس قوائم `public-nav.ts`). */
-const FOOTER_GROUPS = [
-  { title: 'الموقع', links: PUBLIC_NAV },
-  { title: 'معلومات', links: PUBLIC_INFO_LINKS },
-  { title: 'الحساب', links: PUBLIC_ACCOUNT_LINKS },
-] as const
-
 /**
  * إطار الصفحات العامة (ADR-0023 وADR-0057، المرجع قسم 4): شريط تنقل زجاجي ثابت فوق (العلامة، مجموعة روابط
  * على شكل كبسولة، «دخول»، الإجراء الرئيسي، تبديل الوضع) + المحتوى + footer كحلي غامق في الوضعين عليه خط
@@ -48,6 +43,14 @@ export function PublicLayout({
   children: ReactNode
 }) {
   const [menu, setMenu] = useState<MenuState>('closed')
+  const t = usePageTexts('layout', LAYOUT_TEXT)
+  const { logo } = useSiteTexts()
+  // أعمدة روابط الـ footer: كلها صفحات موجودة فعلاً (نفس قوائم `public-nav.ts`).
+  const footerGroups = [
+    { title: t.footerSite, links: PUBLIC_NAV },
+    { title: t.footerInfo, links: PUBLIC_INFO_LINKS },
+    { title: t.footerAccount, links: PUBLIC_ACCOUNT_LINKS },
+  ]
   const open = menu === 'open'
   const [scrolled, setScrolled] = useState(false)
   const toggle = useRef<HTMLButtonElement>(null)
@@ -110,7 +113,7 @@ export function PublicLayout({
         </svg>
         <div className="site-nav-inner">
           <a href={MARKETING_PATHS.home} className="site-brand" aria-label="AXOR، الرئيسية" onClick={close}>
-            <BrandMark />
+            <BrandMark logo={logo} />
           </a>
           <nav className="site-links" aria-label="التنقل الرئيسي">
             <span className="site-links-group">
@@ -128,10 +131,10 @@ export function PublicLayout({
               {home || variant !== null ? <AiOrb /> : null}
               <a href={LOGIN_HREF} aria-current={current(LOGIN_HREF)}>
                 <NavIcon kind="login" />
-                دخول
+                {t.login}
               </a>
               <a className="btn btn-primary" href={MARKETING_PATHS.plans}>
-                ابدأ تجربتك
+                {t.cta}
                 <NavIcon kind="cta" />
               </a>
             </span>
@@ -164,7 +167,7 @@ export function PublicLayout({
           {menu === 'closed' ? <span className="ai-orb-menu" /> : <AiOrb className="ai-orb-menu" />}
           <p className="site-panel-tag">
             <span className="latin-caps">AXOR</span>
-            <span>أنظمة شركتك تحت حساب واحد</span>
+            <span>{t.menuTag}</span>
           </p>
         </div>
         <ul className="site-panel-links">
@@ -188,12 +191,12 @@ export function PublicLayout({
         </ul>
         <span className="site-panel-actions">
           <a className="btn btn-primary" href={MARKETING_PATHS.plans} onClick={close}>
-            ابدأ تجربتك
+            {t.cta}
             <NavIcon kind="cta" />
           </a>
           <a className="btn" href={LOGIN_HREF} onClick={close}>
             <NavIcon kind="login" />
-            دخول
+            {t.login}
           </a>
         </span>
       </nav>
@@ -204,16 +207,16 @@ export function PublicLayout({
         <CircuitTrace variant="line" className="site-footer-trace" />
         <div className="site-footer-inner">
           <div className="site-footer-brand">
-            <BrandMark />
-            <p className="site-footer-note">أنظمة شركتك تحت حساب واحد: سجّل مرة، واختار الأنظمة والباقات اللي تناسبك.</p>
+            <BrandMark logo={logo} />
+            <p className="site-footer-note">{t.footerNote}</p>
             {tagline === null || tagline.trim() === '' ? null : <p className="site-footer-tagline latin-caps">{tagline}</p>}
             <a className="btn btn-primary site-footer-cta" href={MARKETING_PATHS.plans}>
-              ابدأ تجربتك
+              {t.cta}
               <IconChevronForward size={16} />
             </a>
           </div>
           <nav className="site-footer-links" aria-label="روابط الموقع">
-            {FOOTER_GROUPS.map((group) => (
+            {footerGroups.map((group) => (
               <div className="site-footer-group" key={group.title}>
                 <p className="site-footer-title">{group.title}</p>
                 <ul>
@@ -230,7 +233,7 @@ export function PublicLayout({
           </nav>
         </div>
         <div className="site-footer-base">
-          <p className="site-footer-legal">© {COPYRIGHT_YEAR} AXOR. كل الحقوق محفوظة.</p>
+          <p className="site-footer-legal">© {COPYRIGHT_YEAR} AXOR. {t.rights}</p>
         </div>
         <p className="site-footer-word latin-caps" aria-hidden="true">
           AXOR

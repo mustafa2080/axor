@@ -74,7 +74,20 @@ const FEATURE_LABELS: Readonly<Record<string, string>> = {
   webhooks: 'Webhooks',
   barcode: 'الباركود',
   mobile_app: 'تطبيق الموبايل',
+  // أقسام نظام الشحن اللي الباقة بتفتحها (ADR-0059 §3). الشحنات والمستخدمين والإعدادات أساسية في كل باقة.
+  module_dashboard: 'قسم لوحة التحكم',
+  module_reps: 'قسم المناديب',
+  module_zones: 'قسم المناطق والأسعار',
+  module_inventory: 'قسم المخزن',
+  module_business_clients: 'قسم العملاء التجاريين',
+  module_finance: 'قسم الحسابات المالية',
+  module_team: 'قسم الفريق',
+  module_tools: 'قسم الأدوات',
+  module_smart_analytics: 'التحليل الذكي',
 }
+
+/** أكواد الميزات المعروفة، عشان لوحة التحكم تقترحها بدل ما الموظف يكتبها من دماغه. */
+export const KNOWN_FEATURE_CODES: readonly string[] = Object.keys(FEATURE_LABELS)
 
 /** الكلمتين الوحيدتين لحالة ميزة في باقة، في الموقع العام ولوحة الشركة ولوحة التحكم. */
 export const FEATURE_STATE = { on: 'متاحة', off: 'غير متاحة' } as const
