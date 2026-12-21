@@ -1,6 +1,10 @@
 import { describe, expect, it } from 'vitest'
+/// <reference types="node" />
+import { readFileSync } from 'node:fs'
+import path from 'node:path'
 import {
   PAGE_KEYS,
+  PAGE_MAX,
   fromDraft,
   isRealDay,
   pageProblem,
@@ -172,5 +176,69 @@ describe('sitePageOf', () => {
     for (const hash of ['#/site?page=home', '#/site?page=', '#/site?page=constructor', '#/site?page=FAQ', '#/site?x=faq', '']) {
       expect(sitePageOf(hash), hash).toBeNull()
     }
+  })
+})
+
+// حدود الأطوال والأعداد مكتوبة مرتين: هنا (PAGE_MAX) وفي مخططات zod بتاعة الخادم. الخادم هو المرجع، فالاختبار
+// بيقرا ملفه كنص (زي اختبار قايمة الصور في home-content.test.ts) ويقارن، عشان أي تغيير في طرف واحد يوقعه.
+const SERVER_FILE = path.resolve(import.meta.dirname, '../../../backend/src/modules/site/page-content.ts')
+
+/** حدود الخادم من نص ملفه. أي نمط ما اتلقاش يرمي خطأ، عشان الاختبار ما ينجحش وهو مش بيقارن حاجة. */
+function serverLimits(source: string): Record<keyof typeof PAGE_MAX, number> {
+  const block = (from: string, to: string): string => {
+    const start = source.indexOf(`export const ${from}`)
+    const end = source.indexOf(`export const ${to}`, start)
+    if (start === -1 || end === -1) throw new Error(`Cannot find ${from}..${to} in the server file`)
+    return source.slice(start, end)
+  }
+  const grab = (text: string, pattern: RegExp): number[] => {
+    const match = pattern.exec(text)
+    if (match === null) throw new Error(`Not found in the server file: ${String(pattern)}`)
+    return match.slice(1).map((n) => Number(n.replace(/_/g, '')))
+  }
+  const one = (text: string, pattern: RegExp): number => grab(text, pattern)[0] ?? Number.NaN
+
+  const faq = block('faqSchema', 'contactSchema')
+  const contact = block('contactSchema', 'legalSchema')
+  const legal = block('legalSchema', 'textsSchema')
+
+  // العنوان نفس الحد في الصفحات التلاتة.
+  const titles = [faq, contact, legal].map((text) => one(text, /title: line\((\d+)\)/))
+  if (new Set(titles).size !== 1) throw new Error(`The server uses different title limits: ${titles.join(', ')}`)
+
+  const [answerParagraph = Number.NaN, answerParagraphs = Number.NaN] = grab(faq, /answer: z\.array\(paragraph\((\d+)\)\)\.min\(1\)\.max\((\d+)\)/)
+  const [sectionParagraph = Number.NaN, sectionParagraphs = Number.NaN] = grab(legal, /paragraphs: z\.array\(paragraph\((\d+)\)\)\.min\(1\)\.max\((\d+)\)/)
+  // عدد العناصر في القايمة الخارجية: آخر `.min(1).max(N)` قبل `.refine(withinBudget`.
+  const outerCount = /\.min\(1\)\s*\.max\((\d+)\),\s*\}\)\s*\.refine\(withinBudget/
+
+  return {
+    title: titles[0] ?? Number.NaN,
+    faqItems: one(faq, outerCount),
+    question: one(faq, /question: line\((\d+)\)/),
+    answerParagraphs,
+    answerParagraph,
+    intro: one(contact, /intro: line\((\d+)\)/),
+    details: one(contact, /details: z\.array\(.*\)\.max\((\d+)\)/),
+    detailLabel: one(contact, /label: line\((\d+)\)/),
+    detailValue: one(contact, /\bvalue: line\((\d+)\)/),
+    sections: one(legal, outerCount),
+    heading: one(legal, /heading: line\((\d+)\)/),
+    sectionParagraphs,
+    sectionParagraph,
+    total: one(source, /MAX_PAGE_CHARS = ([\d_]+)/),
+  }
+}
+
+describe('limits stay in step with the API (ADR-0028)', () => {
+  const source = readFileSync(SERVER_FILE, 'utf8')
+
+  it('uses the same length and count limits as the server schemas', () => {
+    expect(serverLimits(source)).toEqual(PAGE_MAX)
+  })
+
+  it('notices when a limit differs on one side', () => {
+    const drifted = source.replace('question: line(160)', 'question: line(161)')
+    expect(drifted).not.toBe(source)
+    expect(serverLimits(drifted)).not.toEqual(PAGE_MAX)
   })
 })
