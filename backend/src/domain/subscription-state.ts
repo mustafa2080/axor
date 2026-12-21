@@ -4,6 +4,17 @@ import type { SubscriptionStatus, TenantStatus } from '../database/schema/index.
 // "may this company use the system right now?" answer goes through here so the rules live in one
 // tested place (TASKS.md 4.1: no duplicated subscription logic).
 
+/**
+ * The statuses of a running subscription: it gives access for as long as its end date is in the
+ * future (`isEntitled`). The expiry sweep, the renewal reminders and the staff figures read this
+ * list instead of retyping it, so they cannot disagree about what "running" means.
+ */
+export const RUNNING_SUBSCRIPTION_STATUSES = ['trialing', 'active'] as const satisfies readonly SubscriptionStatus[];
+
+export function isRunningStatus(status: SubscriptionStatus): boolean {
+  return (RUNNING_SUBSCRIPTION_STATUSES as readonly SubscriptionStatus[]).includes(status);
+}
+
 const transitions: Record<SubscriptionStatus, readonly SubscriptionStatus[]> = {
   trialing: ['active', 'canceled', 'expired'],
   // active -> active is a renewal / new period end set by staff.
@@ -33,7 +44,7 @@ export interface EntitlementInput {
  * not run yet. A missing end date never grants access.
  */
 export function isEntitled(subscription: EntitlementInput, now: Date): boolean {
-  if (subscription.status !== 'trialing' && subscription.status !== 'active') return false;
+  if (!isRunningStatus(subscription.status)) return false;
   return subscription.currentPeriodEnd !== null && subscription.currentPeriodEnd.getTime() > now.getTime();
 }
 

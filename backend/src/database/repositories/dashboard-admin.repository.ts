@@ -15,10 +15,10 @@ import {
   type YearMonth,
 } from '../../domain/calendar.js';
 import { companyHealthOf, type CompanyHealth } from '../../domain/company-health.js';
-import { resolveUserSeatLimit } from '../../domain/entitlements.js';
+import { resolveUserSeatLimit, SEAT_HOLDING_USER_STATUSES } from '../../domain/entitlements.js';
 import type { PlatformScope } from '../../domain/platform-scope.js';
 import { renewalOf, type Renewal } from '../../domain/renewal.js';
-import { isEntitled } from '../../domain/subscription-state.js';
+import { isEntitled, RUNNING_SUBSCRIPTION_STATUSES } from '../../domain/subscription-state.js';
 import type { Database, RowDataPacket } from '../client.js';
 import {
   auditLogs,
@@ -463,7 +463,10 @@ export function createDashboardAdminRepository(
     const limit = resolveUserSeatLimit(
       views.map((view) => ({ entitled: view.entitled, limits: view.version?.limits ?? null })),
     );
-    const seats = { used: members.active + members.invited, limit: limit.kind === 'max' ? limit.max : null };
+    const seats = {
+      used: SEAT_HOLDING_USER_STATUSES.reduce((total, status) => total + members[status], 0),
+      limit: limit.kind === 'max' ? limit.max : null,
+    };
     const lastMemberActivityAt = toDate(activity?.at ?? null);
     const { id: companyId, name, status, closedAt, createdAt, staffNote, ...contact } = company;
     return {
@@ -510,7 +513,7 @@ export function createDashboardAdminRepository(
       const end14 = endOfDayIn(now, 14);
       const end30 = endOfDayIn(now, 30);
       const end = subscriptions.currentPeriodEnd;
-      const running = sql`${subscriptions.status} in ('trialing', 'active') and ${end} > ${now}`;
+      const running = sql`${inArray(subscriptions.status, RUNNING_SUBSCRIPTION_STATUSES)} and ${end} > ${now}`;
       const trial = sql`${subscriptions.status} = 'trialing' and ${end} > ${now}`;
       const sum = (condition: SQL) => sql<number>`coalesce(sum(${condition}), 0)`.mapWith(Number);
       const [companyRows, subscriptionRows, due, seats] = await Promise.all([
@@ -540,7 +543,7 @@ export function createDashboardAdminRepository(
         db
           .select({ n: countAll })
           .from(users)
-          .where(and(isNotNull(users.tenantId), inArray(users.status, ['active', 'invited']))),
+          .where(and(isNotNull(users.tenantId), inArray(users.status, SEAT_HOLDING_USER_STATUSES))),
       ]);
       const figures = due[0];
       return {
@@ -703,7 +706,7 @@ export function createDashboardAdminRepository(
           n: countAll.as('n'),
         })
         .from(subscriptions)
-        .where(and(gt(end, now), lt(end, horizon), inArray(subscriptions.status, ['trialing', 'active'])))
+        .where(and(gt(end, now), lt(end, horizon), inArray(subscriptions.status, RUNNING_SUBSCRIPTION_STATUSES)))
         .groupBy(sql`1`, subscriptions.status, subscriptions.planId, subscriptions.pinnedPlanVersionId)
         .as('grouped');
       const rows = await db

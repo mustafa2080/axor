@@ -3,7 +3,7 @@ import { conflict, forbidden, notFound, planLimitReached, unauthorized } from '.
 import { uuidv7 } from '../../common/id.js';
 import type { TenantScope } from '../../domain/tenant-scope.js';
 import { canAssignRole, canManageMember } from '../../domain/member-policy.js';
-import { hasFreeSeat, resolveUserSeatLimit } from '../../domain/entitlements.js';
+import { hasFreeSeat, resolveUserSeatLimit, SEAT_HOLDING_USER_STATUSES } from '../../domain/entitlements.js';
 import { assertTenantActive } from './tenant-guard.js';
 import type { Database } from '../client.js';
 import { retryOnDeadlock } from '../retry.js';
@@ -142,7 +142,7 @@ export function createMembersRepository(db: Database['db'], clock: () => Date = 
         const [row] = await tx
           .select({ occupied: count() })
           .from(users)
-          .where(and(eq(users.tenantId, scope.tenantId), inArray(users.status, ['active', 'invited'])));
+          .where(and(eq(users.tenantId, scope.tenantId), inArray(users.status, SEAT_HOLDING_USER_STATUSES)));
         return { used: row?.occupied ?? 0, limit: limit.kind === 'max' ? limit.max : null };
       });
     },
@@ -245,7 +245,7 @@ export function createMembersRepository(db: Database['db'], clock: () => Date = 
               .select({ occupied: count() })
               .from(users)
               .where(
-                and(eq(users.tenantId, scope.tenantId), inArray(users.status, ['active', 'invited'])),
+                and(eq(users.tenantId, scope.tenantId), inArray(users.status, SEAT_HOLDING_USER_STATUSES)),
               );
             if (!hasFreeSeat(limit, row?.occupied ?? 0)) throw planLimitReached(USER_LIMIT_MESSAGE);
           }

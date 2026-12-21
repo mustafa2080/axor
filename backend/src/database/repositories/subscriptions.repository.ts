@@ -8,6 +8,8 @@ import {
   canTransition,
   isCancelable,
   isEntitled,
+  isRunningStatus,
+  RUNNING_SUBSCRIPTION_STATUSES,
 } from '../../domain/subscription-state.js';
 import { DEFAULT_PLATFORM_TIME_ZONE } from '../../domain/calendar.js';
 import { renewalOf, type Renewal } from '../../domain/renewal.js';
@@ -518,7 +520,7 @@ export function createSubscriptionsRepository(
             .from(subscriptions)
             .where(
               and(
-                inArray(subscriptions.status, ['trialing', 'active']),
+                inArray(subscriptions.status, RUNNING_SUBSCRIPTION_STATUSES),
                 or(lte(subscriptions.currentPeriodEnd, at), isNull(subscriptions.currentPeriodEnd)),
               ),
             )
@@ -742,7 +744,7 @@ export function createSubscriptionsRepository(
           periodEnd = input.until;
         } else {
           const running =
-            (row.sub.status === 'active' || row.sub.status === 'trialing') &&
+            isRunningStatus(row.sub.status) &&
             previous !== null &&
             previous.getTime() > now.getTime();
           periodEnd = addDays(running ? previous : now, input.days ?? 0);

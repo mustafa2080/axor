@@ -1,9 +1,15 @@
-import type { PlanLimits } from '../database/schema/index.js';
+import type { PlanLimits, UserStatus } from '../database/schema/index.js';
 
 /**
  * What a company's plans allow, as pure functions (ADR-0012). No database here: the repositories
  * load the subscriptions and call these, so the rules can be tested with plain objects.
  */
+
+/**
+ * The statuses of a company member who holds a seat: active and invited people count against the
+ * `users` limit, disabled ones do not. Every count of "seats in use" reads this list.
+ */
+export const SEAT_HOLDING_USER_STATUSES = ['active', 'invited'] as const satisfies readonly UserStatus[];
 
 /** The plan-limit key that caps how many people a company may have. */
 export const USERS_LIMIT_KEY = 'users';

@@ -3,7 +3,7 @@ import { alias } from 'drizzle-orm/mysql-core';
 import { forbidden, notFound, unauthorized } from '../../common/errors.js';
 import { uuidv7 } from '../../common/id.js';
 import { DEFAULT_PLATFORM_TIME_ZONE } from '../../domain/calendar.js';
-import { resolveUserSeatLimit } from '../../domain/entitlements.js';
+import { resolveUserSeatLimit, SEAT_HOLDING_USER_STATUSES } from '../../domain/entitlements.js';
 import type { TenantScope } from '../../domain/tenant-scope.js';
 import type { Database } from '../client.js';
 import { auditLogs, products, subscriptions, tenants, users, type TenantRole, type TenantStatus } from '../schema/index.js';
@@ -120,7 +120,7 @@ export function createCompanyProfileRepository(
     const [seats] = await exec
       .select({ occupied: count() })
       .from(users)
-      .where(and(eq(users.tenantId, scope.tenantId), inArray(users.status, ['active', 'invited'])));
+      .where(and(eq(users.tenantId, scope.tenantId), inArray(users.status, SEAT_HOLDING_USER_STATUSES)));
     const limit = resolveUserSeatLimit(
       subscriptions.map((item) => ({ entitled: item.entitled, limits: item.version?.limits ?? null })),
     );

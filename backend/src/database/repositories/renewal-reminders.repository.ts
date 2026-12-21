@@ -1,5 +1,6 @@
 import { and, asc, eq, gt, inArray, lt, or } from 'drizzle-orm';
 import { uuidv7 } from '../../common/id.js';
+import { RUNNING_SUBSCRIPTION_STATUSES } from '../../domain/subscription-state.js';
 import type { Database } from '../client.js';
 import { isDuplicateEntry } from '../errors.js';
 import { products, renewalReminders, subscriptions, tenants, users, type SubscriptionStatus } from '../schema/index.js';
@@ -41,7 +42,7 @@ export function createRenewalRemindersRepository(db: Database['db']) {
           and(
             gt(subscriptions.currentPeriodEnd, query.from),
             lt(subscriptions.currentPeriodEnd, query.before),
-            inArray(subscriptions.status, ['trialing', 'active']),
+            inArray(subscriptions.status, RUNNING_SUBSCRIPTION_STATUSES),
             query.after === undefined
               ? undefined
               : or(
