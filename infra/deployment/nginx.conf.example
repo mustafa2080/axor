@@ -29,6 +29,7 @@ map $uri $axor_cache_control {
     ~^/api/     "";
     ~^/assets/  "public, max-age=31536000, immutable";
     ~^/images/  "public, max-age=86400";
+    ~^/models/  "public, max-age=86400";
     ~^/(favicon\.svg|favicon-32\.png|apple-touch-icon\.png|icons\.svg)$  "public, max-age=86400";
     ~^/(theme-init|legacy-links)\.js$  "public, max-age=3600";
     default     "no-cache";
@@ -75,11 +76,14 @@ server {
     # Compress the text files of the frontend. HTML is always included. JSON is left out on purpose:
     # API answers can carry tokens, and compressing a secret next to attacker-chosen text is what
     # the BREACH attack needs. Fonts (woff2) and images are already compressed.
+    # The guide robot model (.glb, ADR-0058) is a public static file, so it is compressed too: about a
+    # third of its size. The stock mime.types of nginx does not know .glb, so location /models/ below
+    # gives it a type, and that type is what gzip_types matches.
     gzip on;
     gzip_comp_level 5;
     gzip_min_length 1024;
     gzip_vary on;
-    gzip_types text/css application/javascript text/javascript image/svg+xml application/xml text/plain;
+    gzip_types text/css application/javascript text/javascript image/svg+xml application/xml text/plain model/gltf-binary;
 
     # Built frontend (frontend/dist), ADR-0055. One HTML file per public page, written at build
     # time: / -> index.html, /plans -> plans.html, /systems/stark -> systems/stark.html. The
@@ -109,6 +113,10 @@ server {
         try_files $uri =404;
     }
     location /images/ {
+        try_files $uri =404;
+    }
+    location /models/ {
+        types { model/gltf-binary glb; }
         try_files $uri =404;
     }
     # A system page that has no HTML of its own yet (a product added after the last build) gets

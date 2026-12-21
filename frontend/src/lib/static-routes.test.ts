@@ -65,4 +65,11 @@ describe('the example reverse proxy states the same rules', () => {
     // API answers are not compressed (BREACH): JSON stays out of gzip_types.
     expect(/gzip_types ([^;]+);/.exec(nginx)?.[1]).not.toContain('json')
   })
+
+  it('compresses and caches the guide robot model, and gives it its own type (ADR-0058)', () => {
+    // nginx does not know .glb by default: the type is set for /models/ only, and gzip_types matches it.
+    expect(nginx).toMatch(/location \/models\/ \{\s*types \{ model\/gltf-binary glb; \}\s*try_files \$uri =404;\s*\}/)
+    expect(/gzip_types ([^;]+);/.exec(nginx)?.[1]).toContain('model/gltf-binary')
+    expect(nginx).toMatch(/~\^\/models\/\s+"public, max-age=86400";/)
+  })
 })
