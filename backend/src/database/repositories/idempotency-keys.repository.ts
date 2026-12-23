@@ -2,6 +2,7 @@ import { and, eq, lt } from 'drizzle-orm';
 import { uuidv7 } from '../../common/id.js';
 import type { Database } from '../client.js';
 import { isDuplicateEntry } from '../errors.js';
+import { retryOnDeadlock } from '../retry.js';
 import { idempotencyKeys } from '../schema/index.js';
 
 /** How a call to `begin` ended (ADR-0026). */
@@ -31,24 +32,29 @@ export function createIdempotencyKeysRepository(db: Database['db']) {
      * the same key arrive together, so exactly one gets `started`. Expired rows and unfinished
      * reservations older than `staleAfterMs` are removed first, so a crashed request cannot block
      * a key for ever (at the cost that the abandoned work may then run a second time).
+     *
+     * InnoDB deadlocks simultaneous inserts of a key whose row was just deleted. Each statement here
+     * is its own transaction, so a victim wrote nothing and simply runs again.
      */
     async begin(input: IdempotencyBeginInput): Promise<IdempotencyBegin> {
       const id = uuidv7();
       // Two rounds: a row removed between our insert and our read means "try the insert again".
       for (let round = 0; round < 2; round += 1) {
         try {
-          await db.insert(idempotencyKeys).values({
-            id,
-            actorUserId: input.actorUserId,
-            key: input.key,
-            requestHash: input.requestHash,
-            state: 'in_progress',
-            // Both times come from the application clock. The column default would use the
-            // database server's local time, which this driver reads as UTC (timezone 'Z'), so the
-            // staleness check below would compare two different clocks.
-            createdAt: input.now,
-            expiresAt: new Date(input.now.getTime() + input.ttlMs),
-          });
+          await retryOnDeadlock(async () =>
+            db.insert(idempotencyKeys).values({
+              id,
+              actorUserId: input.actorUserId,
+              key: input.key,
+              requestHash: input.requestHash,
+              state: 'in_progress',
+              // Both times come from the application clock. The column default would use the
+              // database server's local time, which this driver reads as UTC (timezone 'Z'), so the
+              // staleness check below would compare two different clocks.
+              createdAt: input.now,
+              expiresAt: new Date(input.now.getTime() + input.ttlMs),
+            }),
+          );
           return { kind: 'started', id };
         } catch (error) {
           if (!isDuplicateEntry(error)) throw error;
@@ -73,7 +79,7 @@ export function createIdempotencyKeysRepository(db: Database['db']) {
         const abandoned =
           row.state === 'in_progress' && row.createdAt.getTime() <= input.now.getTime() - input.staleAfterMs;
         if (expired || abandoned) {
-          await db.delete(idempotencyKeys).where(eq(idempotencyKeys.id, row.id));
+          await retryOnDeadlock(async () => db.delete(idempotencyKeys).where(eq(idempotencyKeys.id, row.id)));
           continue;
         }
         if (row.requestHash !== input.requestHash) return { kind: 'mismatch' };

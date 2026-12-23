@@ -117,6 +117,21 @@ describe('begin', () => {
     expect(await rows()).toHaveLength(1);
   });
 
+  // InnoDB deadlocks simultaneous inserts of a key whose row was just deleted, and every victim used
+  // to get a 500. One round caught it about 7 times in 10, so 20 rounds do not miss it.
+  it('simultaneous requests right after the key was given back or expired: one starts, none fails', async () => {
+    const t0 = new Date();
+    for (let round = 0; round < 20; round += 1) {
+      await db.delete(schema.idempotencyKeys);
+      const expired = round % 2 === 1;
+      if (expired) await store.begin(input({ now: new Date(t0.getTime() - 2 * HOUR), ttlMs: HOUR }));
+      const results = await Promise.all(Array.from({ length: 10 }, () => store.begin(input({ now: t0 }))));
+      expect(results.filter((r) => r.kind === 'started')).toHaveLength(1);
+      expect(results.filter((r) => r.kind === 'in_progress')).toHaveLength(9);
+      expect(await rows()).toHaveLength(1);
+    }
+  });
+
   it('an expired answer is forgotten: the key starts fresh, even with different content', async () => {
     const t0 = new Date();
     const first = await store.begin(input({ now: t0, ttlMs: HOUR }));

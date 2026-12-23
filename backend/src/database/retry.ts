@@ -1,3 +1,5 @@
+import { setTimeout as sleep } from 'node:timers/promises';
+
 /** MariaDB/InnoDB deadlock (errno 1213), however many wrappers the driver/ORM put around it. */
 export function isDeadlock(error: unknown): boolean {
   let current: unknown = error;
@@ -20,6 +22,8 @@ export async function retryOnDeadlock<T>(work: () => Promise<T>, attempts = 4): 
       return await work();
     } catch (error) {
       if (attempt >= attempts || !isDeadlock(error)) throw error;
+      // Victims that all restart at the same moment deadlock each other again: spread them out.
+      await sleep(Math.random() * 10 * attempt);
     }
   }
 }
