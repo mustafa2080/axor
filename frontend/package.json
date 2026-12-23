@@ -17,7 +17,7 @@
     "@fontsource/ibm-plex-sans-arabic": "^5.3.1",
     "@fontsource/ibm-plex-sans-condensed": "^5.3.1",
     "@fontsource/readex-pro": "5.3.1",
-    "lucide-react": "1.88.0",
+    "lucide-react": "1.94.0",
     "react": "^19.3.1",
     "react-dom": "^19.3.1",
     "three": "0.187.0"
