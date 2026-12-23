@@ -53,8 +53,25 @@ jobs:
       - name: Install (lockfile must be up to date)
         run: pnpm install --frozen-lockfile
 
-      - name: Check (typecheck, lint, test, build)
-        run: pnpm check
+      # The same commands as `pnpm check`, one step each: a failure names its step, and Vitest can put
+      # the failing test on the run page (it cannot under `pnpm -r`, which prefixes every line).
+      - name: Secret scan and script tests
+        run: pnpm secret-scan && pnpm test:scripts
+
+      - name: Typecheck and lint
+        run: pnpm typecheck && pnpm lint
+
+      - name: Backend tests
+        run: pnpm --filter backend test
+
+      # Also after a failure above, so one run shows everything that is broken.
+      - name: Frontend tests
+        if: ${{ !cancelled() }}
+        run: pnpm --filter frontend test
+
+      - name: Build
+        if: ${{ !cancelled() }}
+        run: pnpm build
 
       # Browser journeys: the real API on the job's throwaway database plus the frontend built by
       # the step above, driven in the Chrome that ships with the runner image (no browser download).
