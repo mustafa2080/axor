@@ -146,7 +146,7 @@ export function errorMessage(
         : 'انتهت الجلسة. سجّل الدخول من جديد.'
     case 'FORBIDDEN':
       return context === 'login'
-        ? 'الطلب اتمنع (أصل غير موثوق). افتح اللوحة من http://localhost:5173.'
+        ? 'الدخول اتمنع من العنوان ده. افتح المنصة من عنوانها الأصلي وجرّب تاني.'
         : 'مش مسموح لك بالعملية دي.'
     case 'CONFLICT':
       if (context === 'member') {

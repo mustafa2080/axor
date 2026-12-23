@@ -51,7 +51,14 @@ const DIGEST_FILES = new Set([
   // Linked systems (ADR-0063): the stored hash of a sign-in code, and the body hash in a request signature.
   'database/repositories/system-links.repository.ts',
   'modules/systems/request-signature.ts',
+  // Second factor for platform staff (ADR-0064): the stored hash of a one-time recovery code
+  // (50 random bits, sha256). Never a password.
+  'modules/auth/totp.ts',
 ]);
+// The only file allowed to use a cipher: it seals the TOTP secret (AES-256-GCM, key from the
+// environment) because the server must read that secret back to compute codes. A password is never
+// passed through it; passwords stay Argon2id-only in password.ts.
+const CIPHER_FILES = new Set(['modules/auth/totp.ts']);
 
 describe('password storage guard', () => {
   it('finds the production files, so the checks below are not vacuous', () => {
@@ -73,6 +80,7 @@ describe('password storage guard', () => {
 
   it('never uses a cipher, so no password can be stored reversibly', () => {
     for (const file of productionFiles()) {
+      if (CIPHER_FILES.has(file)) continue;
       expect(code(file), `${file} uses reversible encryption`).not.toMatch(
         /\b(createCipher|createDecipher|createCipheriv|createDecipheriv|publicEncrypt|privateDecrypt|privateEncrypt|publicDecrypt)\b|subtle\s*\.\s*(encrypt|decrypt)\b/,
       );
@@ -114,7 +122,13 @@ describe('password storage guard', () => {
       }
     }
     // password_hash holds the Argon2id string; password_changed_at is a timestamp;
-    // must_change_password is a flag (ADR-0048).
-    expect(passwordish.sort()).toEqual(['must_change_password', 'password_changed_at', 'password_hash']);
+    // must_change_password is a flag (ADR-0048); sealed_secret is the AES-GCM-sealed TOTP secret of
+    // a staff member's second factor, not a password (ADR-0064).
+    expect(passwordish.sort()).toEqual([
+      'must_change_password',
+      'password_changed_at',
+      'password_hash',
+      'sealed_secret',
+    ]);
   });
 });

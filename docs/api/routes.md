@@ -10,7 +10,7 @@
 `{ "error": { "code", "message", "details?" } }`. المسارات المحمية محتاجة `Authorization: Bearer <access token>`.
 طلبات الكتابة لازم تيجي من `Origin` الموقع. من غير دخول: `401`. دور مش مسموح: `403`. تخطي الحد: `429`.
 
-عدد المسارات: 81.
+عدد المسارات: 87.
 
 ## الصحة
 
@@ -36,6 +36,11 @@
 | POST | `/api/v1/auth/password-reset/confirm` | عام (من غير دخول) | كلمة مرور جديدة برابط الاستعادة. موجود بس مع `AUTH_EMAIL_ENABLED=true`. |
 | POST | `/api/v1/auth/email-verification/request` | أي مستخدم مسجل دخول | إرسال رابط تأكيد البريد. موجود بس مع `AUTH_EMAIL_ENABLED=true`. |
 | POST | `/api/v1/auth/email-verification/confirm` | عام (من غير دخول) | تأكيد البريد بالرابط. موجود بس مع `AUTH_EMAIL_ENABLED=true`. |
+| POST | `/api/v1/auth/mfa/verify` | عام (من غير دخول) | الخطوة التانية من الدخول: التذكرة من `/auth/login` ومعاها كود التطبيق أو كود استرجاع. موجود بس مع `PLATFORM_MFA_ENABLED=true` (ADR-0064). |
+| GET | `/api/v1/auth/mfa` | مالك المنصة، مدير المنصة، دعم المنصة | حالة التحقق بخطوتين لحسابي وعدد أكواد الاسترجاع الباقية. موجود بس مع `PLATFORM_MFA_ENABLED=true`. |
+| POST | `/api/v1/auth/mfa/setup` | مالك المنصة، مدير المنصة، دعم المنصة | بدء إعداد تطبيق المصادقة. المفتاح بيظهر مرة واحدة. موجود بس مع `PLATFORM_MFA_ENABLED=true`. |
+| POST | `/api/v1/auth/mfa/setup/confirm` | مالك المنصة، مدير المنصة، دعم المنصة | أول كود صح بيفعّل الميزة ويرجّع 10 أكواد استرجاع مرة واحدة. موجود بس مع `PLATFORM_MFA_ENABLED=true`. |
+| POST | `/api/v1/auth/mfa/recovery-codes` | مالك المنصة، مدير المنصة، دعم المنصة | أكواد استرجاع جديدة بدل القديمة، بكود من التطبيق. موجود بس مع `PLATFORM_MFA_ENABLED=true`. |
 
 ## الكتالوج العام
 
@@ -134,6 +139,7 @@
 | PATCH | `/api/v1/admin/platform-users/:id/role` | مالك المنصة | تغيير دور موظف. محتاج كلمة مرور المالك تاني. آخر مالك ما ينفعش ينزل. |
 | POST | `/api/v1/admin/platform-users/:id/disable` | مالك المنصة | تعطيل موظف وإخراجه من كل أجهزته. محتاج كلمة مرور المالك تاني. |
 | POST | `/api/v1/admin/platform-users/:id/enable` | مالك المنصة | إعادة تفعيل موظف. محتاج كلمة مرور المالك تاني. |
+| POST | `/api/v1/admin/platform-users/:id/reset-mfa` | مالك المنصة | إلغاء التحقق بخطوتين لموظف تليفونه ضاع، وإخراجه من كل أجهزته. محتاج كلمة مرور المالك تاني (ADR-0064). |
 
 ## الأنظمة المربوطة
 

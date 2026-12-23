@@ -27,6 +27,8 @@ export interface VerifiedAccessToken {
 
 const MIN_SECRET_LENGTH = 32;
 const TOKEN_TYPE = 'at+jwt';
+const MFA_CHALLENGE_TYPE = 'mfa+jwt';
+const MFA_CHALLENGE_TTL_SECONDS = 5 * 60;
 const ALGORITHM = 'HS256';
 
 /** Tries each key in order and rethrows the LAST failure; callers map every failure to one 401. */
@@ -88,6 +90,45 @@ export function createAccessTokenService(config: AccessTokenConfig) {
         .setExpirationTime(expiresAtSeconds)
         .sign(key);
       return { token, expiresAt: new Date(expiresAtSeconds * 1000) };
+    },
+
+    /**
+     * A five-minute ticket handed out after a correct password, for an account that also needs its
+     * second factor (ADR-0064). It has its own `typ`, so it can never pass as an access token and an
+     * access token can never pass as a ticket. It identifies the user and grants nothing by itself.
+     */
+    async signMfaChallenge(userId: string): Promise<{ token: string; expiresAt: Date }> {
+      const issuedAt = Math.floor(now().getTime() / 1000);
+      const expiresAtSeconds = issuedAt + MFA_CHALLENGE_TTL_SECONDS;
+      const token = await new SignJWT({})
+        .setProtectedHeader({ alg: ALGORITHM, typ: MFA_CHALLENGE_TYPE })
+        .setSubject(userId)
+        .setJti(randomUUID())
+        .setIssuer(config.issuer)
+        .setAudience(config.audience)
+        .setIssuedAt(issuedAt)
+        .setExpirationTime(expiresAtSeconds)
+        .sign(key);
+      return { token, expiresAt: new Date(expiresAtSeconds * 1000) };
+    },
+
+    /** The user id a valid ticket was issued for. Any problem is the same generic 401. */
+    async verifyMfaChallenge(token: string): Promise<{ userId: string; issuedAt: Date }> {
+      try {
+        const { payload } = await verifyWithAnyKey(token, verificationKeys, {
+          algorithms: [ALGORITHM],
+          typ: MFA_CHALLENGE_TYPE,
+          issuer: config.issuer,
+          audience: config.audience,
+          requiredClaims: ['sub', 'jti', 'iat', 'exp'],
+          clockTolerance: 5,
+          currentDate: now(),
+        });
+        if (typeof payload.sub !== 'string') throw new Error('invalid claims');
+        return { userId: payload.sub, issuedAt: new Date((payload.iat ?? 0) * 1000) };
+      } catch {
+        throw unauthorized('Invalid or expired token');
+      }
     },
 
     /** Throws a generic 401 for ANY problem, so callers cannot learn why a token was rejected. */

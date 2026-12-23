@@ -365,6 +365,12 @@ const SPECS: Record<string, Spec> = {
   'POST /api/v1/admin/platform-users/:id/enable': {
     request: () => ({ as: 'platformOwner', url: `/admin/platform-users/${ids.staff}/enable`, payload: { currentPassword: PASSWORD } }),
   },
+  'POST /api/v1/admin/platform-users/:id/reset-mfa': {
+    request: async () => {
+      await db.insert(schema.userMfa).values({ id: uuidv7(), userId: ids.staff, sealedSecret: 'v1.test', confirmedAt: new Date(), createdAt: new Date() });
+      return { as: 'platformOwner', url: `/admin/platform-users/${ids.staff}/reset-mfa`, payload: { currentPassword: PASSWORD } };
+    },
+  },
 };
 
 const readKeys = Object.keys(SPECS).filter((key) => key.startsWith('GET '));

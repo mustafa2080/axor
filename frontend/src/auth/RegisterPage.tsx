@@ -6,7 +6,7 @@ import { loadPublicCatalog, startTrial } from '../api/company.ts'
 import type { PublicPlan, PublicProduct } from '../api/company.ts'
 import { useAuth } from './auth-context.ts'
 import { ErrorNote, Field, PlanName } from '../components/ui.tsx'
-import { hasProblems, registerProblems } from '../lib/account-security.ts'
+import { PASSWORD_MAX, PASSWORD_MIN, hasProblems, registerProblems } from '../lib/account-security.ts'
 import type { RegisterProblems } from '../lib/account-security.ts'
 import { buildOffers } from '../lib/company-offers.ts'
 import { registerErrorMessage } from '../lib/labels.ts'
@@ -145,7 +145,7 @@ export function RegisterPage() {
             required
           />
         </Field>
-        <Field label="كلمة السر" hint="12 حرف على الأقل، وما تحتويش على بريدك ولا تكون شائعة." error={problems.password}>
+        <Field label="كلمة السر" hint={`${PASSWORD_MIN} حرف على الأقل، وما تحتويش على بريدك ولا تكون شائعة.`} error={problems.password}>
           <input
             id="register-password"
             className="ltr"
@@ -154,8 +154,8 @@ export function RegisterPage() {
             autoComplete="new-password"
             value={password}
             onChange={(event) => setPassword(event.target.value)}
-            minLength={12}
-            maxLength={128}
+            minLength={PASSWORD_MIN}
+            maxLength={PASSWORD_MAX}
             required
           />
         </Field>

@@ -30,6 +30,12 @@ describe('platform staff changes (ADR-0048)', () => {
     expect(refuseStaffChange(ME, target({ role: 'admin' }), { kind: 'role', to: 'owner' }, 1)).toBeNull();
   });
 
+  it("clears another account's second factor whatever its role or status, never one's own (ADR-0064)", () => {
+    expect(refuseStaffChange(ME, target({ id: ME, role: 'owner' }), { kind: 'reset_mfa' }, 5)).toBe('self');
+    expect(refuseStaffChange(ME, target({ role: 'owner' }), { kind: 'reset_mfa' }, 1)).toBeNull();
+    expect(refuseStaffChange(ME, target({ status: 'disabled' }), { kind: 'reset_mfa' }, 1)).toBeNull();
+  });
+
   it('disables only an active account and enables only a disabled one', () => {
     expect(refuseStaffChange(ME, target(), { kind: 'disable' }, 1)).toBeNull();
     expect(refuseStaffChange(ME, target({ status: 'disabled' }), { kind: 'disable' }, 1)).toBe('not_active');

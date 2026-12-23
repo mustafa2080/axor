@@ -1,5 +1,12 @@
 import { describe, expect, it } from 'vitest'
-import { hashPath, isEmailLinkHash, isKnownCompanyHash, isKnownPlatformHash, isKnownPublicHash, publicRouteOf } from './routes.ts'
+import { hashPath, isEmailLinkHash, isKnownCompanyHash, isKnownPlatformHash, isKnownPublicHash, needsSignIn, publicRouteOf } from './routes.ts'
+
+describe('needsSignIn', () => {
+  it('is true for the screens of both panels only: public addresses and unknown ones keep their own page', () => {
+    for (const hash of ['#/members', '#/profile?tab=1', '#/tenants', '#/staff', '#/overview']) expect(needsSignIn(hash), hash).toBe(true)
+    for (const hash of ['', '#/', '#/login', '#/plans', '#/reset-password?token=x', '#/nothing-here', '#/__proto__']) expect(needsSignIn(hash), hash).toBe(false)
+  })
+})
 
 describe('publicRouteOf', () => {
   it('shows the home page for the empty hash, # and #/', () => {

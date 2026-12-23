@@ -30,8 +30,7 @@ describe('pageTitle', () => {
     for (const area of ['public', 'company', 'platform'] as const) {
       expect(pageTitle(area, '#/nope'), area).toBe('الصفحة مش موجودة | AXOR')
     }
-    // رابط بتاع شركة مش معروف للزائر وللمنصة، والعكس.
-    expect(pageTitle('public', '#/members')).toBe('الصفحة مش موجودة | AXOR')
+    // رابط بتاع شركة مش معروف للمنصة، والعكس.
     expect(pageTitle('platform', '#/members')).toBe('الصفحة مش موجودة | AXOR')
     expect(pageTitle('company', '#/tenants')).toBe('الصفحة مش موجودة | AXOR')
   })
@@ -55,8 +54,9 @@ describe('pageTitle', () => {
     expect(pageTitle('platform', '#/login')).toBe('الأنظمة والأنشطة | AXOR')
   })
 
-  it('treats the platform overview as a 404 for visitors and company users', () => {
-    expect(pageTitle('public', '#/overview')).toBe('الصفحة مش موجودة | AXOR')
+  it('asks a visitor to sign in on a panel address, and treats the platform overview as a 404 for company users', () => {
+    expect(pageTitle('public', '#/overview')).toBe('تسجيل الدخول | AXOR')
+    expect(pageTitle('public', '#/nothing-here')).toBe('الصفحة مش موجودة | AXOR')
     expect(pageTitle('company', '#/overview')).toBe('الصفحة مش موجودة | AXOR')
   })
 

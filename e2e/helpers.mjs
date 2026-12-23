@@ -74,21 +74,25 @@ export const staff = { email: 'staff.owner@axor-e2e.example', password: newPassw
 /** Seeded by e2e/server.mts: a company with no optional data, an owner and a read-only member. */
 export const bareCompany = { name: 'دلتا للتوريدات', owner: 'owner@delta-e2e.example', viewer: 'viewer@delta-e2e.example', password: newPassword() }
 
-/** Starts the server and resolves once it prints "ready". Returns a stop function. */
-export async function startServer() {
-  const child = spawn('pnpm', ['--filter', 'backend', 'e2e:server'], {
-    cwd: path.resolve(here, '..'),
+/**
+ * Starts the server and resolves once it prints "ready". Returns a stop function. Same command as
+ * `pnpm e2e:server`, but without pnpm in between: one process to stop, on Windows too.
+ */
+export async function startServer(extraEnv = {}) {
+  const child = spawn(process.execPath, ['--import', 'tsx', '--env-file-if-exists=../.env', '../e2e/server.mts'], {
+    cwd: path.resolve(here, '../backend'),
     env: {
       ...process.env,
+      ...extraEnv,
       E2E_DATABASE: process.env.E2E_DATABASE ?? 'axor_e2e',
       E2E_STAFF_EMAIL: staff.email,
       E2E_STAFF_PASSWORD: staff.password,
       E2E_BARE_PASSWORD: bareCompany.password,
     },
     stdio: ['ignore', 'pipe', 'pipe'],
-    detached: true,
   })
   let output = ''
+  const exited = new Promise((resolve) => child.once('exit', resolve))
   await new Promise((resolve, reject) => {
     const timer = setTimeout(() => reject(new Error(`e2e server did not start in 120s:\n${output}`)), 120_000)
     const onData = (chunk) => {
@@ -106,13 +110,8 @@ export async function startServer() {
     })
   })
   return async () => {
-    // The whole process group: pnpm starts tsx, which starts node.
-    try {
-      process.kill(-child.pid, 'SIGTERM')
-    } catch {
-      /* already gone */
-    }
-    await new Promise((resolve) => setTimeout(resolve, 1500))
+    child.kill('SIGTERM')
+    await Promise.race([exited, new Promise((resolve) => setTimeout(resolve, 5000))])
   }
 }
 

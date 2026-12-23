@@ -10,6 +10,7 @@ import {
   REFRESH_LOCK_NAME,
   refreshSession,
   retryDelayMs,
+  setSessionChangeHandler,
 } from './client.ts'
 
 // عميل الـ API مع ADR-0019 وADR-0020 وADR-0026: هيدر Idempotency-Key، وقراءة Retry-After،
@@ -217,6 +218,57 @@ describe('إعادة محاولة القراءة (GET)', () => {
       expect(fetchMock).toHaveBeenCalledTimes(1)
     },
   )
+})
+
+describe('تبويب تاني بدّل الحساب أو خرج', () => {
+  const as = (id: string) => ok({ accessToken: `token-${id}`, user: { id } })
+  const changed = vi.fn()
+  beforeEach(async () => {
+    vi.stubGlobal('navigator', {})
+    changed.mockReset()
+    setSessionChangeHandler(changed)
+    fetchMock.mockResolvedValueOnce(as('a'))
+    await refreshSession()
+    fetchMock.mockClear()
+  })
+  afterEach(() => setSessionChangeHandler(null))
+
+  it('الكوكي بقى لمستخدم تاني: الطلب ما بيتعادش باسمه، والواجهة بتتبلّغ بالمستخدم الجديد', async () => {
+    fetchMock.mockResolvedValueOnce(failure(401, 'UNAUTHORIZED')).mockResolvedValueOnce(as('b'))
+    await expect(api('POST', '/admin/tenants/1/suspend', {})).rejects.toMatchObject({ status: 401 })
+    expect(fetchMock.mock.calls.map(([url]) => String(url))).toEqual([
+      expect.stringContaining('/admin/tenants/1/suspend'),
+      expect.stringContaining('/auth/refresh'),
+    ])
+    expect(changed).toHaveBeenCalledExactlyOnceWith({ id: 'b' })
+  })
+
+  it('طلبين طاروا مع بعض باسم القديم: ولا واحد بيتعاد، حتى اللي الـ 401 بتاعه وصل بعد التجديد', async () => {
+    let late: (response: Response) => void = () => {}
+    fetchMock
+      .mockResolvedValueOnce(failure(401, 'UNAUTHORIZED'))
+      .mockImplementationOnce(() => new Promise((resolve) => (late = resolve)))
+      .mockImplementation(async () => as('b'))
+    const first = api('DELETE', '/x').catch((error: unknown) => error)
+    const second = api('DELETE', '/y').catch((error: unknown) => error)
+    await first
+    late(failure(401, 'UNAUTHORIZED'))
+    await second
+    expect(fetchMock.mock.calls.filter(([url]) => !String(url).includes('/auth/refresh'))).toHaveLength(2)
+  })
+
+  it('نفس المستخدم: الطلب بيتعاد عادي بالتوكن الجديد، ومفيش تبليغ', async () => {
+    fetchMock.mockResolvedValueOnce(failure(401, 'UNAUTHORIZED')).mockResolvedValueOnce(as('a')).mockResolvedValueOnce(ok(1))
+    await expect(api('POST', '/x', {})).resolves.toBe(1)
+    expect(headersOf(2).authorization).toBe('Bearer token-a')
+    expect(changed).not.toHaveBeenCalled()
+  })
+
+  it('مفيش جلسة خالص: الواجهة بتتبلّغ بـ null', async () => {
+    fetchMock.mockResolvedValueOnce(failure(401, 'UNAUTHORIZED')).mockResolvedValueOnce(failure(401, 'UNAUTHORIZED'))
+    await expect(api('GET', '/x')).rejects.toMatchObject({ status: 401 })
+    expect(changed).toHaveBeenCalledExactlyOnceWith(null)
+  })
 })
 
 describe('تجديد الجلسة: تبويب واحد في المرة، وإعادة آمنة بس', () => {

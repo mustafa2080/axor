@@ -740,7 +740,8 @@ describe('the platform dashboard is served by indexes and a fixed number of stat
     expect(await count(() => repo.dashboard(staff()))).toBe(4);
     const plans = await planOf(() => repo.dashboard(staff()));
     const due = plans.find((plan) => /current_period_end/.test(plan.sql));
-    expect(due?.rows[0]?.['key']).toBe('subscriptions_period_end_idx');
+    // The renewal figures filter on status too, so the (status, end date) index is an equal range.
+    expect(['subscriptions_period_end_idx', 'subscriptions_status_period_idx', 'subscriptions_forecast_idx']).toContain(due?.rows[0]?.['key']);
     expect(due?.rows[0]?.['type']).toBe('range');
     // Counting every company or every subscription by status reads a whole index by definition;
     // what matters is that it is an index (not the rows) and that the number of statements is fixed.
@@ -785,7 +786,7 @@ describe('the platform dashboard is served by indexes and a fixed number of stat
       const row = plan.rows.find((candidate) => String(candidate['table']) === 'subscriptions');
       if (row === undefined) continue;
       expect(row['type'], plan.sql).not.toBe('ALL');
-      expect(['subscriptions_period_end_idx', 'PRIMARY']).toContain(row['key']);
+      expect(['subscriptions_period_end_idx', 'subscriptions_status_period_idx', 'subscriptions_forecast_idx', 'PRIMARY']).toContain(row['key']);
     }
   });
 
@@ -802,9 +803,9 @@ describe('the platform dashboard is served by indexes and a fixed number of stat
     const plans = await planOf(() => early.forecast(staff()));
     const row = plans[0]?.rows.find((candidate) => String(candidate['table']) === 'subscriptions');
     expect(row?.['type']).toBe('range');
-    // Either index is a range on the end date here: the plain one, or (status, end date) once the
-    // window's last day (day 30, ADR-0054) brings in a few more rows.
-    expect(['subscriptions_period_end_idx', 'subscriptions_status_period_idx']).toContain(row?.['key']);
+    // Any index that is a range on the end date: the plain one, (status, end date), or the
+    // covering forecast index (migration 0018) that also holds the plan columns it groups by.
+    expect(['subscriptions_period_end_idx', 'subscriptions_status_period_idx', 'subscriptions_forecast_idx']).toContain(row?.['key']);
     const full = await dashboard().forecast(staff());
     // Trials and paid subscriptions that have not ended yet; the seed plan has no version.
     expect(full.totals.paid.count + full.totals.trial.count).toBeGreaterThan(0);

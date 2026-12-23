@@ -134,4 +134,5 @@
 | `PATCH /admin/platform-users/:id/role` | 8 | - |
 | `POST /admin/platform-users/:id/disable` | 9 | - |
 | `POST /admin/platform-users/:id/enable` | 8 | - |
+| `POST /admin/platform-users/:id/reset-mfa` | 10 | - |
 <!-- query-counts:end -->

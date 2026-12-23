@@ -1,21 +1,12 @@
 // عميل الـ API. الـ access token في الذاكرة بس (مش localStorage)، والـ refresh token في كوكي
 // HttpOnly بيتبعت لوحده. الطلبات بتروح على /api/v1 (نفس الأصل، Vite بيعمل proxy في التطوير).
 
+import type { MfaChallenge, SessionUser } from '@axor/contracts'
+
 const BASE = '/api/v1'
 
-export interface SessionUser {
-  id: string
-  email: string
-  /** الاسم اللي الشخص اختاره لنفسه (اختياري). مش بيُستخدم في الدخول. */
-  fullName: string | null
-  /** البريد متأكد؟ الخوادم الأقدم ما بتبعتوش، فغيابه معناه «مش معروف» مش «لأ». */
-  emailVerified?: boolean
-  /** كلمة السر اختارها حد تاني (ADR-0048): الخادم بيرفض كل حاجة لحد ما تتغير. */
-  mustChangePassword?: boolean
-  kind: 'platform' | 'tenant'
-  role: string
-  tenantId: string | null
-}
+// شكل المستخدم متعرّف في packages/contracts ومشترك مع الخادم (ADR-0045).
+export type { MfaChallenge, SessionUser }
 
 export interface Session {
   accessToken: string
@@ -59,11 +50,22 @@ export function parseRetryAfter(value: string | null): number | null {
 
 let accessToken: string | null = null
 let refreshing: Promise<Session | null> | null = null
-let onSessionLost: (() => void) | null = null
+/** صاحب الـ access token الحالي. */
+let sessionUserId: string | null = null
+let onSessionChange: ((user: SessionUser | null) => void) | null = null
 
-/** بيتنده لما الجلسة تنتهي نهائياً (refresh فشل)، عشان الواجهة ترجع لشاشة الدخول. */
-export function setSessionLostHandler(handler: (() => void) | null): void {
-  onSessionLost = handler
+/**
+ * بيتنده لما الطلب يكتشف إن الجلسة ما بقتش بتاعة صاحب الشاشة: null = انتهت خالص (شاشة الدخول)، أو
+ * المستخدم التاني اللي دخل من تبويب تاني بنفس الكوكي.
+ */
+export function setSessionChangeHandler(handler: ((user: SessionUser | null) => void) | null): void {
+  onSessionChange = handler
+}
+
+function keep(session: Session): Session {
+  accessToken = session.accessToken
+  sessionUserId = session.user.id
+  return session
 }
 
 interface ErrorBody {
@@ -112,10 +114,15 @@ async function rawRequest(
 
 const unwrap = <T>(payload: unknown): T => (payload as { data: T }).data
 
-export async function login(email: string, password: string): Promise<Session> {
-  const session = unwrap<Session>(await rawRequest('POST', '/auth/login', { email, password }))
-  accessToken = session.accessToken
-  return session
+/** كلمة السر صح: يا جلسة جاهزة، يا تذكرة لخطوة الكود لموظف المنصة اللي مفعّل التحقق بخطوتين (ADR-0064). */
+export async function login(email: string, password: string): Promise<Session | MfaChallenge> {
+  const answer = unwrap<Session | MfaChallenge>(await rawRequest('POST', '/auth/login', { email, password }))
+  return 'mfaRequired' in answer ? answer : keep(answer)
+}
+
+/** الخطوة التانية من الدخول: التذكرة ومعاها كود التطبيق أو كود استرجاع. */
+export async function verifyMfa(mfaToken: string, code: string): Promise<Session> {
+  return keep(unwrap<Session>(await rawRequest('POST', '/auth/mfa/verify', { mfaToken, code })))
 }
 
 /** تسجيل شركة جديدة + مالكها. الخادم بيفتح جلسة جاهزة (نفس شكل الدخول). */
@@ -124,9 +131,7 @@ export async function registerCompany(input: {
   email: string
   password: string
 }): Promise<Session> {
-  const session = unwrap<Session>(await rawRequest('POST', '/auth/register', input))
-  accessToken = session.accessToken
-  return session
+  return keep(unwrap<Session>(await rawRequest('POST', '/auth/register', input)))
 }
 
 /** اسم القفل المشترك بين كل تبويبات الموقع (Web Locks API) لتجديد الجلسة. */
@@ -179,9 +184,7 @@ async function requestRefresh(): Promise<unknown> {
 export function refreshSession(): Promise<Session | null> {
   refreshing ??= (async () => {
     try {
-      const session = unwrap<Session>(await withRefreshLock(requestRefresh))
-      accessToken = session.accessToken
-      return session
+      return keep(unwrap<Session>(await withRefreshLock(requestRefresh)))
     } catch (error) {
       accessToken = null
       if (error instanceof ApiError && error.status === 401) return null
@@ -258,21 +261,29 @@ async function send(
   }
 }
 
-/** طلب موثّق. لو رجع 401 بيجدد الجلسة مرة واحدة ويعيد الطلب، ولو فشل التجديد بيرجّع لشاشة الدخول. */
-async function authed(method: string, path: string, body: unknown, options: RequestOptions): Promise<unknown> {
+/**
+ * طلب موثّق. لو رجع 401 بيجدد الجلسة مرة واحدة ويعيد الطلب، ولو مفيش جلسة بيرجّع لشاشة الدخول.
+ * كوكي الـ refresh مشترك بين التبويبات: لو مستخدم تاني دخل من تبويب تاني، التجديد بيرجّع جلسته هو.
+ * ساعتها الطلب ما بيتعادش، لأنه اتكتب باسم الأول وهيتنفذ ويتسجّل باسم التاني.
+ */
+async function withRenewal<T>(request: () => Promise<T>): Promise<T> {
+  const sentBy = sessionUserId
   try {
-    return await send(method, path, body, options)
+    return await request()
   } catch (error) {
     if (!(error instanceof ApiError) || error.status !== 401) throw error
     const session = await refreshSession()
-    if (session === null) {
-      onSessionLost?.()
+    if (session === null || (sentBy !== null && session.user.id !== sentBy)) {
+      onSessionChange?.(session?.user ?? null)
       throw error
     }
-    // نفس المفتاح في إعادة المحاولة بعد تجديد الجلسة: لو الطلب الأول وصل فعلاً الخادم هيرجّع رده.
-    return send(method, path, body, options)
+    return request()
   }
 }
+
+// نفس المفتاح في إعادة المحاولة بعد تجديد الجلسة: لو الطلب الأول وصل فعلاً الخادم هيرجّع رده.
+const authed = (method: string, path: string, body: unknown, options: RequestOptions): Promise<unknown> =>
+  withRenewal(() => send(method, path, body, options))
 
 /** طلب موثّق بيرجّع `data` من الرد. */
 export async function api<T>(
@@ -330,19 +341,7 @@ async function rawDownload(path: string): Promise<DownloadedFile> {
  * تنزيل ملف موثّق (تصدير CSV). من غير إعادة تلقائية: كل تصدير بيتسجّل في سجل التدقيق. الـ 401 بس بيجدد
  * الجلسة مرة ويعيد، زي باقي الطلبات.
  */
-export async function apiDownload(path: string): Promise<DownloadedFile> {
-  try {
-    return await rawDownload(path)
-  } catch (error) {
-    if (!(error instanceof ApiError) || error.status !== 401) throw error
-    const session = await refreshSession()
-    if (session === null) {
-      onSessionLost?.()
-      throw error
-    }
-    return rawDownload(path)
-  }
-}
+export const apiDownload = (path: string): Promise<DownloadedFile> => withRenewal(() => rawDownload(path))
 
 /** طلب موثّق ردّه من غير محتوى (204 أو 202)، فمفيش `data` نقراها. */
 export async function apiVoid(method: string, path: string, body?: unknown): Promise<void> {

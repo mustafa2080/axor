@@ -12,7 +12,7 @@ import { Spinner } from './components/ui.tsx'
 import { pageTitle } from './lib/page-title.ts'
 import { currentSiteAddress } from './lib/public-nav.ts'
 import type { Area } from './lib/page-title.ts'
-import { accountRouteOf, anonymousRedirect, isEmailLinkHash, isKnownPublicHash, signedInRedirect } from './lib/routes.ts'
+import { accountRouteOf, anonymousRedirect, isEmailLinkHash, needsSignIn, signedInRedirect } from './lib/routes.ts'
 import type { AccountRoute } from './lib/routes.ts'
 import { APP_PATH, MARKETING_PATHS } from './lib/site-routes.ts'
 import { useHash } from './lib/useRoute.ts'
@@ -86,8 +86,9 @@ function Gate() {
   }
   const address = currentSiteAddress(APP_PATH, hash)
   if (state.status === 'anonymous') {
+    const route = needsSignIn(hash) ? 'login' : accountRoute
     // كل صفحة للزائر (حتى الـ 404) جوه نفس الـ navbar والـ footer (ADR-0023).
-    if (accountRoute === null || !isKnownPublicHash(hash)) {
+    if (route === null) {
       return (
         <PublicLayout address={address}>
           <main className="web-missing band-dark has-backdrop">
@@ -102,7 +103,7 @@ function Gate() {
     }
     return (
       <PublicLayout address={address}>
-        <AccountPage route={accountRoute} />
+        <AccountPage route={route} />
       </PublicLayout>
     )
   }
@@ -117,7 +118,8 @@ function Gate() {
   // مستخدم المنصة = لوحة الإدارة، ومستخدم الشركة = لوحة الشركة. الخادم بيفرض الصلاحيات في الحالتين.
   return (
     <Suspense fallback={<BootScreen />}>
-      {state.user.kind === 'platform' ? <AdminApp user={state.user} /> : <CompanyApp user={state.user} />}
+      {/* المفتاح: لو الحساب اتبدّل من تبويب تاني، اللوحة بتبدأ من الأول من غير أي بيانات من القديم. */}
+      {state.user.kind === 'platform' ? <AdminApp key={state.user.id} user={state.user} /> : <CompanyApp key={state.user.id} user={state.user} />}
     </Suspense>
   )
 }

@@ -367,6 +367,7 @@ describe('platform users', () => {
     expect(staffError(new ApiError(409, 'CONFLICT', 'The platform must keep at least one active owner')).message).toContain('مالك نشط واحد')
     expect(staffError(new ApiError(409, 'CONFLICT', 'You cannot change your own role or status')).message).toContain('بنفسك')
     expect(staffError(new ApiError(409, 'CONFLICT', 'A user with this email already exists'))).toEqual({ field: 'email', message: 'البريد ده مسجّل بالفعل لمستخدم تاني.' })
+    expect(staffError(new ApiError(409, 'CONFLICT', 'Two-step verification is not on for this account')).message).toContain('مش مفعّل')
     expect(staffError(new ApiError(409, 'CONFLICT', 'Only an active account can be disabled')).message).toContain('حدّث القائمة')
   })
 

@@ -500,6 +500,10 @@
   inline-size: 100%;
   background-color: var(--bg-deep);
 }
+/* A faint watermark, not text to read: its letters are written here so they are not page content. */
+.site-footer-word::before {
+  content: 'AXOR';
+}
 .site-footer-word {
   margin: var(--space-0) var(--space-0) calc(-1 * var(--space-400));
   color: var(--rule);

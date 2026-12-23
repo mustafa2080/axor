@@ -26,7 +26,15 @@ import { createConsoleMailer } from './auth/mailer.js';
 import { createSiteSettingsRepository } from '../database/repositories/site-settings.repository.js';
 import { createMediaStore } from './media/media-store.js';
 import type { RouteRule } from './route-inventory.js';
-import { INVENTORY, PENDING_PASSWORD_CHANGE_ALLOWED, PUBLIC, RULES, SIGNED } from './route-inventory.js';
+import {
+  INVENTORY,
+  MFA_INVENTORY,
+  PENDING_MFA_SETUP_ALLOWED,
+  PENDING_PASSWORD_CHANGE_ALLOWED,
+  PUBLIC,
+  RULES,
+  SIGNED,
+} from './route-inventory.js';
 
 // Deny by default (TASKS.md, phase C: access tests). Two guarantees:
 //  1. Every route the app really registers is listed below with the access it demands. A new route
@@ -88,8 +96,12 @@ const found = new Set<string>();
 const tokens = new Map<Caller, string>();
 const services: Array<ReturnType<typeof createAuthService>> = [];
 let app: ReturnType<typeof buildApp>;
+/** The same API with PLATFORM_MFA_ENABLED on (ADR-0064), and the routes it registered. */
+let mfaApp: ReturnType<typeof buildApp>;
+const foundWithMfa = new Set<string>();
+const mfaRoutes = Object.entries(MFA_INVENTORY).filter((entry): entry is [string, Rule] => entry[1] !== PUBLIC);
 
-function newApp() {
+function newApp(mfa = false) {
   const accessTokens = createAccessTokenService({
     secret: env.JWT_ACCESS_SECRET,
     ttlSeconds: env.ACCESS_TOKEN_TTL_SECONDS,
@@ -102,9 +114,10 @@ function newApp() {
     refreshTtlDays: env.REFRESH_TOKEN_TTL_DAYS,
     mailer: createConsoleMailer({ nodeEnv: 'test', sink: () => {} }),
     webOrigin: ORIGIN,
+    ...(mfa && { mfa: { key: Buffer.alloc(32, 7), issuer: 'AXOR' } }),
   });
   services.push(auth);
-  return buildApp(env, {
+  return buildApp({ ...env, PLATFORM_MFA_ENABLED: mfa }, {
     checkDatabase: () => database.ping(),
     auth,
     catalog: createCatalogRepository(db),
@@ -140,15 +153,15 @@ async function loginAs(target: ReturnType<typeof buildApp>, caller: Caller | Pen
  * Origin is sent like a browser does, because some routes check it (CSRF) and that check would
  * otherwise hide the access check this file is about.
  */
-function hit(key: string, caller: Caller | PendingCaller | null) {
+function hit(key: string, caller: Caller | PendingCaller | null, target = app) {
   const [method, template] = key.split(' ') as [Method, string];
   const token =
     caller === null ? undefined : (tokens.get(caller as Caller) ?? pendingTokens.get(caller as PendingCaller));
-  return app.inject({
+  return target.inject({
     method,
     // One address per route: the auth routes allow 30 requests a minute per address, and this file
     // calls each of them once per caller. The limit itself is tested in rate-limits tests.
-    remoteAddress: `10.20.${Object.keys(INVENTORY).indexOf(key) + 1}.1`,
+    remoteAddress: `10.20.${[...Object.keys(INVENTORY), ...Object.keys(MFA_INVENTORY)].indexOf(key) + 1}.1`,
     url: template.replace(':id', uuidv7()).replace(':productCode', 'nope').replace(':key', 'faq'),
     headers: { origin: ORIGIN, ...(token !== undefined && { authorization: `Bearer ${token}` }) },
     ...(method !== 'GET' && { payload: { junk: true } }),
@@ -196,10 +209,27 @@ beforeAll(async () => {
     }
   });
   await app.ready();
+
+  // The access tokens above were issued without a second factor; what counts is the account's state
+  // on each request. Admin and support have a confirmed app, the platform owner still owes one.
+  const enrolled = await db.select({ id: schema.users.id, email: schema.users.email }).from(schema.users);
+  await db.insert(schema.userMfa).values(
+    enrolled
+      .filter((user) => [emailOf('platformAdmin'), emailOf('platformSupport')].includes(user.email))
+      .map((user) => ({ id: uuidv7(), userId: user.id, sealedSecret: 'v1.test', confirmedAt: new Date(), createdAt: new Date() })),
+  );
+  mfaApp = newApp(true);
+  mfaApp.addHook('onRoute', (route) => {
+    for (const method of [route.method].flat()) {
+      if (method !== 'HEAD' && method !== 'OPTIONS') foundWithMfa.add(`${method} ${route.url}`);
+    }
+  });
+  await mfaApp.ready();
 });
 
 afterAll(async () => {
   await app.close();
+  await mfaApp.close();
   for (const service of services) await service.drain();
   await database.close();
 });
@@ -298,6 +328,42 @@ describe('an account that must still change its password (ADR-0048)', () => {
   it('ordinary accounts are told they have nothing to change', async () => {
     const me = await hit('GET /api/v1/auth/me', 'platformOwner');
     expect(me.json<{ data: { mustChangePassword: boolean } }>().data.mustChangePassword).toBe(false);
+  });
+});
+
+describe('with the second factor for staff switched on (ADR-0064)', () => {
+  it('adds exactly the routes of the MFA table', () => {
+    expect([...foundWithMfa].sort()).toEqual([...Object.keys(INVENTORY), ...Object.keys(MFA_INVENTORY)].sort());
+  });
+
+  it.each(mfaRoutes)('%s (%s) answers 401 without credentials and 403 to company users, before the input', async (key, rule) => {
+    expect((await hit(key, null, mfaApp)).statusCode).toBe(401);
+    for (const caller of everyone) {
+      const res = await hit(key, caller, mfaApp);
+      if ((RULES[rule] as Caller[]).includes(caller)) {
+        // The owner owes the app: the set-up is open, new recovery codes are not.
+        const owes = caller === 'platformOwner' && !(PENDING_MFA_SETUP_ALLOWED as readonly string[]).includes(key);
+        if (owes) expect(res.json<{ error: { code: string } }>().error.code).toBe('MFA_SETUP_REQUIRED');
+        else expect([200, 400, 409], `${caller} ${key} -> ${res.body}`).toContain(res.statusCode);
+      } else {
+        expect(res.statusCode, `${caller} ${key} -> ${res.body}`).toBe(403);
+        expect(res.json<{ error: { code: string } }>().error.code).toBe('FORBIDDEN');
+      }
+    }
+  });
+
+  it.each(protectedRoutes.map(([key]) => key).filter((key) => !(PENDING_MFA_SETUP_ALLOWED as readonly string[]).includes(key)))(
+    '%s refuses a staff account without an authenticator app, before looking at the input',
+    async (key) => {
+      const res = await hit(key, 'platformOwner', mfaApp);
+      expect(res.statusCode, `${key} -> ${res.body}`).toBe(403);
+      expect(res.json<{ error: { code: string } }>().error.code).toBe('MFA_SETUP_REQUIRED');
+    },
+  );
+
+  it('leaves an enrolled staff account and company users exactly as before', async () => {
+    expect((await hit('GET /api/v1/admin/tenants', 'platformSupport', mfaApp)).statusCode).toBe(200);
+    expect((await hit('GET /api/v1/members', 'tenantOwner', mfaApp)).statusCode).toBe(200);
   });
 });
 

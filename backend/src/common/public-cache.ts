@@ -27,6 +27,8 @@ export interface PublicCache {
   /** Forget everything: called after any successful admin change to catalog or site content. */
   clear(): void;
   size(): number;
+  /** Since start. A caller that joined a read already running counts as a hit: it cost no query. */
+  stats(): { hits: number; misses: number };
 }
 
 const MIN_COMPRESS_BYTES = 512;
@@ -60,6 +62,8 @@ export function createPublicCache(
   const loading = new Map<string, Promise<Entry | null>>();
   // Bumped by clear(): a read that started before an admin change must not be stored after it.
   let generation = 0;
+  let hits = 0;
+  let misses = 0;
 
   function build(value: unknown): Entry {
     const identity = Buffer.from(JSON.stringify(value), 'utf8');
@@ -87,8 +91,11 @@ export function createPublicCache(
 
   async function entryFor(key: string, load: () => Promise<unknown | null>): Promise<Entry | null> {
     const cached = entries.get(key);
-    if (cached !== undefined && cached.expiresAt > now()) return cached;
     const running = loading.get(key);
+    const fresh = cached !== undefined && cached.expiresAt > now();
+    if (fresh || running !== undefined) hits += 1;
+    else misses += 1;
+    if (fresh) return cached;
     const startedIn = generation;
     // A database that hangs instead of failing (frozen, dead network path): do not make the visitor
     // wait for the statement timeout when a recent copy exists. The read keeps running and
@@ -167,5 +174,6 @@ export function createPublicCache(
       loading.clear();
     },
     size: () => entries.size,
+    stats: () => ({ hits, misses }),
   };
 }

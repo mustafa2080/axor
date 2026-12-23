@@ -30,9 +30,9 @@ import { spawn, type ChildProcess } from 'node:child_process';
 import { randomBytes } from 'node:crypto';
 import { existsSync, mkdtempSync, readFileSync, writeFileSync } from 'node:fs';
 import http from 'node:http';
-import { tmpdir } from 'node:os';
+import { cpus, tmpdir } from 'node:os';
 import path from 'node:path';
-import { fileURLToPath } from 'node:url';
+import { fileURLToPath, pathToFileURL } from 'node:url';
 import mysql, { type RowDataPacket } from 'mysql2/promise';
 import { uuidv7 } from '../../common/id.js';
 import { createAccessTokenService } from '../../modules/auth/access-token.js';
@@ -152,7 +152,7 @@ async function startServers(databaseUrl: string, extraEnv: Record<string, string
   const servers: Server[] = [];
   for (let i = 0; i < INSTANCES; i += 1) {
     const port = BASE_PORT + i;
-    const child = spawn(process.execPath, ['--import', path.join(here, 'probe.mjs'), 'dist/server.js'], {
+    const child = spawn(process.execPath, ['--import', pathToFileURL(path.join(here, 'probe.mjs')).href, 'dist/server.js'], {
       cwd: backendRoot,
       stdio: ['ignore', 'ignore', 'inherit'],
       env: {
@@ -586,10 +586,11 @@ function percentile(sorted: number[], p: number): number {
 }
 const round = (value: number): number => Math.round(value * 10) / 10;
 
+/** Whole-machine CPU time in 10 ms ticks, the unit of /proc. os.cpus() also works off Linux. */
 function cpuTicks(): { total: number; idle: number } {
-  const fields = (readFileSync('/proc/stat', 'utf8').split('\n')[0] ?? '').trim().split(/\s+/).slice(1).map(Number);
-  const idle = (fields[3] ?? 0) + (fields[4] ?? 0);
-  return { total: fields.reduce((sum, value) => sum + value, 0), idle };
+  const times = cpus().map((cpu) => cpu.times);
+  const sum = (values: number[]): number => values.reduce((total, value) => total + value, 0) / 10;
+  return { total: sum(times.flatMap((time) => Object.values(time))), idle: sum(times.map((time) => time.idle)) };
 }
 function processTicks(pid: number): number {
   try {

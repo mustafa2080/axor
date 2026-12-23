@@ -3,12 +3,13 @@ import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { describe, expect, it } from 'vitest';
 import type { RouteCaller } from './modules/route-inventory.js';
-import { INVENTORY, PUBLIC, RULES, SIGNED } from './modules/route-inventory.js';
+import { INVENTORY as ALWAYS, MFA_INVENTORY, PUBLIC, RULES, SIGNED } from './modules/route-inventory.js';
 
 // docs/api/routes.md is generated from the access table that route-guard.integration.test.ts
 // proves against the running app, plus the one-line notes below. This test fails when the file
 // and the table disagree, so the reference cannot go stale. To regenerate:
 //   UPDATE_API_DOCS=1 pnpm --filter backend exec vitest run src/api-reference.test.ts
+const INVENTORY = { ...ALWAYS, ...MFA_INVENTORY };
 const DOC = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '../../docs/api/routes.md');
 
 const NOTES: Record<string, string> = {
@@ -89,6 +90,12 @@ const NOTES: Record<string, string> = {
   'PATCH /api/v1/admin/platform-users/:id/role': 'تغيير دور موظف. محتاج كلمة مرور المالك تاني. آخر مالك ما ينفعش ينزل.',
   'POST /api/v1/admin/platform-users/:id/disable': 'تعطيل موظف وإخراجه من كل أجهزته. محتاج كلمة مرور المالك تاني.',
   'POST /api/v1/admin/platform-users/:id/enable': 'إعادة تفعيل موظف. محتاج كلمة مرور المالك تاني.',
+  'POST /api/v1/admin/platform-users/:id/reset-mfa': 'إلغاء التحقق بخطوتين لموظف تليفونه ضاع، وإخراجه من كل أجهزته. محتاج كلمة مرور المالك تاني (ADR-0064).',
+  'POST /api/v1/auth/mfa/verify': 'الخطوة التانية من الدخول: التذكرة من `/auth/login` ومعاها كود التطبيق أو كود استرجاع. موجود بس مع `PLATFORM_MFA_ENABLED=true` (ADR-0064).',
+  'GET /api/v1/auth/mfa': 'حالة التحقق بخطوتين لحسابي وعدد أكواد الاسترجاع الباقية. موجود بس مع `PLATFORM_MFA_ENABLED=true`.',
+  'POST /api/v1/auth/mfa/setup': 'بدء إعداد تطبيق المصادقة. المفتاح بيظهر مرة واحدة. موجود بس مع `PLATFORM_MFA_ENABLED=true`.',
+  'POST /api/v1/auth/mfa/setup/confirm': 'أول كود صح بيفعّل الميزة ويرجّع 10 أكواد استرجاع مرة واحدة. موجود بس مع `PLATFORM_MFA_ENABLED=true`.',
+  'POST /api/v1/auth/mfa/recovery-codes': 'أكواد استرجاع جديدة بدل القديمة، بكود من التطبيق. موجود بس مع `PLATFORM_MFA_ENABLED=true`.',
   'GET /api/v1/company/systems': 'الأنظمة المربوطة اللي الشركة مشتركة فيها، ومين يقدر يفتحها (ADR-0063). موجود بس مع `LINKED_SYSTEMS`.',
   'POST /api/v1/company/systems/:code/sign-in': 'كود دخول لمرة واحدة صالح 60 ثانية لفتح النظام. بيتسجل في سجل الشركة. موجود بس مع `LINKED_SYSTEMS`.',
   'POST /api/v1/integrations/:code/sign-in/exchange': 'النظام المربوط بيبدّل الكود بالمستخدم والشركة والاشتراك. طلب موقّع HMAC، أي خطأ في التوقيع `401`. موجود بس مع `LINKED_SYSTEMS`.',

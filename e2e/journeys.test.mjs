@@ -148,9 +148,43 @@ describe('AXOR journeys in a real browser', { skip: skipReason }, () => {
 
     await page.click('button[title="خروج"]')
     await page.waitForSelector('#login-email, h1#home-title')
+    // A panel address without a session asks to sign in, in place, and then opens that same screen.
     await go(page, '#/members')
-    await page.waitForTimeout(800)
+    await page.waitForSelector('#login-email')
     assert.equal(await page.locator('h1:has-text("الأعضاء")').count(), 0, 'signed-out visitor does not see the panel')
+    await page.fill('#login-email', company.email)
+    await page.fill('#login-password', company.password)
+    await page.click('form button[type="submit"]')
+    await page.waitForSelector('h1:has-text("الأعضاء")')
+    await finish(visitor)
+  })
+
+  it('customer: two tabs share one session: they renew it together, and sign-out or another account in one reaches the other', async () => {
+    const visitor = await newVisitor(browser)
+    const { page } = visitor
+    await signIn(page, company.email, company.password)
+    await page.waitForSelector('h1:has-text("اشتراكاتي")')
+    const other = await visitor.context.newPage()
+    await other.goto(`${origin}/app`, { waitUntil: 'load' })
+    await other.waitForSelector('h1:has-text("اشتراكاتي")')
+
+    // Both renew at the same moment. Without the lock the server sees a reused token and ends the session.
+    for (let round = 0; round < 3; round += 1) {
+      await Promise.all([page.reload({ waitUntil: 'load' }), other.reload({ waitUntil: 'load' })])
+      await Promise.all([page, other].map((tab) => tab.waitForSelector('h1:has-text("اشتراكاتي")')))
+    }
+
+    await other.click('button[title="خروج"]')
+    await page.waitForSelector('#login-email, h1#home-title')
+    assert.equal(await page.locator('h1:has-text("اشتراكاتي")').count(), 0, 'the first tab left the panel by itself')
+
+    // The first tab waits on the sign-in screen while another account signs in from the second: it follows.
+    await go(page, '#/login')
+    await page.waitForSelector('#login-email')
+    await signIn(other, bareCompany.owner, bareCompany.password)
+    await page.waitForSelector('h1:has-text("اشتراكاتي")')
+    await page.click('a[href="#/profile"]')
+    await page.waitForSelector(`main :text("${bareCompany.name}")`)
     await finish(visitor)
   })
 
@@ -1052,7 +1086,7 @@ describe('AXOR journeys in a real browser', { skip: skipReason }, () => {
     await go(page, '/world/future')
     await page.waitForSelector('.world-points-list button')
     assert.equal(await page.locator('canvas[tabindex]').count(), 0, 'the canvas is not a tab stop')
-    assert.equal(await page.locator('canvas:not([aria-hidden="true"])').count(), 0)
+    assert.equal(await page.locator('canvas:not([aria-hidden="true"], [aria-hidden="true"] *)').count(), 0, 'every canvas is hidden from screen readers, by itself or by its wrapper')
     await page.focus('.world-points-list li:nth-child(1) button')
     await page.keyboard.press('Tab')
     assert.ok(await page.evaluate(() => document.activeElement === document.querySelector('.world-points-list li:nth-child(2) button')), 'Tab moves along the points list')
@@ -1164,16 +1198,17 @@ describe('AXOR journeys in a real browser', { skip: skipReason }, () => {
     await finish(plain)
   })
 
-  it('pages without a 3D scene never download the 3D code or the model', async () => {
+  it('reading and form pages never download any 3D code; pages with only a background scene never download the worlds or the model', async () => {
     const visitor = await newVisitor(browser)
     const { page } = visitor
-    for (const path of ['/plans', '/systems', '/systems/stark', '/faq', '/contact', '/trial', '/app#/login', '/app#/register']) {
+    // The pages with a background scene are the ones in frontend/src/lib/page-variant.ts.
+    for (const [path, background] of [['/plans', true], ['/systems', true], ['/systems/stark', true], ['/faq', false], ['/contact', false], ['/trial', false], ['/app#/login', false], ['/app#/register', false]]) {
       await page.goto(`${origin}${path}`, { waitUntil: 'load' })
       await page.waitForSelector('h1')
       await page.waitForTimeout(2200)
-      const heavy = await page.evaluate(() => performance.getEntriesByType('resource').map((entry) => entry.name).filter((name) => /scenes-|\.glb/.test(name)))
-      assert.deepEqual(heavy, [], path)
-      assert.equal(await page.locator('canvas').count(), 0, `${path}: no canvas`)
+      const loaded = await page.evaluate(() => performance.getEntriesByType('resource').map((entry) => entry.name))
+      assert.deepEqual(loaded.filter((name) => (background ? /scenes-|\.glb/ : /scenes-|stage-|-field-|\.glb/).test(name)), [], path)
+      if (!background) assert.equal(await page.locator('canvas').count(), 0, `${path}: no canvas`)
     }
     await finish(visitor)
   })
@@ -1181,6 +1216,16 @@ describe('AXOR journeys in a real browser', { skip: skipReason }, () => {
   it('world: each of the eight worlds opens on its own address with its own title, and its guide walks to the last step', async () => {
     const visitor = await newVisitor(browser)
     const { page } = visitor
+    // The ready-made HTML must stay on screen while the scripts start (it used to blink out and back).
+    await page.addInitScript(() => {
+      let shown = false
+      window.__headingLost = false
+      new MutationObserver(() => {
+        const now = document.querySelector('h1') !== null
+        if (shown && !now) window.__headingLost = true
+        shown = now
+      }).observe(document, { childList: true, subtree: true })
+    })
     const titles = new Set()
     const headings = new Set()
     for (const path of ['/world', '/world/future', '/world/ai', '/world/business', '/world/business/logistics', '/world/business/owner', '/world/innovation', '/world/vision']) {
@@ -1188,6 +1233,8 @@ describe('AXOR journeys in a real browser', { skip: skipReason }, () => {
       await page.waitForSelector('h1#world-title', { timeout: 60_000 })
       assert.equal(await page.locator('main').count(), 1, `${path}: one main`)
       assert.equal(await page.locator('h1').count(), 1, `${path}: one h1`)
+      await page.waitForLoadState('networkidle')
+      assert.equal(await page.evaluate(() => window.__headingLost), false, `${path}: the ready heading never disappears`)
       titles.add(await page.title())
       headings.add(await page.innerText('h1#world-title'))
       assert.equal(await page.getAttribute('.world-chrome a[aria-current="page"]', 'href'), path, `${path}: marked in the worlds bar`)

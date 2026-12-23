@@ -1,5 +1,5 @@
 import { and, asc, eq, gt, inArray, isNull, min, ne } from 'drizzle-orm';
-import { AppError, conflict, tooManyRequests, unauthorized } from '../../common/errors.js';
+import { AppError, conflict, forbidden, tooManyRequests, unauthorized } from '../../common/errors.js';
 import { uuidv7 } from '../../common/id.js';
 import { createKeyedSerial } from '../../common/keyed-serial.js';
 import type { Database } from '../../database/client.js';
@@ -9,6 +9,7 @@ import {
   type AuthAuditLogsRepository,
 } from '../../database/repositories/auth-audit-logs.repository.js';
 import { createAuthTokensRepository } from '../../database/repositories/auth-tokens.repository.js';
+import { createMfaRepository, type MfaRecord } from '../../database/repositories/mfa.repository.js';
 import { createRefreshSessionsRepository } from '../../database/repositories/refresh-sessions.repository.js';
 import { TenantAuditLogsRepository } from '../../database/repositories/tenant-audit-logs.repository.js';
 import { isDuplicateEntry } from '../../database/errors.js';
@@ -24,6 +25,17 @@ import { hashPassword, verifyPassword } from './password.js';
 import { checkPasswordPolicy } from './password-policy.js';
 import type { PasswordIssue } from './password-policy.js';
 import { generateRefreshToken, hashRefreshToken, isWellFormedRefreshToken } from './refresh-token.js';
+import {
+  base32Encode,
+  generateRecoveryCodes,
+  generateTotpSecret,
+  hashRecoveryCode,
+  normalizeRecoveryCode,
+  openSecret,
+  otpauthUri,
+  sealSecret,
+  verifyTotp,
+} from './totp.js';
 
 export interface AuthContext {
   ip: string;
@@ -42,6 +54,31 @@ export interface AuthenticatedUser {
   emailVerified: boolean;
   /** The password was chosen by somebody else and must be replaced first (ADR-0048). */
   mustChangePassword: boolean;
+  /**
+   * Only present while the second factor is switched on (ADR-0064). True for a platform account
+   * that has not confirmed an authenticator app yet: it may only set one up, nothing else.
+   */
+  mfaSetupRequired?: boolean;
+}
+
+/** What a correct password leads to: a session, or a ticket for the second step (ADR-0064). */
+export type SignInResult =
+  | { status: 'session'; session: SessionTokens }
+  | { status: 'mfa_required'; challengeToken: string; challengeExpiresAt: Date };
+
+export interface MfaStatus {
+  /** An authenticator app is confirmed and asked for at every sign-in. */
+  enabled: boolean;
+  /** A set-up was started and has not been confirmed with a first code. */
+  pending: boolean;
+  recoveryCodesLeft: number;
+}
+
+export interface MfaSetup {
+  /** The secret in base32, for typing into an authenticator app by hand. */
+  secret: string;
+  /** The otpauth:// link the web app turns into a QR code. */
+  otpauthUri: string;
 }
 
 export interface SessionTokens {
@@ -68,6 +105,11 @@ export interface AuthServiceDeps {
    * instance the server passes the database-backed factory, so the limits hold across instances.
    */
   throttles?: ThrottleFactory;
+  /**
+   * Second sign-in factor for platform staff (ADR-0064). Present only when PLATFORM_MFA_ENABLED is
+   * on; without it sign-in is exactly as before. `key` seals authenticator secrets at rest.
+   */
+  mfa?: { key: Buffer; issuer: string };
   /** Test hook: replace the audit writer (e.g. with one that fails). */
   audit?: AuthAuditLogsRepository;
   /** Test hook. */
@@ -154,6 +196,7 @@ export function createAuthService(deps: AuthServiceDeps) {
   const sessions = createRefreshSessionsRepository(db);
   const auditLogs = deps.audit ?? createAuthAuditLogsRepository(db);
   const emailTokens = createAuthTokensRepository(db);
+  const mfaStore = createMfaRepository(db);
   // Mail sends that were deliberately not awaited. See `sendTokenEmail`.
   const pendingMails = new Set<Promise<void>>();
   // Audit writes that were deliberately not awaited (failed logins). See `recordAudit`.
@@ -231,6 +274,18 @@ export function createAuthService(deps: AuthServiceDeps) {
   // is not what stops guessing; it stops the endpoint from being hammered.
   const emailTokenFailuresByIp = throttle('email-token:ip', { maxFailures: 10, windowMs: WINDOW_MS });
 
+  // Wrong second-factor codes (ADR-0064). A code is six digits and three are valid at any moment,
+  // so guessing is bounded here, not by the code: 5 per (ip + account) with escalation, and 10 per
+  // account across all addresses, per 15 minutes. Whoever gets this far already knows the password.
+  const mfaByIpAndUser = throttle('mfa:ip-user', {
+    maxFailures: 5,
+    windowMs: WINDOW_MS,
+    escalation: { maxBlockMs: 24 * 60 * 60 * 1000, memoryMs: 24 * 60 * 60 * 1000 },
+  });
+  const mfaByUser = throttle('mfa:user', { maxFailures: 10, windowMs: WINDOW_MS });
+  // Wrong codes while setting up or renewing recovery codes, from a signed-in session.
+  const mfaManageFailures = throttle('mfa-manage:user', { maxFailures: 5, windowMs: WINDOW_MS });
+
   function requireMail(): { mailer: Mailer; webOrigin: string } {
     if (deps.mailer === undefined || deps.webOrigin === undefined) {
       throw new Error('Account email is not configured');
@@ -304,7 +359,221 @@ export function createAuthService(deps: AuthServiceDeps) {
         fullName: loaded.user.fullName,
         emailVerified: loaded.user.emailVerifiedAt !== null,
         mustChangePassword: loaded.user.mustChangePassword,
+        ...(deps.mfa !== undefined && {
+          mfaSetupRequired: await mfaSetupRequiredFor(principal, loaded.user.id),
+        }),
       },
+    };
+  }
+
+  // --- Second factor for platform staff (ADR-0064) ------------------------------------------------
+
+  function requireMfa(): { key: Buffer; issuer: string } {
+    if (deps.mfa === undefined) throw new Error('Two-step verification is not configured');
+    return deps.mfa;
+  }
+
+  /** True for a platform account without a confirmed authenticator app, while the feature is on. */
+  async function mfaSetupRequiredFor(principal: Principal, userId: string): Promise<boolean> {
+    if (deps.mfa === undefined || principal.kind !== 'platform') return false;
+    const record = await mfaStore.get(userId);
+    return record === null || !record.confirmed;
+  }
+
+  /** The user behind a signed-in MFA call, who must be an active platform account. */
+  async function platformUserForMfa(userId: string): Promise<LoadedUser> {
+    const loaded = await loadUser(eq(users.id, userId));
+    if (loaded === null || !mayAuthenticate(loaded)) throw invalidSession();
+    if (toPrincipal(loaded.user)?.kind !== 'platform') {
+      throw forbidden('Two-step verification is for platform accounts');
+    }
+    return loaded;
+  }
+
+  const invalidMfaCode = (status: 400 | 401) =>
+    new AppError(status, 'INVALID_MFA_CODE', 'That code is not valid');
+
+  /**
+   * Accepts one authenticator code or one recovery code, and spends it in the same step so it can
+   * never be used twice, even by two requests at the same moment. Returns how it was accepted.
+   */
+  async function acceptSecondFactor(
+    userId: string,
+    record: MfaRecord,
+    submitted: string,
+  ): Promise<'totp' | 'recovery' | null> {
+    // Recovery codes first: they must still work when the secret cannot be opened (a lost key).
+    const recovery = normalizeRecoveryCode(submitted);
+    if (/^[A-Z0-9]{10}$/.test(recovery)) {
+      return (await mfaStore.spendRecoveryCode(userId, hashRecoveryCode(recovery), now())) ? 'recovery' : null;
+    }
+    const secret = openSecret(record.sealedSecret, requireMfa().key, userId);
+    const step = verifyTotp(secret, submitted, now(), record.lastUsedStep);
+    return step !== null && (await mfaStore.spendStep(userId, step)) ? 'totp' : null;
+  }
+
+  /** The second step of sign-in: a ticket from `signIn` plus an authenticator or recovery code. */
+  async function completeMfaLogin(
+    challengeToken: string,
+    code: string,
+    ctx: AuthContext,
+  ): Promise<SessionTokens> {
+    requireMfa();
+    const { userId } = await accessTokens.verifyMfaChallenge(challengeToken);
+    return oneGuessAtATime.run(`mfa|${userId}`, async () => {
+      const ipUserKey = `${ctx.ip}|${userId}`;
+      const wait = Math.max(
+        await mfaByIpAndUser.retryAfterSeconds(ipUserKey),
+        await mfaByUser.retryAfterSeconds(userId),
+      );
+      if (wait > 0) throw tooManyRequests(wait);
+
+      const loaded = await loadUser(eq(users.id, userId));
+      const record = loaded === null ? null : await mfaStore.get(userId);
+      if (loaded === null || !mayAuthenticate(loaded) || record === null || !record.confirmed) {
+        throw invalidSession();
+      }
+      const method = await acceptSecondFactor(userId, record, code);
+      if (method === null) {
+        await mfaByIpAndUser.recordFailure(ipUserKey);
+        await mfaByUser.recordFailure(userId);
+        await recordAudit(
+          {
+            action: 'auth.mfa_failed',
+            userId,
+            tenantId: loaded.user.tenantId,
+            metadata: { step: 'sign_in' },
+          },
+          ctx,
+          { wait: false },
+        );
+        throw invalidMfaCode(401);
+      }
+      await mfaByIpAndUser.reset(ipUserKey);
+      const session = await openSession(loaded, ctx);
+      await recordAudit(
+        {
+          action: method === 'recovery' ? 'auth.mfa_recovery_used' : 'auth.mfa_verified',
+          userId,
+          tenantId: loaded.user.tenantId,
+        },
+        ctx,
+        { wait: true },
+      );
+      return session;
+    });
+  }
+
+  /** Starts (or restarts, while unconfirmed) the authenticator set-up for a platform account. */
+  async function beginMfaSetup(userId: string, ctx: AuthContext): Promise<MfaSetup> {
+    const { key, issuer } = requireMfa();
+    const loaded = await platformUserForMfa(userId);
+    const secret = generateTotpSecret();
+    const started = await mfaStore.startEnrolment(userId, sealSecret(secret, key, userId), now());
+    if (!started) throw conflict('Two-step verification is already on');
+    await recordAudit(
+      { action: 'auth.mfa_setup_started', userId, tenantId: loaded.user.tenantId },
+      ctx,
+      { wait: true },
+    );
+    return { secret: base32Encode(secret), otpauthUri: otpauthUri(secret, loaded.user.email, issuer) };
+  }
+
+  /** Proves the app works with a first code, turns the factor on, and hands out recovery codes once. */
+  async function confirmMfaSetup(
+    userId: string,
+    code: string,
+    ctx: AuthContext,
+  ): Promise<{ recoveryCodes: string[] }> {
+    const { key } = requireMfa();
+    return oneGuessAtATime.run(`mfa-manage|${userId}`, async () => {
+      const loaded = await platformUserForMfa(userId);
+      const wait = await mfaManageFailures.retryAfterSeconds(userId);
+      if (wait > 0) throw tooManyRequests(wait);
+      const record = await mfaStore.get(userId);
+      if (record === null || record.confirmed) throw conflict('There is no set-up waiting for a code');
+      const step = verifyTotp(openSecret(record.sealedSecret, key, userId), code, now(), null);
+      if (step === null) {
+        await mfaManageFailures.recordFailure(userId);
+        await recordAudit(
+          {
+            action: 'auth.mfa_failed',
+            userId,
+            tenantId: loaded.user.tenantId,
+            metadata: { step: 'setup' },
+          },
+          ctx,
+          { wait: false },
+        );
+        throw invalidMfaCode(400);
+      }
+      const recoveryCodes = generateRecoveryCodes();
+      const confirmed = await mfaStore.confirmEnrolment(
+        userId,
+        step,
+        recoveryCodes.map(hashRecoveryCode),
+        now(),
+      );
+      if (!confirmed) throw conflict('There is no set-up waiting for a code');
+      await mfaManageFailures.reset(userId);
+      await recordAudit(
+        { action: 'auth.mfa_enabled', userId, tenantId: loaded.user.tenantId },
+        ctx,
+        { wait: true },
+      );
+      return { recoveryCodes };
+    });
+  }
+
+  /** Replaces all recovery codes after a fresh authenticator code. The old ones stop working. */
+  async function regenerateMfaRecoveryCodes(
+    userId: string,
+    code: string,
+    ctx: AuthContext,
+  ): Promise<{ recoveryCodes: string[] }> {
+    const { key } = requireMfa();
+    return oneGuessAtATime.run(`mfa-manage|${userId}`, async () => {
+      const loaded = await platformUserForMfa(userId);
+      const wait = await mfaManageFailures.retryAfterSeconds(userId);
+      if (wait > 0) throw tooManyRequests(wait);
+      const record = await mfaStore.get(userId);
+      if (record === null || !record.confirmed) throw conflict('Two-step verification is not on');
+      // Only an authenticator code counts here: a recovery code cannot mint more recovery codes.
+      const step = verifyTotp(openSecret(record.sealedSecret, key, userId), code, now(), record.lastUsedStep);
+      if (step === null || !(await mfaStore.spendStep(userId, step))) {
+        await mfaManageFailures.recordFailure(userId);
+        await recordAudit(
+          {
+            action: 'auth.mfa_failed',
+            userId,
+            tenantId: loaded.user.tenantId,
+            metadata: { step: 'recovery_codes' },
+          },
+          ctx,
+          { wait: false },
+        );
+        throw invalidMfaCode(400);
+      }
+      const recoveryCodes = generateRecoveryCodes();
+      await mfaStore.replaceRecoveryCodes(userId, recoveryCodes.map(hashRecoveryCode), now());
+      await mfaManageFailures.reset(userId);
+      await recordAudit(
+        { action: 'auth.mfa_recovery_regenerated', userId, tenantId: loaded.user.tenantId },
+        ctx,
+        { wait: true },
+      );
+      return { recoveryCodes };
+    });
+  }
+
+  async function mfaStatus(userId: string): Promise<MfaStatus> {
+    requireMfa();
+    await platformUserForMfa(userId);
+    const record = await mfaStore.get(userId);
+    return {
+      enabled: record?.confirmed === true,
+      pending: record !== null && !record.confirmed,
+      recoveryCodesLeft: record?.confirmed === true ? await mfaStore.unusedRecoveryCodeCount(userId) : 0,
     };
   }
 
@@ -333,8 +602,12 @@ export function createAuthService(deps: AuthServiceDeps) {
     return issueTokens(loaded, { token: refresh.token, expiresAt });
   }
 
-  return {
-    async login(email: string, password: string, ctx: AuthContext): Promise<SessionTokens> {
+  /**
+   * Password step of sign-in. With the second factor off (the default) it always ends in a
+   * session. With it on, a platform account that has confirmed an authenticator app gets a
+   * five-minute ticket instead, to be exchanged with a code in `completeMfaLogin`.
+   */
+  async function signIn(email: string, password: string, ctx: AuthContext): Promise<SignInResult> {
       const emailKey = email.trim().toLowerCase();
       const ipEmailKey = `${ctx.ip}|${emailKey}`;
       return oneGuessAtATime.run(`login|${emailKey}`, async () => {
@@ -376,14 +649,43 @@ export function createAuthService(deps: AuthServiceDeps) {
           throw invalidCredentials();
         }
         await byIpAndEmail.reset(ipEmailKey);
+        // The password was right. A platform account with a confirmed authenticator app is not in
+        // yet: it holds a short-lived ticket that opens nothing by itself (ADR-0064).
+        const principal = toPrincipal(loaded.user);
+        if (deps.mfa !== undefined && principal?.kind === 'platform') {
+          const record = await mfaStore.get(loaded.user.id);
+          if (record?.confirmed === true) {
+            const challenge = await accessTokens.signMfaChallenge(loaded.user.id);
+            return {
+              status: 'mfa_required',
+              challengeToken: challenge.token,
+              challengeExpiresAt: challenge.expiresAt,
+            };
+          }
+        }
         const session = await openSession(loaded, ctx);
         await recordAudit(
           { action: 'auth.login', userId: loaded.user.id, tenantId: loaded.user.tenantId },
           ctx,
           { wait: true },
         );
-        return session;
+        return { status: 'session', session };
       });
+  }
+
+  return {
+    signIn,
+    completeMfaLogin,
+    beginMfaSetup,
+    confirmMfaSetup,
+    regenerateMfaRecoveryCodes,
+    mfaStatus,
+
+    /** Password sign-in for callers that only handle a finished session. See `signIn`. */
+    async login(email: string, password: string, ctx: AuthContext): Promise<SessionTokens> {
+      const result = await signIn(email, password, ctx);
+      if (result.status === 'session') return result.session;
+      throw forbidden('A second sign-in step is required');
     },
 
     /**
@@ -972,6 +1274,9 @@ export function createAuthService(deps: AuthServiceDeps) {
         fullName: loaded.user.fullName,
         emailVerified: loaded.user.emailVerifiedAt !== null,
         mustChangePassword: loaded.user.mustChangePassword,
+        ...(deps.mfa !== undefined && {
+          mfaSetupRequired: await mfaSetupRequiredFor(principal, loaded.user.id),
+        }),
       };
     },
   };

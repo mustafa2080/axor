@@ -43,6 +43,7 @@ const BODYLESS_WRITES = new Set([
   'post /admin/subscriptions/:id/cancel',
   'post /subscriptions/:productCode/cancel',
   'post /company/systems/:code/sign-in', // the system is the code in the path, the user is the caller (ADR-0063)
+  'post /auth/mfa/setup', // always the signed-in staff member's own authenticator app (ADR-0064)
 ]);
 
 describe('request schemas', () => {
@@ -91,6 +92,7 @@ describe('request schemas', () => {
 // result cannot grow without the platform deciding it. The client never chooses a sort order.
 const BOUNDED_BY_DESIGN = new Set([
   'get /auth/me', // one row: the caller
+  'get /auth/mfa', // one object: the caller's own second-factor status
   'get /members/usage', // one object: seats used and the plan limit
   'get /auth/sessions', // the caller's own live sessions, capped at 100 in the query (ADR-0033)
   'get /health', // no data

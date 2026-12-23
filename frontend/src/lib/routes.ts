@@ -104,6 +104,15 @@ export function isKnownPlatformHash(hash: string): boolean {
   return HOME.has(path) || PUBLIC.has(path) || PLATFORM.has(path)
 }
 
+/**
+ * شاشة من لوحة الشركة أو المنصة: للي مش داخل (جلسته انتهت، أو فتح رابط محفوظ) بتتعرض شاشة الدخول في نفس
+ * العنوان بدل 404، فبعد الدخول بيرجع لنفس الصفحة.
+ */
+export function needsSignIn(hash: string): boolean {
+  const path = hashPath(hash)
+  return !PUBLIC.has(path) && (COMPANY.has(path) || PLATFORM.has(path))
+}
+
 // روابط بتوصل بالبريد (تعيين كلمة سر جديدة، وتأكيد البريد). بتتفتح حتى لو الشخص مسجّل الدخول: اللي بيأكد
 // بريده غالباً داخل حسابه، ولو اتحوّل للوحة الرابط كان هيضيع من غير ما يعمل حاجة (ADR-0031).
 const EMAIL_LINKS = new Set(['#/reset-password', '#/verify-email'])

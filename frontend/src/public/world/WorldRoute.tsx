@@ -7,8 +7,8 @@ import type { WorldPageProps } from './world-registry.ts'
 // بيتحمّل لما الزائر يفتح مسار `/world` بس، فباقي الصفحات العامة ما بتشيلش منه حاجة.
 //
 // وقت بناء الـ HTML الجاهز (prerender) الصفحة بتتسجّل هنا مباشرة (`registerWorldPage`) فبتترسم كاملة جوه حد
-// Suspense. في المتصفح الصفحة lazy: React بيسيب الـ HTML الجاهز زي ما هو لحد ما الـ chunk يوصل وبعدين يعمل له
-// hydration (من غير وميض ولا خطأ تطابق)، وفي التنقل من صفحة تانية بيظهر هيكل التحميل للحظة.
+// Suspense. في المتصفح لو الزائر فتح عالم مباشرة، `site-main.tsx` بيحمّل الـ chunk ويسجّله قبل الـ hydration
+// (من غير وميض ولا خطأ تطابق)، وفي التنقل من صفحة تانية الصفحة lazy وبيظهر هيكل التحميل للحظة.
 
 const LazyWorldPage = lazy(() => import('./WorldPage.tsx'))
 

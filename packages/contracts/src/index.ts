@@ -429,6 +429,8 @@ export interface PlatformUser {
   lastSeenAt: string | null;
   /** Still on the initial password the owner chose (ADR-0048). */
   mustChangePassword: boolean;
+  /** A confirmed authenticator app (ADR-0064). */
+  mfaEnabled: boolean;
 }
 
 /**
@@ -446,9 +448,40 @@ export interface SessionUser {
    * person changes it; the web app should route to the change-password screen.
    */
   mustChangePassword: boolean;
+  /**
+   * Present only while the second sign-in factor is switched on (ADR-0064). True = a staff account
+   * with no confirmed authenticator app: every endpoint except GET /auth/me and the set-up answers
+   * 403 `MFA_SETUP_REQUIRED`; the web app should route to the set-up screen.
+   */
+  mfaSetupRequired?: boolean;
   kind: 'platform' | 'tenant';
   role: PlatformRole | TenantRole;
   tenantId: string | null;
+}
+
+/**
+ * The other answer of POST /auth/login (ADR-0064): the password was right and a code is still
+ * needed. No session is open; exchange the ticket at POST /auth/mfa/verify before it expires.
+ */
+export interface MfaChallenge {
+  mfaRequired: true;
+  mfaToken: string;
+  mfaTokenExpiresAt: string;
+}
+
+/** GET /auth/mfa */
+export interface MfaStatus {
+  enabled: boolean;
+  /** A set-up was started and not confirmed with a first code. */
+  pending: boolean;
+  recoveryCodesLeft: number;
+}
+
+/** POST /auth/mfa/setup: shown once. */
+export interface MfaSetup {
+  /** Base32, for typing into an authenticator app. */
+  secret: string;
+  otpauthUri: string;
 }
 
 /** GET /admin/permissions: role -> permission names, from the server's real table. */
@@ -491,6 +524,75 @@ export interface CreatePlatformUserRequest {
   password: string;
   /** The acting owner's own password (step-up). */
   currentPassword: string;
+}
+
+// ---------------------------------------------------------------------------------------------
+// Catalog: the public offer (/catalog) and the staff management screens (/admin/catalog)
+// ---------------------------------------------------------------------------------------------
+
+export type ProductStatus = 'available' | 'coming_soon' | 'disabled';
+export type ActivityStatus = 'active' | 'disabled';
+export type PlanStatus = 'active' | 'archived';
+
+export interface PublicActivity {
+  code: string;
+  name: string;
+}
+
+/** One row of GET /catalog/products */
+export interface PublicProduct {
+  code: string;
+  name: string;
+  status: ProductStatus;
+  activities: PublicActivity[];
+}
+
+/** One row of GET /catalog/products/:productCode/plans */
+export interface PublicPlan {
+  code: string;
+  /** null = the plan applies to every activity of the product. */
+  activity: string | null;
+  version: number;
+  price: { amountMinor: number; currency: string; billingPeriod: BillingPeriod };
+  trialDays: number;
+  limits: PlanLimits;
+  features: PlanFeatures;
+}
+
+/** The terms of a new plan version: the body of POST /admin/catalog/plans/:id/versions. */
+export type VersionSpec = CompanyPlanTerms;
+
+export interface AdminActivity {
+  id: string;
+  code: string;
+  name: string;
+  status: ActivityStatus;
+}
+
+export interface AdminPlanVersion extends VersionSpec {
+  id: string;
+  version: number;
+  createdAt: string;
+}
+
+export interface AdminPlan {
+  id: string;
+  code: string;
+  /** null = the plan applies to every activity of the product. */
+  activityId: string | null;
+  status: PlanStatus;
+  currentVersionId: string | null;
+  versions: AdminPlanVersion[];
+}
+
+/** One row of GET /admin/catalog and the answer of the product changes. */
+export interface AdminProduct {
+  id: string;
+  code: string;
+  name: string;
+  status: ProductStatus;
+  activities: AdminActivity[];
+  plans: AdminPlan[];
 }
 
 /** The error body of every failed request. */

@@ -7,7 +7,7 @@ import { DayRulerCountdown, DayRulerMark, DayRulerStrip } from './DayRuler.tsx'
 import { Figure, Numeral } from './Figure.tsx'
 import { PageHeader, Section } from './layout.tsx'
 import { Status } from './Status.tsx'
-import { ConfirmModal, Modal } from './ui.tsx'
+import { ConfirmModal, Field, Modal } from './ui.tsx'
 
 // Rendered to static markup (vitest runs in node; no DOM library). Modal/ConfirmModal are checked here for
 // their markup contract (labelling, button order, words); opening, focus and Escape need a real <dialog> and
@@ -51,6 +51,21 @@ describe('Figure and Numeral', () => {
   it('Numeral sets an inline number in the numeral face', () => {
     expect(html(<Numeral value={1040} />)).toBe('<span class="numeral">1,040</span>')
     expect(html(<Numeral value="48,000" />)).toBe('<span class="numeral">48,000</span>')
+  })
+})
+
+describe('Field', () => {
+  it('gives a password input a labelled show button that can never submit the form, and no other input one', () => {
+    const out = html(
+      <Field label="كلمة السر" error="غلط">
+        <input id="pw" type="password" autoComplete="current-password" />
+      </Field>,
+    )
+    expect(out).toContain('<label class="field-label" for="pw">')
+    expect(out).toMatch(/<input[^>]*id="pw"[^>]*type="password"[^>]*aria-invalid="true"/)
+    expect(out).toMatch(/<button type="button" class="icon-btn" aria-label="إظهار كلمة السر" aria-controls="pw">/)
+    expect(noInlineStyle(out)).toBe(true)
+    expect(html(<Field label="البريد"><input id="mail" type="email" /></Field>)).not.toContain('<button')
   })
 })
 

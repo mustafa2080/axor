@@ -6,7 +6,15 @@ import type { PlatformScope } from '../../domain/platform-scope.js';
 import { refuseStaffChange, type StaffChange } from '../../domain/platform-staff-policy.js';
 import type { Database } from '../client.js';
 import { isDuplicateEntry } from '../errors.js';
-import { auditLogs, refreshSessions, users, type PlatformRole, type UserStatus } from '../schema/index.js';
+import {
+  auditLogs,
+  refreshSessions,
+  userMfa,
+  userRecoveryCodes,
+  users,
+  type PlatformRole,
+  type UserStatus,
+} from '../schema/index.js';
 import { assertSafeMetadata } from './tenant-audit-logs.repository.js';
 
 type Tx = Parameters<Parameters<Database['db']['transaction']>[0]>[0];
@@ -22,6 +30,8 @@ export interface PlatformUserView {
   lastSeenAt: Date | null;
   /** Still on the initial password an owner chose; the account can do nothing else until it changes it. */
   mustChangePassword: boolean;
+  /** A confirmed authenticator app (ADR-0064). */
+  mfaEnabled: boolean;
 }
 
 const REFUSALS = {
@@ -43,6 +53,9 @@ const columns = {
     select rs.created_at from refresh_sessions rs
           where rs.user_id = users.id
           order by rs.created_at desc limit 1
+  )`,
+  mfaEnabled: sql<number>`exists (
+    select 1 from user_mfa m where m.user_id = users.id and m.confirmed_at is not null
   )`,
 };
 
@@ -77,7 +90,7 @@ export function createPlatformUsersAdminRepository(db: Database['db']) {
   async function viewOf(exec: Pick<Database['db'], 'select'>, id: string): Promise<PlatformUserView> {
     const [row] = await exec.select(columns).from(users).where(and(eq(users.id, id), isStaff)).limit(1);
     if (row === undefined || row.role === null) throw notFound();
-    return { ...row, role: row.role, lastSeenAt: toDate(row.lastSeenAt) };
+    return { ...row, role: row.role, lastSeenAt: toDate(row.lastSeenAt), mfaEnabled: Number(row.mfaEnabled) === 1 };
   }
 
   async function audit(
@@ -98,6 +111,17 @@ export function createPlatformUsersAdminRepository(db: Database['db']) {
       metadata,
       requestId: ctx.requestId ?? null,
     });
+  }
+
+  /**
+   * Sign the person out everywhere now; the access token dies on the next request, because
+   * authentication reads the account every time.
+   */
+  async function signOutEverywhere(tx: Tx, id: string): Promise<void> {
+    await tx
+      .update(refreshSessions)
+      .set({ revokedAt: new Date() })
+      .where(and(eq(refreshSessions.userId, id), isNull(refreshSessions.revokedAt)));
   }
 
   /**
@@ -133,13 +157,15 @@ export function createPlatformUsersAdminRepository(db: Database['db']) {
         await audit(tx, ctx, 'platform_user.role_changed', id, { from: target.role, to: wanted.to });
       } else if (wanted.kind === 'disable') {
         await tx.update(users).set({ status: 'disabled' }).where(and(eq(users.id, id), isStaff));
-        // Sign the person out everywhere now; the access token dies on the next request, because
-        // authentication reads the account status every time.
-        await tx
-          .update(refreshSessions)
-          .set({ revokedAt: new Date() })
-          .where(and(eq(refreshSessions.userId, id), isNull(refreshSessions.revokedAt)));
+        await signOutEverywhere(tx, id);
         await audit(tx, ctx, 'platform_user.disabled', id, { role: target.role });
+      } else if (wanted.kind === 'reset_mfa') {
+        await tx.delete(userRecoveryCodes).where(eq(userRecoveryCodes.userId, id));
+        const [removed] = await tx.delete(userMfa).where(eq(userMfa.userId, id));
+        if (removed.affectedRows !== 1) throw conflict('Two-step verification is not on for this account');
+        // The phone may be in other hands: whoever holds it is signed out too.
+        await signOutEverywhere(tx, id);
+        await audit(tx, ctx, 'platform_user.mfa_reset', id, { role: target.role });
       } else {
         await tx.update(users).set({ status: 'active' }).where(and(eq(users.id, id), isStaff));
         await audit(tx, ctx, 'platform_user.enabled', id, { role: target.role });
@@ -158,7 +184,9 @@ export function createPlatformUsersAdminRepository(db: Database['db']) {
         .orderBy(asc(users.createdAt), asc(users.id))
         .limit(500);
       return rows.flatMap((row) =>
-        row.role === null ? [] : [{ ...row, role: row.role, lastSeenAt: toDate(row.lastSeenAt) }],
+        row.role === null
+          ? []
+          : [{ ...row, role: row.role, lastSeenAt: toDate(row.lastSeenAt), mfaEnabled: Number(row.mfaEnabled) === 1 }],
       );
     },
 
@@ -211,6 +239,11 @@ export function createPlatformUsersAdminRepository(db: Database['db']) {
 
     enable(ctx: PlatformScope, id: string): Promise<PlatformUserView> {
       return change(ctx, id, { kind: 'enable' });
+    },
+
+    /** For a lost phone (ADR-0064): removes the app and its recovery codes; the next sign-in sets up a new one. */
+    resetMfa(ctx: PlatformScope, id: string): Promise<PlatformUserView> {
+      return change(ctx, id, { kind: 'reset_mfa' });
     },
   };
 }

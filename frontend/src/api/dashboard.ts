@@ -122,6 +122,8 @@ export const changePlatformUserRole = (id: string, role: PlatformRole, currentPa
   api<PlatformUser>('PATCH', `/admin/platform-users/${encodeURIComponent(id)}/role`, { role, currentPassword })
 export const setPlatformUserEnabled = (id: string, enabled: boolean, currentPassword: string) =>
   api<PlatformUser>('POST', `/admin/platform-users/${encodeURIComponent(id)}/${enabled ? 'enable' : 'disable'}`, { currentPassword })
+export const resetPlatformUserMfa = (id: string, currentPassword: string) =>
+  api<PlatformUser>('POST', `/admin/platform-users/${encodeURIComponent(id)}/reset-mfa`, { currentPassword })
 
 export function exportCompaniesCsv(status: TenantStatus | null): Promise<DownloadedFile> {
   return apiDownload(status === null ? '/admin/exports/companies.csv' : `/admin/exports/companies.csv?status=${status}`)

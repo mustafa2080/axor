@@ -54,6 +54,9 @@ const NULLABLE: Record<string, string> = {
   'users.platform_role': 'company user (users_scope_chk)',
   'users.email_verified_at': 'not verified yet',
   'users.password_changed_at': 'never changed',
+  'user_mfa.confirmed_at': 'set-up started, first code not entered yet (ADR-0064)',
+  'user_mfa.last_used_step': 'no code accepted yet',
+  'user_recovery_codes.used_at': 'recovery code not used yet',
 };
 
 /** Runs a SELECT and returns its rows (drizzle types `execute` as a write result). */

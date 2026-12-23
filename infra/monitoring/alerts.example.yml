@@ -1,0 +1,38 @@
+# The alerts proposed in docs/runbooks/slo-and-alerts.md, on the numbers of ADR-0065. NOT run by the
+# author: check with `promtool check rules`. The thresholds are proposals, review them after the
+# first month of real traffic. Every alert names the runbook section to open first.
+groups:
+  - name: axor-api
+    rules:
+      - alert: AxorInstanceDown
+        expr: up{job="axor-api"} == 0
+        for: 2m
+        labels: { severity: page }
+        annotations: { runbook: 'incident-response.md: API down' }
+      - alert: AxorHighErrorRate
+        expr: |
+          sum(rate(axor_http_request_duration_seconds_count{status="5xx"}[5m]))
+            / sum(rate(axor_http_request_duration_seconds_count[5m])) > 0.02
+        for: 5m
+        labels: { severity: page }
+        annotations: { runbook: 'incident-response.md: API down or answering 5xx' }
+      - alert: AxorSlowReads
+        expr: |
+          histogram_quantile(0.95,
+            sum by (le) (rate(axor_http_request_duration_seconds_bucket{method="GET"}[10m]))) > 0.5
+        for: 10m
+        labels: { severity: ticket }
+        annotations: { runbook: 'slo-and-alerts.md: read latency target' }
+      - alert: AxorDatabasePoolQueue
+        expr: axor_db_pool_connections{state="queued"} > 0
+        for: 5m
+        labels: { severity: ticket }
+        annotations: { runbook: 'incident-response.md: database' }
+      - alert: AxorPublicCacheCold
+        expr: |
+          sum(rate(axor_cache_lookups_total{cache="public",result="hit"}[30m]))
+            / sum(rate(axor_cache_lookups_total{cache="public"}[30m])) < 0.5
+          and sum(rate(axor_cache_lookups_total{cache="public"}[30m])) > 1
+        for: 30m
+        labels: { severity: ticket }
+        annotations: { runbook: 'ADR-0042: public cache' }

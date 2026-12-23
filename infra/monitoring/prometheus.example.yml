@@ -1,0 +1,13 @@
+# Prometheus scrape example for the AXOR API (ADR-0065). NOT run by the author: check it with
+# `promtool check config` before use. Start every API instance with METRICS_PORT set, for example
+# in the systemd template: Environment=METRICS_PORT=1%i  (4001 -> 14001).
+# The port listens on 127.0.0.1 by default. In a private container network set METRICS_HOST=0.0.0.0
+# and do NOT publish the port or proxy it.
+global:
+  scrape_interval: 15s
+rule_files:
+  - alerts.example.yml
+scrape_configs:
+  - job_name: axor-api
+    static_configs:
+      - targets: ['127.0.0.1:14001', '127.0.0.1:14002']

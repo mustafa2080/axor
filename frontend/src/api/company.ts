@@ -1,34 +1,11 @@
-import type { CompanyAuditEntry, CompanyContactPatch, CompanyProfile, CompanySubscription } from '@axor/contracts'
+import type { CompanyAuditEntry, CompanyContactPatch, CompanyProfile, CompanySubscription, PublicPlan, PublicProduct } from '@axor/contracts'
 import { api, apiPage } from './client.ts'
-import type { BillingPeriod, PlanFeatures, PlanLimits } from './catalog.ts'
 
 // شكل اشتراك الشركة متعرّف في packages/contracts ومشترك مع الخادم (ADR-0045).
 export type { CompanyAuditEntry, CompanyContact, CompanyContactPatch, CompanyPlanTerms, CompanyProfile, CompanySubscription, Renewal, RenewalBand, RenewalState } from '@axor/contracts'
 
-// شكل ردود الخادم لمسارات الشركة (/subscriptions) والكتالوج العام (/catalog)، من غير أي معرّفات داخلية.
-
-export interface PublicActivity {
-  code: string
-  name: string
-}
-
-export interface PublicProduct {
-  code: string
-  name: string
-  status: 'available' | 'coming_soon' | 'disabled'
-  activities: PublicActivity[]
-}
-
-export interface PublicPlan {
-  code: string
-  /** null = الباقة لكل أنشطة النظام. */
-  activity: string | null
-  version: number
-  price: { amountMinor: number; currency: string; billingPeriod: BillingPeriod }
-  trialDays: number
-  limits: PlanLimits
-  features: PlanFeatures
-}
+// شكل ردود الكتالوج العام (/catalog)، من غير أي معرّفات داخلية.
+export type { PublicActivity, PublicPlan, PublicProduct } from '@axor/contracts'
 
 export const listMySubscriptions = () => api<CompanySubscription[]>('GET', '/subscriptions')
 

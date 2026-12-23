@@ -27,6 +27,14 @@ const loginBody = z.strictObject({
   password: z.string().min(1).max(256),
 });
 
+// Second factor (ADR-0064). The ticket is a signed token and the code is an authenticator code or a
+// recovery code; the service decides which, so here only sane size limits.
+const mfaVerifyBody = z.strictObject({
+  mfaToken: z.string().min(1).max(2048),
+  code: z.string().trim().min(6).max(32),
+});
+const mfaCodeBody = z.strictObject({ code: z.string().trim().min(6).max(32) });
+
 // Strict: role, tenantId, status... sent by a client are rejected, never ignored (mass assignment).
 // The password's own rules (length, common, contains email) are enforced by the service policy.
 const registerBody = z.strictObject({
@@ -83,13 +91,22 @@ const updateProfileBody = z.strictObject({
     .nullable(),
 });
 
-function publicUser({ principal, email, fullName, emailVerified, mustChangePassword }: AuthenticatedUser) {
+function publicUser({
+  principal,
+  email,
+  fullName,
+  emailVerified,
+  mustChangePassword,
+  mfaSetupRequired,
+}: AuthenticatedUser) {
   return {
     id: principal.userId,
     email,
     fullName,
     emailVerified,
     mustChangePassword,
+    // Only while the second factor is switched on; the web app routes to the set-up screen on it.
+    ...(mfaSetupRequired !== undefined && { mfaSetupRequired }),
     kind: principal.kind,
     role: principal.role,
     tenantId: principal.kind === 'tenant' ? principal.tenantId : null,
@@ -110,13 +127,33 @@ export function authRoutes(auth: AuthService, env: Env, rateLimitStore?: Fastify
   const authenticate = createAuthenticate(auth);
   // The only two authenticated endpoints an account that must change its password may call
   // (ADR-0048). Sign-out and refresh work from the cookie and do not pass through here.
-  const authenticatePending = createAuthenticate(auth, { allowPendingPasswordChange: true });
+  // A new staff account can owe both steps; the password comes first, so the missing app must not
+  // block it, or the account could finish neither (ADR-0064).
+  const authenticatePending = createAuthenticate(auth, {
+    allowPendingPasswordChange: true,
+    allowPendingMfaSetup: true,
+  });
+  // Reading who you are works in every pending state, so the web app can decide where to send you.
+  const authenticateWhoAmI = createAuthenticate(auth, {
+    allowPendingPasswordChange: true,
+    allowPendingMfaSetup: true,
+  });
+  // Set-up of the authenticator app: allowed while it is still required, but not while the password
+  // still has to be replaced (the password comes first).
+  const authenticateMfaSetup = createAuthenticate(auth, { allowPendingMfaSetup: true });
 
   const cookieOptions = { path: COOKIE_PATH, httpOnly: true, secure, sameSite: 'strict' } as const;
 
   /** CSRF defence on top of SameSite=Strict: browsers always send Origin on POST. */
   function requireTrustedOrigin(request: FastifyRequest): void {
     if (request.headers.origin !== webOrigin) throw forbidden('Untrusted origin');
+  }
+
+  /** The signed-in staff member. A company user is refused here, before the body is looked at. */
+  function staffIdOf(request: FastifyRequest): string {
+    if (request.auth === undefined) throw unauthorized();
+    if (request.auth.principal.kind !== 'platform') throw forbidden();
+    return request.auth.principal.userId;
   }
 
   function contextOf(request: FastifyRequest): AuthContext {
@@ -178,8 +215,57 @@ export function authRoutes(auth: AuthService, env: Env, rateLimitStore?: Fastify
     app.post('/auth/login', async (request, reply) => {
       requireTrustedOrigin(request);
       const body = parseInput(loginBody, request.body);
-      return sendSession(reply, await auth.login(body.email, body.password, contextOf(request)));
+      const result = await auth.signIn(body.email, body.password, contextOf(request));
+      if (result.status === 'mfa_required') {
+        // Right password, second step still to come: a ticket, no session and no cookie.
+        return ok({
+          mfaRequired: true as const,
+          mfaToken: result.challengeToken,
+          mfaTokenExpiresAt: result.challengeExpiresAt.toISOString(),
+        });
+      }
+      return sendSession(reply, result.session);
     });
+
+    // Second factor (ADR-0064). The routes exist only while PLATFORM_MFA_ENABLED is on; otherwise
+    // they answer 404 like any unknown path.
+    if (env.PLATFORM_MFA_ENABLED) {
+      // Public like /auth/login: the ticket from login is the only credential. Per address rate limit
+      // above, and per account throttles in the service.
+      app.post('/auth/mfa/verify', async (request, reply) => {
+        requireTrustedOrigin(request);
+        const body = parseInput(mfaVerifyBody, request.body);
+        return sendSession(
+          reply,
+          await auth.completeMfaLogin(body.mfaToken, body.code, contextOf(request)),
+        );
+      });
+
+      app.get('/auth/mfa', signedIn(authenticateMfaSetup), async (request) => {
+        return ok(await auth.mfaStatus(staffIdOf(request)));
+      });
+
+      // Starts a set-up and returns the secret once. Starting again before confirming replaces it.
+      app.post('/auth/mfa/setup', signedIn(authenticateMfaSetup), async (request) => {
+        requireTrustedOrigin(request);
+        return ok(await auth.beginMfaSetup(staffIdOf(request), contextOf(request)));
+      });
+
+      // The first correct code turns it on and returns the recovery codes. They are never shown again.
+      app.post('/auth/mfa/setup/confirm', signedIn(authenticateMfaSetup), async (request) => {
+        requireTrustedOrigin(request);
+        const userId = staffIdOf(request);
+        const body = parseInput(mfaCodeBody, request.body);
+        return ok(await auth.confirmMfaSetup(userId, body.code, contextOf(request)));
+      });
+
+      app.post('/auth/mfa/recovery-codes', signedIn(authenticate), async (request) => {
+        requireTrustedOrigin(request);
+        const userId = staffIdOf(request);
+        const body = parseInput(mfaCodeBody, request.body);
+        return ok(await auth.regenerateMfaRecoveryCodes(userId, body.code, contextOf(request)));
+      });
+    }
 
     app.post('/auth/refresh', async (request, reply) => {
       requireTrustedOrigin(request);
@@ -288,7 +374,7 @@ export function authRoutes(auth: AuthService, env: Env, rateLimitStore?: Fastify
       });
     }
 
-    app.get('/auth/me', signedIn(authenticatePending), async (request) => {
+    app.get('/auth/me', signedIn(authenticateWhoAmI), async (request) => {
       if (request.auth === undefined) throw unauthorized();
       return ok(publicUser(request.auth));
     });

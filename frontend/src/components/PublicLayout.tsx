@@ -235,9 +235,7 @@ export function PublicLayout({
         <div className="site-footer-base">
           <p className="site-footer-legal">© {COPYRIGHT_YEAR} AXOR. {t.rights}</p>
         </div>
-        <p className="site-footer-word latin-caps" aria-hidden="true">
-          AXOR
-        </p>
+        <div className="site-footer-word latin-caps" aria-hidden="true" />
       </footer>
     </div>
   )

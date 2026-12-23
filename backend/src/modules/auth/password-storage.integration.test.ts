@@ -38,6 +38,8 @@ const TABLES: Record<(typeof DOMAIN_TABLES)[number], MySqlTable> = {
   subscriptions: schema.subscriptions,
   auth_tokens: schema.authTokens,
   refresh_sessions: schema.refreshSessions,
+  user_recovery_codes: schema.userRecoveryCodes,
+  user_mfa: schema.userMfa,
   users: schema.users,
   plan_versions: schema.planVersions,
   plans: schema.plans,

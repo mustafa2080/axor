@@ -98,7 +98,7 @@ if (!HEAD_BLOCK.test(template) || !template.includes(ROOT) || !LEGACY_SCRIPT.tes
 // The two font files every public page draws its first screen with (Arabic text, regular and
 // semibold). Preloading them starts the download with the HTML instead of after the CSS is parsed.
 const assets = readdirSync(path.join(dist, 'assets'))
-const preloads = ['ibm-plex-sans-arabic-arabic-400-normal', 'ibm-plex-sans-arabic-arabic-600-normal'].map((name) => {
+const preloads = ['readex-pro-arabic-400-normal', 'readex-pro-arabic-600-normal'].map((name) => {
   const file = assets.find((asset) => asset.startsWith(`${name}-`) && asset.endsWith('.woff2'))
   if (file === undefined) fail(`font file ${name} is not in dist/assets`)
   return `<link rel="preload" href="/assets/${file}" as="font" type="font/woff2" crossorigin />`

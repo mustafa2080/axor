@@ -42,6 +42,8 @@ export const RULES = {
   // Linked systems (ADR-0063).
   'company-reads-systems': ['tenantOwner', 'tenantAdmin', 'tenantMember', 'tenantReadOnly'],
   'company-opens-systems': ['tenantOwner', 'tenantAdmin'],
+  // A staff member's own second factor (ADR-0064).
+  'staff-own-mfa': ['platformOwner', 'platformAdmin', 'platformSupport'],
 } satisfies Record<string, RouteCaller[]>;
 export type RouteRule = keyof typeof RULES;
 
@@ -52,6 +54,19 @@ export type RouteRule = keyof typeof RULES;
 export const PENDING_PASSWORD_CHANGE_ALLOWED = [
   'GET /api/v1/auth/me',
   'POST /api/v1/auth/change-password',
+] as const;
+
+/**
+ * The only protected routes a staff account that still owes its authenticator app may call
+ * (ADR-0064). Every other protected route answers 403 `MFA_SETUP_REQUIRED` to it. The password
+ * change is here because a new account owes both, and the password comes first.
+ */
+export const PENDING_MFA_SETUP_ALLOWED = [
+  'GET /api/v1/auth/me',
+  'POST /api/v1/auth/change-password',
+  'GET /api/v1/auth/mfa',
+  'POST /api/v1/auth/mfa/setup',
+  'POST /api/v1/auth/mfa/setup/confirm',
 ] as const;
 
 export const PUBLIC = 'public';
@@ -134,9 +149,23 @@ export const INVENTORY: Record<string, RouteRule | typeof PUBLIC | typeof SIGNED
   'PATCH /api/v1/admin/platform-users/:id/role': 'owner-manages-staff',
   'POST /api/v1/admin/platform-users/:id/disable': 'owner-manages-staff',
   'POST /api/v1/admin/platform-users/:id/enable': 'owner-manages-staff',
+  'POST /api/v1/admin/platform-users/:id/reset-mfa': 'owner-manages-staff',
   'GET /api/v1/company/systems': 'company-reads-systems',
   'POST /api/v1/company/systems/:code/sign-in': 'company-opens-systems',
   'POST /api/v1/integrations/:code/sign-in/exchange': SIGNED,
   'GET /api/v1/integrations/:code/tenants/:tenantId': SIGNED,
   'GET /api/v1/integrations/:code/tenants/:tenantId/users/:userId': SIGNED,
+};
+
+/**
+ * The second-factor routes (ADR-0064). They exist only with PLATFORM_MFA_ENABLED, which also changes
+ * what every staff account may do, so they are kept apart and proven on an app with it switched on.
+ */
+export const MFA_INVENTORY: Record<string, RouteRule | typeof PUBLIC> = {
+  // The ticket from sign-in is the credential.
+  'POST /api/v1/auth/mfa/verify': PUBLIC,
+  'GET /api/v1/auth/mfa': 'staff-own-mfa',
+  'POST /api/v1/auth/mfa/setup': 'staff-own-mfa',
+  'POST /api/v1/auth/mfa/setup/confirm': 'staff-own-mfa',
+  'POST /api/v1/auth/mfa/recovery-codes': 'staff-own-mfa',
 };

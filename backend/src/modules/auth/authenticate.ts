@@ -24,7 +24,17 @@ export interface AuthenticateOptions {
    * a session, so leaving this out is the safe default for every new route.
    */
   allowPendingPasswordChange?: boolean;
+  /**
+   * Only for the endpoints a platform account needs in order to set up its authenticator app
+   * (ADR-0064), and for reading who it is. While the second factor is on, such an account is
+   * refused everywhere else until the app is confirmed. The safe default again is to leave it out.
+   */
+  allowPendingMfaSetup?: boolean;
 }
+
+/** One fixed answer, so the web app can route to the two-step verification set-up screen. */
+export const mfaSetupRequired = () =>
+  new AppError(403, 'MFA_SETUP_REQUIRED', 'Set up two-step verification before continuing');
 
 /** One fixed answer, so the web app can route to the change-password screen. */
 export const passwordChangeRequired = () =>
@@ -38,11 +48,13 @@ export const passwordChangeRequired = () =>
  */
 export function createAuthenticate(auth: AuthService, options: AuthenticateOptions = {}) {
   const allowPending = options.allowPendingPasswordChange === true;
+  const allowMfaPending = options.allowPendingMfaSetup === true;
   return async function authenticate(request: FastifyRequest, _reply: FastifyReply): Promise<void> {
     const token = bearerToken(request);
     if (token === undefined) throw unauthorized();
     const user = await auth.authenticate(token);
     if (user.mustChangePassword && !allowPending) throw passwordChangeRequired();
+    if (user.mfaSetupRequired === true && !allowMfaPending) throw mfaSetupRequired();
     request.auth = user;
   };
 }

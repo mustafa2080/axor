@@ -127,6 +127,13 @@
       "when": 1797714330322,
       "tag": "0017_platform_mfa",
       "breakpoints": true
+    },
+    {
+      "idx": 18,
+      "version": "5",
+      "when": 1797804152667,
+      "tag": "0018_subscriptions_forecast_idx",
+      "breakpoints": true
     }
   ]
 }

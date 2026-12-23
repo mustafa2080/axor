@@ -1,0 +1,1 @@
+CREATE INDEX `subscriptions_forecast_idx` ON `subscriptions` (`status`,`current_period_end`,`plan_id`,`pinned_plan_version_id`);

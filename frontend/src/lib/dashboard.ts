@@ -529,6 +529,7 @@ export function staffError(error: unknown): StaffError {
     if (error.code === 'CONFLICT') {
       if (error.message.includes('own role or status')) return { field: null, message: 'ما ينفعش تغيّر دورك أو حالتك بنفسك. اطلب من مالك تاني.' }
       if (error.message.includes('at least one active owner')) return { field: null, message: 'ما ينفعش: لازم يفضل في المنصة مالك نشط واحد على الأقل.' }
+      if (error.message.includes('Two-step verification is not on')) return { field: null, message: 'التحقق بخطوتين مش مفعّل للحساب ده (ممكن حد لغاه). حدّث القائمة.' }
       if (error.message.includes('already exists')) return { field: 'email', message: 'البريد ده مسجّل بالفعل لمستخدم تاني.' }
       return { field: null, message: 'العملية دي مش متاحة لحالة الحساب الحالية (ممكن حد غيّرها). حدّث القائمة وجرّب تاني.' }
     }

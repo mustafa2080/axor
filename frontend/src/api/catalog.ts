@@ -1,60 +1,39 @@
+import type {
+  ActivityStatus,
+  AdminActivity as Activity,
+  AdminPlan as Plan,
+  AdminPlanVersion as PlanVersion,
+  AdminProduct as Product,
+  BillingPeriod,
+  PlanFeatures,
+  PlanLimits,
+  PlanStatus,
+  ProductStatus,
+  VersionSpec,
+} from '@axor/contracts'
 import { api } from './client.ts'
 
-// قيم الحالات زي ما هي في الباك (backend/src/database/schema/enums.ts).
-export const PRODUCT_STATUSES = ['available', 'coming_soon', 'disabled'] as const
-export const ACTIVITY_STATUSES = ['active', 'disabled'] as const
-export const PLAN_STATUSES = ['active', 'archived'] as const
-export const BILLING_PERIODS = ['monthly', 'yearly'] as const
+// أشكال الكتالوج مكتوبة مرة واحدة في packages/contracts (ADR-0045).
+export type { Activity, ActivityStatus, BillingPeriod, Plan, PlanFeatures, PlanLimits, PlanStatus, PlanVersion, Product, ProductStatus, VersionSpec }
 
-export type ProductStatus = (typeof PRODUCT_STATUSES)[number]
-export type ActivityStatus = (typeof ACTIVITY_STATUSES)[number]
-export type PlanStatus = (typeof PLAN_STATUSES)[number]
-export type BillingPeriod = (typeof BILLING_PERIODS)[number]
+// قيم الحالات للقوايم المنسدلة.
+export const PRODUCT_STATUSES = ['available', 'coming_soon', 'disabled'] as const satisfies readonly ProductStatus[]
+export const ACTIVITY_STATUSES = ['active', 'disabled'] as const satisfies readonly ActivityStatus[]
+export const PLAN_STATUSES = ['active', 'archived'] as const satisfies readonly PlanStatus[]
+export const BILLING_PERIODS = ['monthly', 'yearly'] as const satisfies readonly BillingPeriod[]
 
-/** null = غير محدود. */
-export type PlanLimits = Record<string, number | null>
-export type PlanFeatures = Record<string, boolean>
-
-export interface Activity {
-  id: string
-  code: string
-  name: string
-  status: ActivityStatus
-}
-
-export interface VersionSpec {
-  priceMinor: number
-  currency: string
-  billingPeriod: BillingPeriod
-  trialDays: number
-  limits: PlanLimits
-  features: PlanFeatures
-}
-
-export interface PlanVersion extends VersionSpec {
-  id: string
-  version: number
-  createdAt: string
-}
-
-export interface Plan {
-  id: string
-  code: string
-  /** null = الباقة لكل أنشطة النظام. */
-  activityId: string | null
-  status: PlanStatus
-  currentVersionId: string | null
-  versions: PlanVersion[]
-}
-
-export interface Product {
-  id: string
-  code: string
-  name: string
-  status: ProductStatus
-  activities: Activity[]
-  plans: Plan[]
-}
+type Assert<T extends true> = T
+/** الـ typecheck بيفشل لو قيمة اتضافت في الـ contracts ومش موجودة في القوايم اللي فوق. */
+export type ListsCoverContract = Assert<
+  [
+    | Exclude<ProductStatus, (typeof PRODUCT_STATUSES)[number]>
+    | Exclude<ActivityStatus, (typeof ACTIVITY_STATUSES)[number]>
+    | Exclude<PlanStatus, (typeof PLAN_STATUSES)[number]>
+    | Exclude<BillingPeriod, (typeof BILLING_PERIODS)[number]>,
+  ] extends [never]
+    ? true
+    : false
+>
 
 /** حجم الصفحة الأقصى اللي الخادم بيقبله، وحد الإزاحة الأقصى (backend: catalog-admin.routes.ts). */
 const CATALOG_PAGE_SIZE = 100

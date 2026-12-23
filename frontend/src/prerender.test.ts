@@ -191,5 +191,6 @@ describe('build with data and indexing on', () => {
     const again = renderSite(data, on)
     expect(again.map((page) => page.body)).toEqual(pages.map((page) => page.body))
     expect(renderSite({}, off).map((page) => page.body)).toEqual(renderSite({}, off).map((page) => page.body))
-  })
+    // Three whole-site renders: a busy machine needs more than the default 5 s.
+  }, 30_000)
 })

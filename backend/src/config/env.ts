@@ -21,6 +21,13 @@ const envSchema = z.object({
   LOG_LEVEL: z.enum(['fatal', 'error', 'warn', 'info', 'debug', 'trace', 'silent']).default('info'),
   API_HOST: z.string().min(1).default('127.0.0.1'),
   API_PORT: z.coerce.number().int().min(1).max(65535).default(4000),
+  /**
+   * Monitoring numbers at http://METRICS_HOST:METRICS_PORT/metrics (ADR-0065), on a listener of
+   * their own that the reverse proxy never forwards to. Unset: nothing listens and nothing is
+   * measured. Several instances on one machine need a port each.
+   */
+  METRICS_PORT: z.preprocess((value) => (value === '' ? undefined : value), z.coerce.number().int().min(1).max(65535).optional()),
+  METRICS_HOST: z.string().min(1).default('127.0.0.1'),
   WEB_ORIGIN: z.url().default('http://localhost:5173'),
   /**
    * Whose `X-Forwarded-For` to believe, so request.ip is the real client address (R4-10):
@@ -84,7 +91,7 @@ const envSchema = z.object({
     .default('false')
     .transform((value) => value === 'true'),
   /**
-   * Second sign-in factor for platform staff (ADR-0063, security review F-09). While it is off the
+   * Second sign-in factor for platform staff (ADR-0064, security review F-09). While it is off the
    * MFA routes do not exist and sign-in is unchanged. When it is on, a platform account that has
    * confirmed an authenticator app must give a code at sign-in, and one that has not may only
    * set one up before it can do anything else.

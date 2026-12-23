@@ -137,5 +137,13 @@ export function platformUsersAdminRoutes(auth: AuthService, staff: PlatformUsers
       await stepUp(request, ctx, body.currentPassword, 'platform_user.enable');
       return ok(await staff.enable(ctx, id.toLowerCase()));
     });
+
+    app.post('/admin/platform-users/:id/reset-mfa', async (request) => {
+      const ctx = contextOf(request);
+      const { id } = parseInput(idParams, request.params);
+      const body = parseInput(confirmBody, request.body);
+      await stepUp(request, ctx, body.currentPassword, 'platform_user.reset_mfa');
+      return ok(await staff.resetMfa(ctx, id.toLowerCase()));
+    });
   };
 }

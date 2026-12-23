@@ -19,6 +19,7 @@ import {
 } from '../lib/account-security.ts'
 import { errorMessage } from '../lib/labels.ts'
 import { useSingleFlight } from '../lib/useSingleFlight.ts'
+import { TwoStepSection } from './TwoStep.tsx'
 import { ErrorNote, Field, Status } from './ui.tsx'
 import { DateTimeText } from './Value.tsx'
 
@@ -303,6 +304,8 @@ export function SecurityPanel({ user }: { user: SessionUser }) {
           </button>
         </div>
       ) : null}
+
+      {user.kind === 'platform' ? <TwoStepSection /> : null}
 
       <h4>تغيير كلمة السر</h4>
       <ChangePassword onChanged={retry} />

@@ -12,6 +12,7 @@ import type { NavItem } from '../components/AppShell.tsx'
 import { CalendarPage } from '../dashboard/CalendarPage.tsx'
 import { CommandBox, CommandButton } from '../dashboard/CommandBox.tsx'
 import { FirstPasswordPage } from '../dashboard/FirstPasswordPage.tsx'
+import { MfaSetupPage } from '../dashboard/MfaSetupPage.tsx'
 import { ForecastPage } from '../dashboard/ForecastPage.tsx'
 import { RenewalsPage } from '../dashboard/RenewalsPage.tsx'
 import { SettingsPage } from '../dashboard/SettingsPage.tsx'
@@ -19,6 +20,7 @@ import { StaffPage } from '../dashboard/StaffPage.tsx'
 import { adminNavFor, canOpen, companyIdOf, isPlatformRole, mustChangePassword } from '../lib/dashboard.ts'
 import type { AdminRoute } from '../lib/dashboard.ts'
 import { platformRoleLabel } from '../lib/labels.ts'
+import { mfaSetupRequired } from '../lib/mfa.ts'
 import { hashPath, isKnownPlatformHash } from '../lib/routes.ts'
 import { useHash, useRoute } from '../lib/useRoute.ts'
 import { OverviewPage } from '../overview/OverviewPage.tsx'
@@ -158,5 +160,6 @@ export function AdminApp({ user }: { user: SessionUser }) {
   const allowed = user.kind === 'platform' && isPlatformRole(user.role)
   const out = () => void signOut()
   if (allowed && mustChangePassword(user)) return <FirstPasswordPage user={user} onSignOut={out} />
+  if (allowed && mfaSetupRequired(user)) return <MfaSetupPage user={user} onSignOut={out} />
   return allowed ? <Dashboard user={user} onSignOut={out} /> : <AccessDenied onSignOut={out} />
 }

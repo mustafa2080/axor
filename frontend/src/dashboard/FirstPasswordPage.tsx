@@ -2,6 +2,7 @@ import { useState } from 'react'
 import type { FormEvent } from 'react'
 import { changePassword } from '../api/client.ts'
 import type { SessionUser } from '../api/client.ts'
+import { AuthLayout } from '../auth/AuthLayout.tsx'
 import { useAuth } from '../auth/auth-context.ts'
 import { BrandMark, ErrorNote, Field } from '../components/ui.tsx'
 import { PASSWORD_MAX, changePasswordErrorOf, hasProblems, passwordPairProblems } from '../lib/account-security.ts'
@@ -54,16 +55,17 @@ export function FirstPasswordPage({ user, onSignOut }: { user: SessionUser; onSi
   }
 
   return (
-    <main className="page first-password" id="main">
+    <div className="first-step">
       <BrandMark />
-      <div className="auth">
-        <div className="auth-rail">
-          <h1>اختار كلمة سر خاصة بيك</h1>
-          <p className="auth-text">
-        كلمة السر الحالية لحساب <span className="ltr">{user.email}</span> حطّها مالك المنصة. قبل ما اللوحة تتفتح لازم تغيّرها لكلمة ما يعرفهاش غيرك.
-          </p>
-        </div>
-        <div className="auth-body">
+      <AuthLayout
+        scene={null}
+        title="اختار كلمة سر خاصة بيك"
+        text={
+          <>
+            كلمة السر الحالية لحساب <span className="ltr">{user.email}</span> حطّها مالك المنصة. قبل ما اللوحة تتفتح لازم تغيّرها لكلمة ما يعرفهاش غيرك.
+          </>
+        }
+      >
       <form className="form auth-form" noValidate onSubmit={(event) => void submit(event)}>
         <Field label="كلمة السر اللي استلمتها" error={problems.current}>
           <input id="first-current" className="ltr" type="password" autoComplete="current-password" value={current} onChange={(event) => setCurrent(event.target.value)} aria-invalid={problems.current !== null} required />
@@ -84,8 +86,7 @@ export function FirstPasswordPage({ user, onSignOut }: { user: SessionUser; onSi
           </button>
         </div>
       </form>
-        </div>
-      </div>
-    </main>
+      </AuthLayout>
+    </div>
   )
 }

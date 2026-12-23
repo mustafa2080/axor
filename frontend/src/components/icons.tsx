@@ -25,6 +25,7 @@ import {
   Download,
   ExternalLink,
   Eye,
+  EyeOff,
   FileText,
   Gauge,
   Globe,
@@ -126,6 +127,7 @@ export const IconBrainCircuit = (props: IconProps) => draw(BrainCircuit, props)
 export const IconSparkles = (props: IconProps) => draw(Sparkles, props)
 export const IconRocket = (props: IconProps) => draw(Rocket, props)
 export const IconEye = (props: IconProps) => draw(Eye, props)
+export const IconEyeOff = (props: IconProps) => draw(EyeOff, props)
 export const IconLayers = (props: IconProps) => draw(Layers, props)
 export const IconDashboard = (props: IconProps) => draw(LayoutDashboard, props)
 export const IconChevronDown = (props: IconProps) => draw(ChevronDown, props)

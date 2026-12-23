@@ -3,7 +3,7 @@ import { dateTime, id, uuidRef } from './columns.js';
 import { users } from './users.js';
 
 /**
- * Second sign-in factor for platform staff (security review F-09, ADR-0063): one authenticator
+ * Second sign-in factor for platform staff (security review F-09, ADR-0064): one authenticator
  * app per user. The secret is stored sealed (AES-256-GCM under a key from the environment), never
  * in the clear. A row with `confirmedAt` null is an enrolment that has not proven itself yet and
  * is not required at sign-in. Every date is written by the application.

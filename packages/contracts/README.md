@@ -10,5 +10,5 @@ The shapes that travel between the API and the web app, written once (ADR-0045).
   repository view, once serialised, is exactly the contract. Changing a field on one side only
   fails the type check.
 
-Not covered yet (still declared by hand in the frontend): the catalog admin shapes, the public
-catalog, the site content and the session/account shapes. See `docs/architecture/README.md`.
+Not covered yet (still declared by hand in the frontend): the site content and the session/account
+shapes other than `SessionUser`. See `docs/architecture/README.md`.

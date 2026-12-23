@@ -1,7 +1,7 @@
 // عنوان التبويب لكل صفحة (document.title). دوال نقية للاختبار. القوائم هنا بتتبع نفس منطق اختيار
 // الصفحة في `PublicPage` و`CompanyApp` و`AdminApp`، وأي رابط مش معروف بيطلع عنوان الـ 404.
 
-import { hashPath, isEmailLinkHash, isKnownCompanyHash, isKnownPlatformHash, isKnownPublicHash, publicRouteOf } from './routes.ts'
+import { hashPath, isEmailLinkHash, isKnownCompanyHash, isKnownPlatformHash, isKnownPublicHash, needsSignIn, publicRouteOf } from './routes.ts'
 import type { PublicRoute } from './routes.ts'
 
 export const BRAND = 'AXOR'
@@ -61,6 +61,7 @@ export function pageTitle(area: Area, hash: string): string {
     case 'loading':
       return BRAND
     case 'public':
+      if (needsSignIn(hash)) return withBrand(PUBLIC.login)
       return isKnownPublicHash(hash) ? withBrand(PUBLIC[publicRouteOf(hash)]) : withBrand(NOT_FOUND)
     case 'company':
       if (!isKnownCompanyHash(hash)) return withBrand(NOT_FOUND)

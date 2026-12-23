@@ -1,10 +1,10 @@
-import { cloneElement, isValidElement, useEffect, useId, useRef } from 'react'
+import { cloneElement, isValidElement, useEffect, useId, useRef, useState } from 'react'
 import type { ComponentPropsWithRef, ReactElement, ReactNode } from 'react'
 import { planName } from '../lib/plan-labels.ts'
 import { fitModal } from '../lib/modal-fit.ts'
 import { fieldErrorText } from '../lib/ui-text.ts'
 import { detectTier } from '../three/env.ts'
-import { CloseIcon, IconChevronForward } from './icons.tsx'
+import { CloseIcon, IconChevronForward, IconEye, IconEyeOff } from './icons.tsx'
 
 // المكوّنات المشتركة (ADR-0057). الملف ده كمان نقطة الاستيراد الواحدة: الصفحات بتستورد كله من هنا.
 export { Status } from './Status.tsx'
@@ -186,7 +186,24 @@ export function Select({ className, ...props }: ComponentPropsWithRef<'select'>)
   )
 }
 
-type ControlProps = { id?: string; 'aria-describedby'?: string; 'aria-invalid'?: boolean | 'true' | 'false' }
+type ControlProps = { id?: string; type?: string; 'aria-describedby'?: string; 'aria-invalid'?: boolean | 'true' | 'false' }
+
+/**
+ * حقل كلمة السر ومعاه زرار «إظهار». `Field` بيلف بيه أي `<input type="password">`، فكل الشاشات واخداه من غير
+ * سطر زيادة. التدقيق الإملائي مقفول: الحقل الظاهر نوعه نص، وبعض المتصفحات بتبعت النص لخدمة تدقيق على الإنترنت.
+ */
+function PasswordControl({ control }: { control: ReactElement<ControlProps> }) {
+  const [shown, setShown] = useState(false)
+  const hidden = { type: shown ? 'text' : 'password', spellCheck: false, autoCapitalize: 'none', autoCorrect: 'off' }
+  return (
+    <span className="password">
+      {cloneElement(control, hidden)}
+      <button type="button" className="icon-btn" aria-label={shown ? 'إخفاء كلمة السر' : 'إظهار كلمة السر'} aria-controls={control.props.id} onClick={() => setShown(!shown)}>
+        {shown ? <IconEyeOff size={20} /> : <IconEye size={20} />}
+      </button>
+    </span>
+  )
+}
 
 function isControl(node: ReactNode): node is ReactElement<ControlProps> {
   return isValidElement(node) && (node.type === 'input' || node.type === 'select' || node.type === 'textarea' || node.type === Select)
@@ -240,7 +257,7 @@ export function Field({
       <label className="field-label" htmlFor={id}>
         {label}
       </label>
-      {control}
+      {control.props.type === 'password' ? <PasswordControl control={control} /> : control}
       {hintId === null ? null : (
         <span className="field-hint" id={hintId}>
           {hintText}

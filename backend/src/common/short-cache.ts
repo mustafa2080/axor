@@ -17,6 +17,8 @@ export interface ShortCache {
   get<T>(key: string, load: () => Promise<T>): Promise<T>;
   clear(): void;
   size(): number;
+  /** Since start. A caller that joined a read already running counts as a hit: it cost no query. */
+  stats(): { hits: number; misses: number };
 }
 
 // Keys include a month from the query string. The number of entries is capped, so asking for
@@ -27,13 +29,18 @@ export function createShortCache(ttlMs: number, now: () => number = () => Date.n
   const entries = new Map<string, { expiresAt: number; value: unknown }>();
   const loading = new Map<string, Promise<unknown>>();
   let generation = 0;
+  let hits = 0;
+  let misses = 0;
 
   return {
     async get<T>(key: string, load: () => Promise<T>): Promise<T> {
       if (ttlMs <= 0) return load();
       const cached = entries.get(key);
-      if (cached !== undefined && cached.expiresAt > now()) return cached.value as T;
       const running = loading.get(key);
+      const fresh = cached !== undefined && cached.expiresAt > now();
+      if (fresh || running !== undefined) hits += 1;
+      else misses += 1;
+      if (fresh) return cached.value as T;
       if (running !== undefined) return running as Promise<T>;
       const startedIn = generation;
       const promise = load()
@@ -61,5 +68,6 @@ export function createShortCache(ttlMs: number, now: () => number = () => Date.n
       loading.clear();
     },
     size: () => entries.size,
+    stats: () => ({ hits, misses }),
   };
 }

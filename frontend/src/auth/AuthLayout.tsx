@@ -17,17 +17,17 @@ const SCENE_SIZES = '(min-width: 960px) 50vw, 1px'
 /**
  * تخطيط صفحات الحساب (دخول، تسجيل، روابط البريد) حسب ADR-0057: نصين. النموذج في لوح على حافة البداية،
  * ورسم توضيحي بيدوب في الكحلي على حافة النهاية (مخفي تحت 960px). هادي: من غير حركة ولا توهّج، الصفحة دي
- * شغلها النموذج بس.
+ * شغلها النموذج بس. `scene={null}` = اللوح لوحده في النص (أول خطوات موظف المنصة جوه اللوحة).
  */
-export function AuthLayout({ title, text, scene = 'link', children }: { title: string; text?: string; scene?: AuthScene; children: ReactNode }) {
-  const image = BUILTIN_IMAGES.find((item) => item === SCENES[scene])
+export function AuthLayout({ title, text, scene = 'link', children }: { title: string; text?: ReactNode; scene?: AuthScene | null; children: ReactNode }) {
+  const image = scene === null ? undefined : BUILTIN_IMAGES.find((item) => item === SCENES[scene])
   return (
-    <main className="auth">
+    <main className={image === undefined ? 'auth auth-solo' : 'auth'}>
       <div className="auth-panel">
         <div className="auth-card panel">
           <header className="auth-head">
             <h1>{title}</h1>
-            {text === undefined || text.trim() === '' ? null : <p className="auth-text">{text}</p>}
+            {text === undefined || (typeof text === 'string' && text.trim() === '') ? null : <p className="auth-text">{text}</p>}
           </header>
           <div className="auth-body">{children}</div>
         </div>

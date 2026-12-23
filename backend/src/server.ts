@@ -1,4 +1,5 @@
 import { buildApp } from './app.js';
+import { createMetrics, createMetricsServer, processSamples } from './common/metrics.js';
 import { randomUUID } from 'node:crypto';
 import { hostname } from 'node:os';
 import { loadEnv, sharedStateOf } from './config/env.js';
@@ -31,6 +32,7 @@ import { createAccessTokenService } from './modules/auth/access-token.js';
 import { createAuthService } from './modules/auth/auth.service.js';
 import { createConsoleMailer } from './modules/auth/mailer.js';
 import { configurePasswordHashing } from './modules/auth/password.js';
+import { parseMfaKey } from './modules/auth/totp.js';
 import { createAuthTokensRepository } from './database/repositories/auth-tokens.repository.js';
 import { purgeExpiredSessions } from './modules/auth/session-purge.js';
 import { createIdempotency } from './modules/idempotency/idempotency.js';
@@ -60,6 +62,11 @@ const auth = createAuthService({
   db: database.db,
   accessTokens,
   refreshTtlDays: env.REFRESH_TOKEN_TTL_DAYS,
+  // Second factor for platform staff (ADR-0064). The environment check already refused to start
+  // without a valid key when the flag is on, so parsing it here cannot fail in a valid setup.
+  ...(env.PLATFORM_MFA_ENABLED && {
+    mfa: { key: parseMfaKey(env.MFA_ENCRYPTION_KEY ?? ''), issuer: env.MFA_ISSUER },
+  }),
   ...(sharedState === 'database' && {
     throttles: (name, options) => createDatabaseThrottle(db, name, options),
   }),
@@ -82,6 +89,19 @@ const timeZone = env.PLATFORM_TIME_ZONE;
 const subscriptions = createSubscriptionsRepository(database.db, { timeZone });
 const idempotencyKeys = createIdempotencyKeysRepository(database.db);
 let draining = false;
+// Monitoring numbers on a listener of their own, only when METRICS_PORT is set (ADR-0065).
+const metrics = env.METRICS_PORT === undefined ? undefined : createMetrics();
+metrics?.addSource(processSamples);
+metrics?.addSource(() =>
+  Object.entries(database.poolStats()).map(([state, value]) => ({
+    name: 'axor_db_pool_connections',
+    help: 'Database connections open and free, and requests queued for one.',
+    type: 'gauge',
+    labels: { state },
+    value,
+  })),
+);
+const metricsServer = metrics === undefined ? undefined : createMetricsServer(metrics);
 const app = buildApp(env, {
   checkDatabase: () => database.ping(),
   isDraining: () => draining,
@@ -101,7 +121,7 @@ const app = buildApp(env, {
   systemLinks: createSystemLinksRepository(database.db),
   dashboardAdmin: createDashboardAdminRepository(database.db, { timeZone }),
   platformUsersAdmin: createPlatformUsersAdminRepository(database.db),
-});
+}, metrics === undefined ? {} : { metrics });
 
 // Makes the stored status catch up with end dates (ADR-0007). Access itself never waits for it.
 // Every instance has these timers, but a pass runs only on the instance that takes the job's
@@ -248,6 +268,7 @@ async function shutdown(signal: string): Promise<void> {
   await authTokenPurgeJob.stop();
   await reminderJob?.stop();
   await app.close();
+  await metricsServer?.close();
   await auth.drain();
   await database.close();
   process.exit(0);
@@ -258,6 +279,7 @@ process.on('SIGTERM', () => void shutdown('SIGTERM'));
 
 try {
   await app.listen({ host: env.API_HOST, port: env.API_PORT });
+  if (env.METRICS_PORT !== undefined) await metricsServer?.listen({ host: env.METRICS_HOST, port: env.METRICS_PORT });
 } catch (error) {
   app.log.error(error);
   await database.close();

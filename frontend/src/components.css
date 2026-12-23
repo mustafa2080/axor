@@ -741,6 +741,23 @@ select:disabled,
 textarea:disabled {
   cursor: not-allowed;
 }
+/* كلمة السر من الشمال لليمين دايماً، فزرار «إظهار» على اليمين في آخر النص، مش فوق أوله. */
+.password {
+  position: relative;
+  display: block;
+  direction: ltr;
+}
+.password > input {
+  inline-size: 100%;
+  padding-inline-end: var(--space-600);
+}
+.password > .icon-btn {
+  position: absolute;
+  inset-block: 0;
+  inset-inline-end: 0;
+  margin-block: auto;
+  color: var(--muted);
+}
 /* قائمة الاختيار: العنصر الأصلي من غير شكل المتصفح، والسهم خطين شعريين على حافة النهاية. */
 .select {
   position: relative;
@@ -1772,6 +1789,30 @@ input[type='radio']:checked:disabled {
 .session-time {
   color: var(--muted);
   font: var(--body-6);
+}
+
+/* التحقق بخطوتين (ADR-0064): المفتاح وأكواد الاسترجاع نص بيتنقل باليد، فبيتحدد كله بضغطة. */
+.setup-key,
+.recovery-codes {
+  margin: 0;
+  padding: var(--space-200);
+  border: var(--hairline) solid var(--rule-soft);
+  border-radius: var(--radius-sm);
+  font: var(--body-4);
+  overflow-wrap: anywhere;
+  user-select: all;
+}
+.recovery-codes {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: var(--space-75) var(--space-200);
+  list-style: none;
+}
+.copy {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-100);
 }
 
 @media (max-width: 560px) {

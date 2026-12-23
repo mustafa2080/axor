@@ -38,6 +38,9 @@ export const subscriptions = mysqlTable(
   (t) => [
     uniqueIndex('subscriptions_tenant_product_uq').on(t.tenantId, t.productId),
     index('subscriptions_status_period_idx').on(t.status, t.currentPeriodEnd),
+    // Covering for the renewal forecast, which groups by the plan columns: without it MariaDB reads
+    // the whole table instead of the 30-day range (query-plans.integration.test.ts).
+    index('subscriptions_forecast_idx').on(t.status, t.currentPeriodEnd, t.planId, t.pinnedPlanVersionId),
     // Admin subscription list: newest first, optionally one status (ADR-0018).
     index('subscriptions_created_idx').on(t.createdAt, t.id),
     index('subscriptions_status_created_idx').on(t.status, t.createdAt, t.id),

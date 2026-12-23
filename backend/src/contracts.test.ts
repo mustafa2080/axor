@@ -33,9 +33,25 @@ import type {
   SubscriptionStatus as SubscriptionStatusContract,
   TenantRole as TenantRoleContract,
   TenantStatus as TenantStatusContract,
+  ActivityStatus as ActivityStatusContract,
+  AdminActivity as AdminActivityContract,
+  AdminPlan as AdminPlanContract,
+  AdminProduct as AdminProductContract,
+  PlanStatus as PlanStatusContract,
+  ProductStatus as ProductStatusContract,
+  PublicPlan,
+  PublicProduct,
+  VersionSpec as VersionSpecContract,
 } from '@axor/contracts';
 import { describe, expect, it } from 'vitest';
 import type { AuditAdminEntry } from './database/repositories/audit-admin.repository.js';
+import type {
+  AdminActivity,
+  AdminPlan,
+  AdminProduct,
+  VersionSpec,
+} from './database/repositories/catalog-admin.repository.js';
+import type { CatalogPlan, CatalogProduct } from './database/repositories/catalog.repository.js';
 import type { MemberView } from './database/repositories/members.repository.js';
 import type { PlatformOverview } from './database/repositories/overview-admin.repository.js';
 import type {
@@ -76,6 +92,12 @@ import {
   tenantStatuses,
   userStatuses,
   platformRoles,
+  activityStatuses,
+  planStatuses,
+  productStatuses,
+  type ActivityStatus,
+  type PlanStatus,
+  type ProductStatus,
   type SubscriptionStatus,
   type TenantRole,
   type TenantStatus,
@@ -175,6 +197,24 @@ describe('API contract matches the repository views (ADR-0045)', () => {
     // The matrix lists real permission names; the contract only promises strings.
     const matrixFits: ReturnType<typeof permissionMatrix> extends PermissionMatrix ? true : false = true;
     expect(matrixFits).toBe(true);
+  });
+
+  it('the catalog shapes are exactly the serialised repository views', () => {
+    expect(proven<Same<ProductStatusContract, ProductStatus>>()).toBe(true);
+    expect(proven<Same<ActivityStatusContract, ActivityStatus>>()).toBe(true);
+    expect(proven<Same<PlanStatusContract, PlanStatus>>()).toBe(true);
+    expect([...productStatuses].sort()).toEqual(['available', 'coming_soon', 'disabled']);
+    expect([...activityStatuses].sort()).toEqual(['active', 'disabled']);
+    expect([...planStatuses].sort()).toEqual(['active', 'archived']);
+    // Public catalog.
+    expect(proven<Matches<Wire<CatalogProduct>, PublicProduct>>()).toBe(true);
+    expect(proven<Matches<Wire<CatalogPlan>, PublicPlan>>()).toBe(true);
+    // Staff catalog: the list and product changes answer with a product, the others with one part.
+    expect(proven<Matches<Wire<AdminProduct>, AdminProductContract>>()).toBe(true);
+    expect(proven<Matches<Wire<AdminActivity>, AdminActivityContract>>()).toBe(true);
+    expect(proven<Matches<Wire<AdminPlan>, AdminPlanContract>>()).toBe(true);
+    // Request body of a new plan version.
+    expect(proven<Matches<VersionSpec, VersionSpecContract>>()).toBe(true);
   });
 
   it('the company profile type has no staff note, at any depth', () => {

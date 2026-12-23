@@ -11,6 +11,7 @@
  * Emails are not sent anywhere: account links are kept in memory and exposed on a second,
  * loopback-only port so the test can "open the email".
  */
+import { randomBytes } from 'node:crypto';
 import { createReadStream, existsSync, statSync } from 'node:fs';
 import { createServer, request as httpRequest } from 'node:http';
 import path from 'node:path';
@@ -36,6 +37,7 @@ import { createAuthService } from '../backend/src/modules/auth/auth.service.js';
 import type { MailMessage } from '../backend/src/modules/auth/mailer.js';
 import { createConsoleMailer } from '../backend/src/modules/auth/mailer.js';
 import { hashPassword } from '../backend/src/modules/auth/password.js';
+import { parseMfaKey } from '../backend/src/modules/auth/totp.js';
 import { truncateDomainTables } from '../backend/src/test/db-helpers.js';
 import { resolveStatic } from '../frontend/src/lib/static-routes.ts';
 
@@ -63,6 +65,9 @@ const staffEmail = process.env['E2E_STAFF_EMAIL'] ?? '';
 const staffPassword = process.env['E2E_STAFF_PASSWORD'] ?? '';
 if (staffEmail === '' || staffPassword === '') fail('E2E_STAFF_EMAIL and E2E_STAFF_PASSWORD must be set by the test runner');
 
+// The second factor for staff changes every staff sign-in, so only mfa.test.mjs switches it on.
+const mfaKey = process.env['E2E_MFA'] === 'true' ? randomBytes(32).toString('hex') : '';
+
 const env = loadEnv({
   ...process.env,
   NODE_ENV: 'test',
@@ -70,6 +75,8 @@ const env = loadEnv({
   DATABASE_URL: databaseUrl.toString(),
   WEB_ORIGIN,
   AUTH_EMAIL_ENABLED: 'true',
+  PLATFORM_MFA_ENABLED: String(mfaKey !== ''),
+  MFA_ENCRYPTION_KEY: mfaKey,
 });
 
 const database = createDatabase(env.DATABASE_URL);
@@ -219,6 +226,7 @@ const auth = createAuthService({
   refreshTtlDays: env.REFRESH_TOKEN_TTL_DAYS,
   mailer: createConsoleMailer({ nodeEnv: env.NODE_ENV, sink: (message) => outbox.push(message) }),
   webOrigin: WEB_ORIGIN,
+  ...(mfaKey !== '' && { mfa: { key: parseMfaKey(mfaKey), issuer: env.MFA_ISSUER } }),
 });
 const app = buildApp(env, {
   checkDatabase: () => database.ping(),

@@ -80,7 +80,7 @@ function signedInApp(settings: Record<string, string> = {}) {
         mustChangePassword: false,
       };
     },
-    login: async () => {
+    signIn: async () => {
       throw unauthorized('Invalid email or password');
     },
   };

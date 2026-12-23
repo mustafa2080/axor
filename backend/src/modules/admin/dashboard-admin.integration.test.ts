@@ -1416,6 +1416,43 @@ describe('/admin/platform-users (owner only, step-up, audited)', () => {
     expect(await auditRows('platform_user.enabled')).toHaveLength(1);
   });
 
+  it("clears a lost second factor: the owner only, step-up, signed out, audited, never one's own (ADR-0064)", async () => {
+    const reset = (id: string, as = OWNER, currentPassword = PASSWORD) =>
+      call('POST', `/admin/platform-users/${id}/reset-mfa`, as, { currentPassword });
+    const enrol = (userId: string) =>
+      db.transaction(async (tx) => {
+        await tx.insert(schema.userMfa).values({ id: uuidv7(), userId, sealedSecret: 'v1.test', confirmedAt: new Date(), createdAt: new Date() });
+        await tx.insert(schema.userRecoveryCodes).values({ id: uuidv7(), userId, codeHash: 'a'.repeat(64), createdAt: new Date() });
+      });
+    const flags = async () =>
+      new Map((dataOf(await call('GET', '/admin/platform-users', OWNER)) as Array<{ id: string; mfaEnabled: boolean }>).map((user) => [user.id, user.mfaEnabled]));
+
+    // Nothing to clear yet, and the list says so.
+    expect((await reset(ids.support)).statusCode).toBe(409);
+    await login(SUPPORT);
+    await enrol(ids.support);
+    await enrol(ids.owner);
+    expect(await flags()).toEqual(new Map([[ids.owner, true], [ids.admin, false], [ids.support, true]]));
+
+    expect((await reset(ids.support, ADMIN)).statusCode).toBe(403);
+    expect(errorOf(await reset(ids.support, OWNER, 'wrong password here 99'))).toBe('INVALID_CURRENT_PASSWORD');
+    expect((await reset(ids.owner)).statusCode).toBe(409);
+    expect(await db.select().from(schema.userMfa)).toHaveLength(2);
+
+    const done = await reset(ids.support);
+    expect(done.statusCode).toBe(200);
+    expect(dataOf(done)).toMatchObject({ id: ids.support, mfaEnabled: false, status: 'active' });
+    // Only that account's rows went, and its sessions ended.
+    expect((await db.select().from(schema.userMfa)).map((row) => row.userId)).toEqual([ids.owner]);
+    expect((await db.select().from(schema.userRecoveryCodes)).map((row) => row.userId)).toEqual([ids.owner]);
+    const sessions = await db.select().from(schema.refreshSessions).where(eq(schema.refreshSessions.userId, ids.support));
+    expect(sessions.length).toBeGreaterThan(0);
+    expect(sessions.every((session) => session.revokedAt !== null)).toBe(true);
+    const audits = await auditRows('platform_user.mfa_reset');
+    expect(audits).toHaveLength(1);
+    expect(audits[0]).toMatchObject({ actorUserId: ids.owner, targetId: ids.support, tenantId: null });
+  });
+
   it('cannot be pointed at a company user: the id of one is simply not found', async () => {
     const [boss] = await db.select().from(schema.users).where(eq(schema.users.email, 'boss@alpha.test'));
     const id = boss?.id ?? '';

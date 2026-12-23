@@ -1,5 +1,5 @@
 import { createContext, useContext } from 'react'
-import type { SessionUser } from '../api/client.ts'
+import type { MfaChallenge, SessionUser } from '../api/client.ts'
 
 export type AuthState =
   | { status: 'loading' }
@@ -8,7 +8,9 @@ export type AuthState =
 
 export interface AuthContextValue {
   state: AuthState
-  signIn: (email: string, password: string) => Promise<void>
+  /** بيرجّع null لو الجلسة اتفتحت، أو تذكرة لو لسه ناقص كود التحقق بخطوتين (`completeMfa`). */
+  signIn: (email: string, password: string) => Promise<MfaChallenge | null>
+  completeMfa: (mfaToken: string, code: string) => Promise<void>
   /**
    * `afterRegister` بيتنفذ بعد ما الجلسة تتفتح (التوكن جاهز) وقبل ما الواجهة تتحول للوحة الشركة،
    * فاللوحة تتفتح على الحالة النهائية (مثلاً بعد بدء التجربة). لو رمى خطأ بيتجاهل: التسجيل نجح.

@@ -96,7 +96,7 @@ describe('every audit action the backend can write has an Arabic label', () => {
   const backend = path.resolve(import.meta.dirname, '../../../backend/src')
   const AREAS = 'auth|tenant|member|subscription|catalog|site|export|platform_user'
   // `for` values of auth.step_up_failed: the operation that was about to run, not an audit action.
-  const STEP_UP_FOR = ['tenant.suspend', 'platform_user.create', 'platform_user.change_role', 'platform_user.disable', 'platform_user.enable']
+  const STEP_UP_FOR = ['tenant.suspend', 'platform_user.create', 'platform_user.change_role', 'platform_user.disable', 'platform_user.enable', 'platform_user.reset_mfa']
 
   function emitted(): string[] {
     const found = new Set<string>()

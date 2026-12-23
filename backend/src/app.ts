@@ -37,6 +37,7 @@ import { mediaAdminRoutes } from './modules/admin/media-admin.routes.js';
 import { mediaRoutes } from './modules/media/media.routes.js';
 import type { MediaStore } from './modules/media/media-store.js';
 import { registerLoadShedding } from './common/load-shedding.js';
+import type { Metrics } from './common/metrics.js';
 import { createPublicCache } from './common/public-cache.js';
 import { createShortCache } from './common/short-cache.js';
 import type { Idempotency } from './modules/idempotency/idempotency.js';
@@ -94,6 +95,8 @@ export type AppDeps = HealthDeps & {
 export interface AppOptions {
   /** Test hook: capture log output instead of writing to stdout. */
   logStream?: Writable;
+  /** Where to count requests (ADR-0065). Absent: nothing is measured. */
+  metrics?: Metrics;
 }
 
 const REQUEST_ID_PATTERN = /^[\w.-]{8,64}$/;
@@ -265,6 +268,28 @@ export function buildApp(env: Env, deps: AppDeps, options: AppOptions = {}) {
     }
     return payload;
   });
+
+  const { metrics } = options;
+  if (metrics !== undefined) {
+    app.addHook('onResponse', (request, reply, done) => {
+      metrics.observe(request.method, request.routeOptions.url ?? 'unmatched', reply.statusCode, reply.elapsedTime / 1000);
+      done();
+    });
+    metrics.addSource(() => [
+      { name: 'axor_http_inflight_requests', help: 'Requests being handled now.', type: 'gauge', value: shedding.inflight() },
+      { name: 'axor_event_loop_delay_seconds', help: 'Mean event loop delay over the last second.', type: 'gauge', value: shedding.eventLoopDelayMs() / 1000 },
+      ...([['public', publicCache], ['dashboard', dashboardCache]] as const).flatMap(([cache, store]) => {
+        const { hits, misses } = store.stats();
+        return [['hit', hits] as const, ['miss', misses] as const].map(([result, value]) => ({
+          name: 'axor_cache_lookups_total',
+          help: 'Reads answered from memory (hit) or from the database (miss).',
+          type: 'counter' as const,
+          labels: { cache, result },
+          value,
+        }));
+      }),
+    ]);
+  }
 
   // JSON is the only body format this API reads. Fastify also accepts text/plain by default,
   // which nothing needs; with it removed, any other content type answers 415.

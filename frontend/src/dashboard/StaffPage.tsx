@@ -1,7 +1,7 @@
 import { DateText, DateTimeText } from '../components/Value.tsx'
 import { useState } from 'react'
 import type { FormEvent } from 'react'
-import { changePlatformUserRole, createPlatformUser, getPermissions, listPlatformUsers, setPlatformUserEnabled } from '../api/dashboard.ts'
+import { changePlatformUserRole, createPlatformUser, getPermissions, listPlatformUsers, resetPlatformUserMfa, setPlatformUserEnabled } from '../api/dashboard.ts'
 import type { PlatformRole, PlatformUser } from '../api/dashboard.ts'
 import { DataTable, EmptyState, ErrorNote, Field, Modal, PageHeader, Section, Select, Status, TableCaption } from '../components/ui.tsx'
 import type { Column } from '../components/ui.tsx'
@@ -10,9 +10,22 @@ import { memberStatusLabel, platformRoleLabel } from '../lib/labels.ts'
 import { LoadGate } from './parts.tsx'
 import { useLoad } from './useLoad.ts'
 
-type Dialog = { kind: 'create' } | { kind: 'role'; user: PlatformUser } | { kind: 'disable'; user: PlatformUser } | { kind: 'enable'; user: PlatformUser }
+type Dialog = { kind: 'create' } | { kind: 'role' | 'disable' | 'enable' | 'mfa'; user: PlatformUser }
 
-const TITLES: Record<Dialog['kind'], string> = { create: 'مستخدم منصة جديد', role: 'تغيير الدور', disable: 'تعطيل مستخدم', enable: 'إعادة تفعيل مستخدم' }
+const TITLES: Record<Dialog['kind'], string> = {
+  create: 'مستخدم منصة جديد',
+  role: 'تغيير الدور',
+  disable: 'تعطيل مستخدم',
+  enable: 'إعادة تفعيل مستخدم',
+  mfa: 'إلغاء التحقق بخطوتين',
+}
+const CONFIRM: Record<Dialog['kind'], string> = {
+  create: 'إنشاء المستخدم',
+  role: 'تأكيد تغيير الدور',
+  disable: 'تأكيد التعطيل',
+  enable: 'تأكيد التفعيل',
+  mfa: 'تأكيد الإلغاء',
+}
 
 const displayName = (user: PlatformUser): string => (typeof user.fullName === 'string' && user.fullName.trim() !== '' ? user.fullName : user.email)
 
@@ -67,6 +80,8 @@ function StaffModal({ dialog, onDone, onClose }: { dialog: Dialog; onDone: () =>
         await createPlatformUser({ email: email.trim(), fullName: fullName.trim() === '' ? null : fullName.trim(), role, password, currentPassword: current })
       } else if (dialog.kind === 'role') {
         await changePlatformUserRole(dialog.user.id, role, current)
+      } else if (dialog.kind === 'mfa') {
+        await resetPlatformUserMfa(dialog.user.id, current)
       } else {
         await setPlatformUserEnabled(dialog.user.id, dialog.kind === 'enable', current)
       }
@@ -123,13 +138,16 @@ function StaffModal({ dialog, onDone, onClose }: { dialog: Dialog; onDone: () =>
         {dialog.kind === 'role' ? roleSelect : null}
         {dialog.kind === 'disable' ? <p className="notice notice-warn">التعطيل بيخرّج المستخدم من كل أجهزته فوراً وبيمنعه من الدخول لحد ما يتفعّل تاني.</p> : null}
         {dialog.kind === 'enable' ? <p className="notice">المستخدم هيقدر يدخل تاني بنفس دوره.</p> : null}
+        {dialog.kind === 'mfa' ? (
+          <p className="notice notice-warn">لحد ضيّع تليفونه وأكواد الاسترجاع. اتأكد الأول إنه هو فعلاً اللي بيطلب. هيخرج من كل أجهزته، وهيربط تطبيق جديد أول ما يدخل بكلمة سره.</p>
+        ) : null}
         <Field label="كلمة السر بتاعتك للتأكيد" error={errorFor('currentPassword')}>
           <input id="staff-current-password" type="password" autoComplete="current-password" value={current} onChange={(event) => setCurrent(event.target.value)} />
         </Field>
         <ErrorNote message={error} />
         <div className="modal-actions">
-          <button type="submit" className={dialog.kind === 'disable' ? 'btn btn-danger' : 'btn btn-primary'} disabled={busy} aria-busy={busy}>
-            {busy ? 'جاري التنفيذ…' : dialog.kind === 'create' ? 'إنشاء المستخدم' : dialog.kind === 'role' ? 'تأكيد تغيير الدور' : dialog.kind === 'disable' ? 'تأكيد التعطيل' : 'تأكيد التفعيل'}
+          <button type="submit" className={dialog.kind === 'disable' || dialog.kind === 'mfa' ? 'btn btn-danger' : 'btn btn-primary'} disabled={busy} aria-busy={busy}>
+            {busy ? 'جاري التنفيذ…' : CONFIRM[dialog.kind]}
           </button>
           <button type="button" className="btn" onClick={close} disabled={busy}>
             إلغاء
@@ -182,6 +200,11 @@ function StaffList({ selfId }: { selfId: string }) {
             <button type="button" className="btn-link" onClick={() => setDialog({ kind: 'role', user })}>
               تغيير الدور
             </button>
+            {user.mfaEnabled ? (
+              <button type="button" className="btn-link" onClick={() => setDialog({ kind: 'mfa', user })}>
+                إلغاء التحقق بخطوتين
+              </button>
+            ) : null}
             {user.status === 'disabled' ? (
               <button type="button" className="btn-link" onClick={() => setDialog({ kind: 'enable', user })}>
                 تفعيل

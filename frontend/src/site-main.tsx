@@ -7,9 +7,10 @@ import './motifs.css'
 import './shell.css'
 import './public.css'
 import { interceptLinks } from './lib/site-location.ts'
-import { legacyRedirect } from './lib/site-routes.ts'
+import { isWorldRoute, legacyRedirect, matchMarketingPath, pathOf } from './lib/site-routes.ts'
 import { SiteApp } from './public/SiteApp.tsx'
 import { readPreloadElement, setPreload } from './public/preload.ts'
+import { registerWorldPage } from './public/world/world-registry.ts'
 
 // مدخل الموقع العام (ADR-0055): الصفحات التسويقية بس، من غير جلسة ولا كود الدخول واللوحات.
 const legacy = legacyRedirect(window.location.pathname, window.location.hash)
@@ -32,7 +33,16 @@ if (legacy !== null) {
   if (root.hasChildNodes()) {
     // HTML جاهز من الـ build: نفس البيانات اللي اترسم بيها بتتقرا الأول، فأول رسم يطابقه بالظبط.
     setPreload(readPreloadElement(document) ?? {})
-    hydrateRoot(root, app)
+    const hydrate = () => hydrateRoot(root, app)
+    // صفحة عالم: كودها (chunk لوحده، والـ HTML طالبه بـ modulepreload) بيوصل الأول، وبعدين الـ hydration. من غير
+    // كده أي تحديث يسبقه (رد نصوص الموقع من الـ API) كان بيخلّي React يرمي الـ HTML الجاهز ويعرض هيكل
+    // التحميل، فالصفحة بتختفي وترجع. لو التحميل فشل، `WorldRoute` بيحاول تاني وبيعرض الخطأ.
+    const match = matchMarketingPath(pathOf(window.location.pathname))
+    if (match !== null && isWorldRoute(match.route)) {
+      void import('./public/world/WorldPage.tsx').then((page) => registerWorldPage(page.default)).catch(() => undefined).then(hydrate)
+    } else {
+      hydrate()
+    }
   } else {
     createRoot(root).render(app)
   }
