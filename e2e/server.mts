@@ -73,6 +73,8 @@ const env = loadEnv({
   NODE_ENV: 'test',
   LOG_LEVEL: 'warn',
   DATABASE_URL: databaseUrl.toString(),
+  // Made up per run: CI has no .env, and the tests never need the developer's real secret.
+  JWT_ACCESS_SECRET: randomBytes(32).toString('hex'),
   WEB_ORIGIN,
   AUTH_EMAIL_ENABLED: 'true',
   PLATFORM_MFA_ENABLED: String(mfaKey !== ''),

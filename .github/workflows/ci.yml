@@ -77,10 +77,16 @@ jobs:
       # the step above, driven in the Chrome that ships with the runner image (no browser download).
       # The server wipes its database on start, so this runs after the tests, never beside them.
       - name: Browser journeys and accessibility (e2e)
-        run: pnpm e2e
+        shell: bash # with pipefail, so tee does not hide a failure
+        run: pnpm e2e 2>&1 | tee e2e.log
         env:
           CHROMIUM_PATH: /usr/bin/google-chrome
           E2E_DATABASE: axor_test
+
+      # node:test does not report to GitHub by itself. %0A is a line break inside one message.
+      - name: Name the failing journeys on the run page
+        if: ${{ failure() && hashFiles('e2e.log') != '' }}
+        run: grep -A 14 'not ok' e2e.log | head -c 3500 | sed ':a;N;$!ba;s/%/%25/g;s/\r//g;s/\n/%0A/g;s/^/::error title=Browser journeys::/'
 
   audit:
     name: dependency audit
