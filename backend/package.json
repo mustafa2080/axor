@@ -42,7 +42,7 @@
   },
   "devDependencies": {
     "@axor/contracts": "workspace:*",
-    "@types/node": "^24.19.5",
+    "@types/node": "^26.6.12",
     "drizzle-kit": "^0.31.11",
     "oxlint": "^1.98.0",
     "tsx": "^4.23.16",
