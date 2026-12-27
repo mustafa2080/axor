@@ -29,6 +29,10 @@
   background-color: var(--surface);
   background-image: var(--grad-panel);
 }
+/* لوح «مفيش» وتحته قسم: نفس المسافة اللي بين قسمين. */
+.shell-main .empty:has(+ .section) {
+  margin-block-end: var(--space-300);
+}
 .shell-main .section-rail {
   display: flex;
   flex-wrap: wrap;

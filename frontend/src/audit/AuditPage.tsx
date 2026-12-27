@@ -1,5 +1,5 @@
 import type { ReactNode } from 'react'
-import { DateTimeText } from '../components/Value.tsx'
+import { DateTimeText, MailText } from '../components/Value.tsx'
 import { listAuditLogs } from '../api/audit.ts'
 import type { AuditEntry } from '../api/audit.ts'
 import { DayRangeFields, FilterBar, NoMatch, SelectField } from '../components/FilterBar.tsx'
@@ -37,8 +37,8 @@ const columns: readonly Column<AuditEntry>[] = [
     key: 'actor',
     header: 'المنفّذ',
     cell: (item) =>
-      !isMissing(item.actorEmail) ? (
-        <span className="ltr">{item.actorEmail}</span>
+      typeof item.actorEmail === 'string' && !isMissing(item.actorEmail) ? (
+        <span className="ltr"><MailText value={item.actorEmail} /></span>
       ) : (
         <span className="muted">{isMissing(item.actorUserId) ? 'النظام' : 'حساب محذوف'}</span>
       ),
@@ -61,7 +61,7 @@ const columns: readonly Column<AuditEntry>[] = [
       // من غيره: النوع، وتحته أول 8 حروف من رقمه.
       const label = typeof item.targetLabel === 'string' && item.targetLabel.trim() !== '' ? item.targetLabel : null
       return (
-        <OnCompany item={item} main={label === null ? <span>{kind}</span> : <bdi>{label}</bdi>}>
+        <OnCompany item={item} main={label === null ? <span>{kind}</span> : <bdi><MailText value={label} /></bdi>}>
           {label !== null ? (
             kind
           ) : isMissing(item.targetId) ? null : (

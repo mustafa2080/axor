@@ -39,6 +39,19 @@ export function DateTimeText({ value, missing }: { value: unknown; missing?: str
   )
 }
 
+/** بريد في مكان ضيق بيتكسر عند @ بس، مش في نص العنوان. الاتجاه (`.ltr`) من العنصر اللي حواليه. */
+export function MailText({ value }: { value: string }) {
+  const at = value.lastIndexOf('@')
+  if (at < 1) return value
+  return (
+    <>
+      {value.slice(0, at)}
+      <wbr />
+      {value.slice(at)}
+    </>
+  )
+}
+
 /** «1,299 ج.م.» أو مع المدة «1,299 ج.م. / شهر». الرقم بخط الأرقام، والعملة هي اللي جاية من الباقة. */
 export function Money({
   minor,

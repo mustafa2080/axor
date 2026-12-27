@@ -2,6 +2,8 @@
 .table-wrap {
   /* relative: نص قارئ الشاشة جوه الجدول (.sr-only) يفضل جوه منطقة التمرير. */
   position: relative;
+  /* الجدول بيتقاس على عرض مكانه مش عرض الشاشة: القايمة الجانبية بتاخد 260px من شاشة 1024. */
+  container: table / inline-size;
   overflow-x: auto;
   max-inline-size: var(--page-table);
   border: var(--hairline) solid var(--rule);
@@ -241,6 +243,25 @@
   }
   .table-swap > .rows-caption {
     display: block;
+  }
+}
+/*
+ * مكان أضيق من 920px (تابلت، أو لابتوب صغير جنب القايمة الجانبية): جدول من 7 أعمدة أو أكتر بيبقى صفوف مضغوطة،
+ * والباقي كلامه بيتكسر على سطرين. من غير كده آخر عمود، وفيه الأزرار، بيستخبى برّه الإطار.
+ */
+@container table (max-width: 57.5rem) {
+  .table-swap > .table:has(thead th:nth-child(7)) {
+    display: none;
+  }
+  .table-swap > .table:has(thead th:nth-child(7)) ~ :is(.rows, .rows-caption) {
+    display: block;
+  }
+  .table td:not(.cell-actions, .num),
+  .table .value-date {
+    white-space: normal;
+  }
+  .table .cell-wrap {
+    min-inline-size: 8rem;
   }
 }
 /* خلية من سطرين: الأساسي فوق والتفصيل تحته. */

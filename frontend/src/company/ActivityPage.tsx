@@ -1,6 +1,6 @@
 import { listCompanyAuditLogs } from '../api/company.ts'
 import type { CompanyAuditEntry } from '../api/company.ts'
-import { DateTimeText } from '../components/Value.tsx'
+import { DateTimeText, MailText } from '../components/Value.tsx'
 import { DayRangeFields, FilterBar, NoMatch, SelectField } from '../components/FilterBar.tsx'
 import { DataTable, EmptyState, PageHeader, Pager, Section, Status } from '../components/ui.tsx'
 import type { Column } from '../components/ui.tsx'
@@ -30,7 +30,7 @@ const columns: readonly Column<CompanyAuditEntry>[] = [
     header: 'المنفّذ',
     cell: (item) =>
       item.actorKind === 'member' && typeof item.actorEmail === 'string' ? (
-        <span className="ltr">{item.actorEmail}</span>
+        <span className="ltr"><MailText value={item.actorEmail} /></span>
       ) : (
         <span className="muted">{item.actorKind === 'member' ? ACTOR_TEXT.unknown : (ACTOR_TEXT[item.actorKind] ?? ACTOR_TEXT.unknown)}</span>
       ),

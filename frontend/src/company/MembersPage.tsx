@@ -1,4 +1,4 @@
-import { DateText } from '../components/Value.tsx'
+import { DateText, MailText } from '../components/Value.tsx'
 import { useRef, useState } from 'react'
 import { MEMBERS_PAGE_SIZE, cancelInvitation, changeMemberRole, disableMember, enableMember, getMembersUsage, listMembers, renewInvitation } from '../api/members.ts'
 import type { Member, MemberStatus, TenantRole } from '../api/members.ts'
@@ -63,10 +63,10 @@ export function MembersTable({
         return (
           <span className="cell-stack">
             <span className={named ? 'cell-main' : 'cell-main ltr'}>
-              {named ? item.fullName : item.email}
+              {named ? item.fullName : <MailText value={item.email} />}
               {item.id === actor.id ? <span className="cell-you"> (أنت)</span> : null}
             </span>
-            {named ? <span className="cell-sub ltr">{item.email}</span> : null}
+            {named ? <span className="cell-sub ltr"><MailText value={item.email} /></span> : null}
           </span>
         )
       },

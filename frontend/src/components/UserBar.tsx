@@ -8,6 +8,7 @@ import { useSubmit } from '../lib/useSubmit.ts'
 import { IconLogOut, IconSettings, IconUser } from './icons.tsx'
 import { SecurityPanel } from './SecurityPanel.tsx'
 import { ErrorNote, Field, Modal } from './ui.tsx'
+import { MailText } from './Value.tsx'
 
 function ProfileModal({ user, onClose }: { user: SessionUser; onClose: () => void }) {
   const { replaceUser } = useAuth()
@@ -77,17 +78,8 @@ export function UserBar({
         </span>
         <div className="side-user-info">
           {user.fullName !== null && user.fullName !== undefined && user.fullName.trim() !== '' ? <strong>{user.fullName}</strong> : null}
-          {/* البريد بيتكسر عند @ بس (مش في نص العنوان)؛ القيمة الكاملة في `title`. */}
           <span className="ltr side-user-mail" title={user.email}>
-            {user.email.includes('@') ? (
-              <>
-                {user.email.slice(0, user.email.lastIndexOf('@'))}
-                <wbr />
-                {user.email.slice(user.email.lastIndexOf('@'))}
-              </>
-            ) : (
-              user.email
-            )}
+            <MailText value={user.email} />
           </span>
           <span className="side-user-role">{roleLabel}</span>
         </div>

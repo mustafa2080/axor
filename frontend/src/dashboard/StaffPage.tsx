@@ -1,4 +1,4 @@
-import { DateText, DateTimeText } from '../components/Value.tsx'
+import { DateText, DateTimeText, MailText } from '../components/Value.tsx'
 import { useState } from 'react'
 import type { FormEvent } from 'react'
 import { changePlatformUserRole, createPlatformUser, getPermissions, listPlatformUsers, resetPlatformUserMfa, setPlatformUserEnabled } from '../api/dashboard.ts'
@@ -169,10 +169,10 @@ function StaffList({ selfId }: { selfId: string }) {
       cell: (user) => (
         <span className="cell-stack">
           <span className="cell-main">
-            {displayName(user) === user.email ? <span className="ltr">{user.email}</span> : displayName(user)}
+            {displayName(user) === user.email ? <span className="ltr"><MailText value={user.email} /></span> : displayName(user)}
             {user.id === selfId ? <span className="cell-sub"> (أنت)</span> : null}
           </span>
-          {displayName(user) === user.email ? null : <span className="cell-sub ltr">{user.email}</span>}
+          {displayName(user) === user.email ? null : <span className="cell-sub ltr"><MailText value={user.email} /></span>}
         </span>
       ),
     },
