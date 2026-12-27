@@ -1,0 +1,344 @@
+/* ============ شبكة الأرقام: بلاطات (لوح صغير لكل رقم) بأيقونة في ركن النهاية ============ */
+.kpi-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: var(--space-100);
+}
+.kpi-grid > * {
+  position: relative;
+  min-inline-size: 0;
+  padding: var(--space-200);
+  border: var(--hairline) solid var(--rule);
+  border-radius: var(--radius-sm);
+  background-color: var(--surface-2);
+  color: var(--text);
+  text-decoration-line: none;
+}
+/* الخانات على خط قاعدة واحد: كل خانة بتبدأ من فوق، فالأرقام جنب بعض على نفس السطر. */
+.kpi-grid > .figure,
+.kpi-grid .figure {
+  align-content: start;
+}
+.kpi-icon {
+  position: absolute;
+  inset-block-start: var(--space-200);
+  inset-inline-end: var(--space-200);
+  display: grid;
+  color: var(--accent);
+}
+.kpi-grid .figure-label {
+  padding-inline-end: var(--space-400);
+}
+.kpi-link {
+  transition:
+    background-color var(--dur-1) var(--ease-out),
+    border-color var(--dur-1) var(--ease-out);
+}
+.kpi-link:hover {
+  border-color: var(--accent);
+  background-color: var(--surface-3);
+}
+.kpi-link:hover .figure-label {
+  color: var(--text);
+}
+@media (max-width: 479.98px) {
+  .kpi-grid-2,
+  .kpi-grid-3 {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+@media (min-width: 720px) {
+  .kpi-grid {
+    gap: var(--space-200);
+  }
+  .kpi-grid-3 {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+  }
+}
+@media (min-width: 1200px) {
+  .kpi-grid-4 {
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+  }
+}
+
+/* ============ نظرة عامة ============ */
+/* قائمة «محتاج متابعة» وقائمة اليوم المختار في التقويم: صف لكل اشتراك بخط شعري. */
+.attention-list {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.attention-row {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  align-items: baseline;
+  gap: var(--space-25) var(--space-200);
+  min-block-size: var(--row);
+  padding-block: var(--space-75);
+  border-block-end: var(--hairline) solid var(--rule-soft);
+  font: var(--body-6);
+}
+.attention-row:last-child {
+  border-block-end: 0;
+}
+.attention-plan,
+.attention-date {
+  font: var(--numeral-2);
+  color: var(--muted);
+}
+.attention-none {
+  margin: 0;
+  padding-block-start: var(--space-200);
+  color: var(--muted);
+}
+/* تحت 720px الصف سطرين: الشركة + الحالة، ثم الباقة · التاريخ. */
+@media (max-width: 719.98px) {
+  .attention-row {
+    grid-template-columns: minmax(0, 1fr) auto;
+  }
+  .attention-row > .status {
+    grid-area: 1 / 2;
+  }
+  .attention-row > .attention-plan {
+    grid-area: 2 / 1;
+  }
+  .attention-row > .attention-date {
+    grid-area: 2 / 2;
+    justify-self: end;
+  }
+}
+.attention-price {
+  font: var(--numeral-2);
+}
+@media (max-width: 719.98px) {
+  .attention-row > .attention-price {
+    grid-area: 3 / 1;
+    color: var(--muted);
+  }
+  .attention-row > .attention-action {
+    grid-area: 3 / 2;
+    justify-self: end;
+  }
+}
+@media (min-width: 720px) {
+  .attention-row {
+    grid-template-columns: minmax(0, 5fr) minmax(0, 4fr) minmax(0, 4fr) minmax(0, 3fr) minmax(0, 4fr) auto;
+    align-items: center;
+  }
+  .attention-row > .attention-price {
+    justify-self: start;
+  }
+}
+/* شريط الـ 30 يوم: عمود لكل يوم بعرض المحتوى، ومنطقة «متأخر» قبل «اليوم». المربعات 12px والأرقام 13px+. */
+.daystrip {
+  display: grid;
+  grid-template-columns: minmax(0, 1.6fr) minmax(0, 1.6fr) repeat(30, minmax(0, 1fr));
+  margin: 0;
+  padding: var(--space-100) var(--space-0) var(--space-200);
+  list-style: none;
+}
+.daystrip-cell {
+  min-inline-size: 0;
+}
+.daystrip-link {
+  display: grid;
+  grid-template-rows: var(--strip-rise, 4rem) auto;
+  block-size: 100%;
+  color: var(--text);
+  text-decoration: none;
+}
+.daystrip-stack {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  justify-content: flex-end;
+  gap: var(--space-25);
+  padding-block-end: var(--space-50);
+  border-block-end: var(--hairline) solid var(--rule);
+}
+.daystrip-mark {
+  inline-size: 0.75rem;
+  block-size: 0.75rem;
+  border-radius: var(--radius-pill);
+  background-color: var(--muted);
+}
+.daystrip-mark-attention {
+  background-color: var(--accent);
+}
+.daystrip-mark-danger {
+  background-color: var(--danger);
+}
+.daystrip-count {
+  font: var(--numeral-2);
+  font-weight: var(--weight-semibold);
+}
+.daystrip-day {
+  padding-block-start: var(--space-50);
+  color: var(--muted);
+  font: var(--body-6);
+  white-space: nowrap;
+}
+.daystrip-day.numeral {
+  font: var(--numeral-2);
+  direction: ltr;
+  text-align: end;
+}
+.daystrip-cell[data-count='0'] .daystrip-day.numeral {
+  color: var(--field-border);
+}
+.daystrip-cell[data-week='true'] .daystrip-day,
+.daystrip-cell[data-today='true'] .daystrip-day {
+  color: var(--text);
+  font-weight: var(--weight-semibold);
+}
+/* «اليوم»: خط شعري على حافة البداية بيفصل المتأخر عن اللي جاي. */
+.daystrip-cell[data-today='true'] {
+  border-inline-start: var(--hairline) solid var(--accent);
+}
+.daystrip-cell[data-today='true'] .daystrip-link {
+  padding-inline-start: var(--space-50);
+}
+.daystrip-overdue .daystrip-day {
+  color: var(--danger);
+  font: var(--body-5);
+}
+a.daystrip-link:hover .daystrip-day {
+  color: var(--accent);
+}
+/* تحت 1200px الأعمدة بتتلف (16 في السطر، وتحت 720px 8) عشان كل يوم يفضل هدف ضغط 24px على الأقل. */
+@media (max-width: 1199.98px) {
+  .daystrip {
+    grid-template-columns: repeat(16, minmax(0, 1fr));
+    row-gap: var(--space-100);
+  }
+}
+@media (max-width: 719.98px) {
+  .daystrip {
+    grid-template-columns: repeat(8, minmax(0, 1fr));
+  }
+}
+/* ارتفاع الشريط على قد أعلى عمود: مربع 12px + 2px لكل اشتراك، وفوق 4 العدد مكتوب. */
+.daystrip[data-tall='1'] {
+  --strip-rise: 1.25rem;
+}
+.daystrip[data-tall='2'] {
+  --strip-rise: 2.125rem;
+}
+.daystrip[data-tall='3'] {
+  --strip-rise: 3rem;
+}
+.daystrip[data-tall='4'] {
+  --strip-rise: 3.875rem;
+}
+.daystrip[data-tall='5'] {
+  --strip-rise: 5.25rem;
+}
+.strip-note {
+  margin: 0;
+  padding-block-end: var(--space-100);
+  color: var(--muted);
+  font: var(--body-6);
+}
+/*
+ * إجماليات الشريط: تراكمية، فكل واحد واقف تحت يومه (7 و14 و30) على نفس أعمدة الشريط ونهايته على عمود اليوم ده.
+ * تحت 1200px الشريط بيتلف، فالإجماليات بتبقى سطر عادي.
+ */
+.strip-totals {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-100) var(--space-500);
+  margin: 0;
+  padding-block: var(--space-100) var(--space-0);
+  border-block-start: var(--hairline) solid var(--rule-soft);
+}
+.strip-totals > div {
+  display: grid;
+  justify-items: end;
+}
+.strip-totals dt {
+  color: var(--muted);
+  font: var(--body-6);
+}
+.strip-totals dd {
+  margin: 0;
+  font: var(--figure-5);
+}
+@media (min-width: 1200px) {
+  .strip-totals {
+    display: grid;
+    grid-template-columns: minmax(0, 1.6fr) minmax(0, 1.6fr) repeat(30, minmax(0, 1fr));
+    gap: var(--space-0);
+  }
+  .strip-totals > [data-until='7'] {
+    grid-column: 3 / 10;
+  }
+  .strip-totals > [data-until='14'] {
+    grid-column: 10 / 17;
+  }
+  .strip-totals > [data-until='30'] {
+    grid-column: 17 / 33;
+  }
+}
+/* التوزيع: علامة الحالة وكلمتها، خط بطول نسبتها (كل حالة برسمة مختلفة)، والعدد على حافة النهاية. */
+.dist-pair {
+  display: grid;
+  gap: var(--space-400) var(--gutter);
+}
+@media (min-width: 960px) {
+  .dist-pair {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+.dist-title {
+  margin: 0;
+  padding-block-end: var(--space-100);
+  font: var(--heading-6);
+}
+.dist {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  border-block-start: var(--hairline) solid var(--rule-soft);
+}
+.dist-row {
+  display: grid;
+  grid-template-columns: 7.5rem minmax(0, 1fr) 4.5rem;
+  align-items: center;
+  gap: var(--space-200);
+  min-block-size: var(--row);
+  border-block-end: var(--hairline) solid var(--rule-soft);
+  font: var(--body-6);
+}
+.dist-bar {
+  display: block;
+  inline-size: 100%;
+  block-size: 0.5rem;
+  overflow: visible;
+}
+.dist-track {
+  stroke: var(--rule-soft);
+  stroke-width: 1;
+}
+.dist-fill {
+  fill: var(--ok);
+  stroke: none;
+}
+.dist-fill-pending {
+  fill: none;
+  stroke: var(--muted);
+  stroke-width: 1;
+  vector-effect: non-scaling-stroke;
+}
+.dist-fill-attention {
+  fill: var(--warn);
+}
+.dist-fill-danger {
+  fill: var(--danger);
+}
+.dist-fill-ended {
+  fill: var(--muted);
+}
+.dist-value {
+  font: var(--numeral-1);
+  text-align: end;
+}

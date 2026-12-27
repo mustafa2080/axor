@@ -1,0 +1,168 @@
+/* ============ التوقعات ============ */
+.forecast-amounts {
+  display: grid;
+  justify-items: start;
+  gap: var(--space-25);
+  margin: 0;
+  padding-block-start: var(--space-200);
+  font: var(--numeral-1);
+}
+.forecast-amounts .cell-stack-end {
+  justify-items: start;
+}
+.forecast-amounts-label {
+  color: var(--muted);
+  font: var(--body-5);
+}
+
+/* ============ ملف الشركة ============ */
+.profile-state {
+  display: grid;
+  gap: var(--space-200);
+}
+.profile-health {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: var(--space-50) var(--space-300);
+}
+.profile-health > p {
+  margin: 0;
+}
+.profile-health-word {
+  font: var(--heading-4);
+}
+.profile-health-none,
+.figure-line:has(> .figure-strut) {
+  gap: var(--space-0);
+}
+.profile-last-seen,
+.profile-status-line {
+  margin: 0;
+  color: var(--muted);
+}
+/* أسباب الحالة: سطور عادية بعلامة مربعة صغيرة (مش نقطة المتصفح المدوّرة). */
+.reasons {
+  display: grid;
+  flex-basis: 100%;
+  gap: var(--space-50);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  max-inline-size: var(--prose-max);
+}
+.reasons > li {
+  display: grid;
+  grid-template-columns: var(--space-75) minmax(0, 1fr);
+  align-items: baseline;
+  gap: var(--space-100);
+}
+.reasons > li::before {
+  inline-size: var(--space-75);
+  block-size: var(--space-75);
+  border-radius: var(--radius-pill);
+  background-color: var(--accent);
+  content: '';
+  align-self: center;
+}
+.sub-blocks {
+  display: grid;
+  gap: var(--space-400);
+}
+/* اشتراك جوه لوح الاشتراكات: لوح داخلي أهدى لكل نظام. */
+.sub-blocks {
+  gap: var(--space-200);
+}
+.sub-block {
+  padding: var(--space-200) var(--space-300);
+  border: var(--hairline) solid var(--rule);
+  border-radius: var(--radius-sm);
+  background-color: var(--surface-2);
+}
+.sub-block-head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: var(--space-100) var(--space-300);
+  padding-block-end: var(--space-200);
+}
+.sub-block-head h3 {
+  margin: 0;
+  font: var(--heading-5);
+}
+.sub-block-body {
+  display: grid;
+  gap: var(--space-300) var(--space-600);
+  align-items: start;
+}
+/* قائمة التفاصيل جنب العدّاد على طول، وأول سطر فيها على خط عنوان العدّاد. */
+.sub-block-body > .facts {
+  border-block-start: 0;
+}
+@media (min-width: 960px) {
+  .sub-block-body {
+    grid-template-columns: minmax(18rem, 1fr) minmax(0, 24rem);
+  }
+  .sub-block-body > .facts > div:first-child {
+    padding-block-start: var(--space-0);
+  }
+}
+.sub-block-actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-100) var(--space-300);
+  margin-block-start: var(--space-200);
+  padding-block-start: var(--space-200);
+  border-block-start: var(--hairline) solid var(--rule-soft);
+}
+/* ملاحظة الموظفين: داخلية. ملاحظة بخط فوقها وكلمة «داخلي». */
+.staff-note {
+  max-inline-size: var(--prose-max);
+  margin: 0;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}
+.staff-note::before {
+  display: block;
+  margin-block-end: var(--space-25);
+  color: var(--muted);
+  font: var(--body-6);
+  content: 'داخلي';
+}
+/* سجل زمني (أحداث الاشتراكات، آخر نشاط): الوقت في عمود والحدث جنبه، بخط شعري بين الصفوف. */
+.timeline {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  border-block-start: var(--hairline) solid var(--rule);
+}
+.timeline-row {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: var(--space-25) var(--space-200);
+  padding-block: var(--space-100);
+  border-block-end: var(--hairline) solid var(--rule-soft);
+  font: var(--body-6);
+}
+@media (min-width: 720px) {
+  .timeline-row {
+    grid-template-columns: 11rem minmax(0, 1fr);
+  }
+}
+.timeline-when,
+.timeline-who,
+.timeline-detail,
+.timeline-code {
+  color: var(--muted);
+}
+.timeline-when {
+  font: var(--numeral-2);
+}
+.timeline-what {
+  display: grid;
+  gap: var(--space-25);
+  min-inline-size: 0;
+  overflow-wrap: anywhere;
+}

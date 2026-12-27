@@ -113,7 +113,7 @@ describe('JSON-LD: only what is real', () => {
     expect(types(head)).toEqual(['BreadcrumbList'])
     expect(head.jsonLd[0]?.itemListElement).toEqual([
       { '@type': 'ListItem', position: 1, name: 'الرئيسية', item: `${ORIGIN}/` },
-      { '@type': 'ListItem', position: 2, name: 'الباقات', item: `${ORIGIN}/plans` },
+      { '@type': 'ListItem', position: 2, name: 'الباقات والأسعار', item: `${ORIGIN}/plans` },
     ])
   })
 
@@ -159,13 +159,13 @@ describe('head as HTML', () => {
   it('writes the title, description, robots, canonical, Open Graph and Twitter tags once each', () => {
     const out = headHtml(headFor({ route: 'plans', code: null }, full, on))
     const once = [
-      '<title>الباقات | AXOR</title>',
+      '<title>الباقات والأسعار | AXOR</title>',
       '<meta name="robots" content="index,follow" />',
       '<link rel="canonical" href="https://axor.example/plans" />',
       '<meta property="og:url" content="https://axor.example/plans" />',
       '<meta property="og:type" content="website" />',
       '<meta property="og:locale" content="ar_EG" />',
-      '<meta property="og:title" content="الباقات | AXOR" />',
+      '<meta property="og:title" content="الباقات والأسعار | AXOR" />',
       '<meta property="og:image" content="https://axor.example/images/brand/axor-share-1200x630.png" />',
       '<meta property="og:image:width" content="1200" />',
       '<meta property="og:image:height" content="630" />',

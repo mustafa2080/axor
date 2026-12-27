@@ -3,16 +3,15 @@ import type { FormEvent, ReactNode } from 'react'
 import { confirmEmailVerification, confirmPasswordReset, requestPasswordReset } from '../api/account.ts'
 import { ErrorNote, Field } from '../components/ui.tsx'
 import { AuthLayout } from './AuthLayout.tsx'
+import { useLinkToken } from './useLinkToken.ts'
 import {
   BAD_LINK_MESSAGE,
   PASSWORD_MAX,
   emailActionErrorOf,
   emailProblem,
   hasProblems,
-  hashWithoutQuery,
   passwordPairProblems,
   resetErrorOf,
-  tokenFromHash,
 } from '../lib/account-security.ts'
 import type { PasswordPairProblems } from '../lib/account-security.ts'
 import { useSingleFlight } from '../lib/useSingleFlight.ts'
@@ -32,22 +31,6 @@ const BackToLogin = () => (
     <a href="#/login">الرجوع لتسجيل الدخول</a>
   </p>
 )
-
-/**
- * الرمز بيتقري من الرابط مرة واحدة وقت فتح الصفحة، وبعدها بيتشال من شريط العنوان (`replaceState`) عشان
- * ما يفضلش في سجل التصفح ولا يتنسخ مع الرابط. بيفضل في ذاكرة الصفحة بس لحد ما يتبعت.
- */
-function useLinkToken(): string | null {
-  const [token] = useState(() => {
-    const hash = window.location.hash
-    const found = tokenFromHash(hash)
-    if (hash.includes('?')) {
-      window.history.replaceState(null, '', window.location.pathname + window.location.search + hashWithoutQuery(hash))
-    }
-    return found
-  })
-  return token
-}
 
 /**
  * نسيت كلمة السر. الرد واحد دايماً سواء البريد له حساب أو لأ (الخادم بيرجّع 202 في الحالتين)، فالصفحة

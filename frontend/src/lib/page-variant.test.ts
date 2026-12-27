@@ -3,19 +3,20 @@ import { pageVariantOf } from './page-variant.ts'
 import { MARKETING_PATHS, STATIC_MARKETING_ROUTES } from './site-routes.ts'
 
 describe('pageVariantOf', () => {
-  it('كل صفحة عالم والأنظمة والباقات ليها مجسّم مميّز', () => {
-    const worlds = STATIC_MARKETING_ROUTES.filter((route) => MARKETING_PATHS[route].startsWith('/world'))
-    expect(worlds.length).toBe(8)
-    for (const route of [...worlds, 'systems', 'plans'] as const) expect(pageVariantOf(MARKETING_PATHS[route])).not.toBeNull()
+  it('كل صفحة عامة ليها مجسّم 3D، والرئيسية ليها مشهدها الخاص', () => {
+    for (const route of STATIC_MARKETING_ROUTES) {
+      if (route === 'home') expect(pageVariantOf(MARKETING_PATHS[route])).toBeNull()
+      else expect([null, 'lost'], route).not.toContain(pageVariantOf(MARKETING_PATHS[route]))
+    }
   })
 
-  it('كل صفحة بمجسّم مختلف عن التانية', () => {
-    const routes = STATIC_MARKETING_ROUTES.filter((route) => pageVariantOf(MARKETING_PATHS[route]) !== null)
-    const variants = routes.map((route) => pageVariantOf(MARKETING_PATHS[route]))
+  it('كل صفحة بمجسّم مختلف، والشروط والخصوصية بنفس الدرع', () => {
+    const variants = STATIC_MARKETING_ROUTES.filter((route) => route !== 'home' && route !== 'privacy').map((route) => pageVariantOf(MARKETING_PATHS[route]))
     expect(new Set(variants).size).toBe(variants.length)
+    expect(pageVariantOf(MARKETING_PATHS.privacy)).toBe(pageVariantOf(MARKETING_PATHS.terms))
   })
 
-  it('الرئيسية وصفحات القراية والنماذج من غير خلفية صفحة', () => {
-    for (const address of ['/', '/faq', '/contact', '/terms', '/privacy', '/trial', '/nope']) expect(pageVariantOf(address)).toBeNull()
+  it('عنوان مش معروف بمجسّم صفحة 404', () => {
+    for (const address of ['/nope', '/app#/nope', '']) expect(pageVariantOf(address)).toBe('lost')
   })
 })

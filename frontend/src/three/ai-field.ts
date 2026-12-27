@@ -219,27 +219,3 @@ export async function mountAiField(container: HTMLElement, canvas: HTMLCanvasEle
     },
   }
 }
-
-/** مجسّم صغير للنافبار: نواة AI سلكية بحلقة بتلف (سياق WebGL صغير لوحده). */
-export async function mountAiOrb(container: HTMLElement, canvas: HTMLCanvasElement, options: SceneOptions): Promise<SceneHandle> {
-  const stage = createStage(canvas, container, { ...options, fov: 30, environment: false })
-  const shared: Shared = { time: { value: 0 }, pixel: { value: stage.renderer.getPixelRatio() }, accent: tokenColor(container, '--accent', '#20b1fa') }
-  const orb = new Group()
-  const wire = new Mesh(new IcosahedronGeometry(0.62, 1), new MeshBasicMaterial({ color: shared.accent, wireframe: true, transparent: true, opacity: 0.9, toneMapped: false }))
-  const glass = new Mesh(new IcosahedronGeometry(0.6, 3), fresnel(shared, 1.2))
-  const core = new Mesh(new IcosahedronGeometry(0.22, 2), new MeshBasicMaterial({ color: shared.accent, toneMapped: false }))
-  const ring = new Mesh(new TorusGeometry(0.9, 0.025, 8, 96), new MeshBasicMaterial({ color: shared.accent, toneMapped: false, transparent: true, opacity: 0.85 }))
-  ring.rotation.x = 1.2
-  orb.add(wire, glass, core, ring)
-  stage.scene.add(orb)
-  stage.camera.position.set(0, 0, 4.4)
-  stage.camera.lookAt(0, 0, 0)
-  stage.onFrame((_dt, time) => {
-    const t = stage.isLive() ? time : 1
-    wire.rotation.set(t * 0.6, t * 0.9, 0)
-    ring.rotation.z = t * 1.4
-    core.scale.setScalar(1 + Math.sin(t * 3) * 0.12)
-  })
-  stage.start()
-  return { fps: stage.fps, dispose: () => stage.dispose() }
-}

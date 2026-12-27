@@ -1,0 +1,285 @@
+/* ============ مستخدمو المنصة والإعدادات ============ */
+/* مفتاح قصير فوق الجدول: العلامة ومعناها. */
+.key {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-75);
+  margin: 0;
+  padding-block-end: var(--space-100);
+  color: var(--muted);
+  font: var(--body-6);
+}
+.table-wrap > .key {
+  padding: var(--space-100) var(--space-200) var(--space-0);
+}
+.key > .fact-missing {
+  margin-inline-start: var(--space-200);
+}
+.matrix tbody th {
+  font: var(--body-6);
+  font-weight: var(--weight-regular);
+}
+.setting-value {
+  font-weight: var(--weight-semibold);
+}
+/* القيمة الخام (زي ما هي في إعدادات التشغيل): سطر تاني تحت الاسم العربي، أهدى. */
+.setting-raw {
+  display: block;
+  /* الكود LTR، بس مكانه على نفس حافة القيمة العربي اللي فوقه. */
+  inline-size: fit-content;
+  margin-block-start: var(--space-25);
+  color: var(--muted);
+}
+.setting-note {
+  color: var(--muted);
+}
+@media (min-width: 720px) {
+  .table .setting-note {
+    min-inline-size: 16rem;
+    white-space: normal;
+  }
+}
+
+/* ============ البحث السريع ============ */
+.command-open {
+  inline-size: 100%;
+  text-align: start;
+  cursor: pointer;
+}
+/* الاختصار مكتوب في شريحة صغيرة زي زرار لوحة المفاتيح. */
+.command-kbd {
+  margin-inline-start: auto;
+  padding: var(--space-25) var(--space-75);
+  border: var(--hairline) solid var(--rule);
+  border-radius: var(--radius-sm);
+  background-color: var(--surface-2);
+  color: var(--muted);
+  font: var(--caption-3);
+  direction: ltr;
+}
+/* الاختصار لوحة مفاتيح بس: بيختفي على شاشات اللمس والشاشات الصغيرة. */
+@media (hover: none), (pointer: coarse), (max-width: 899.98px) {
+  .command-kbd {
+    display: none;
+  }
+}
+.command-open-bar {
+  margin-inline-start: auto;
+}
+.shell-bar .command-open-bar + .theme-toggle {
+  margin-inline-start: var(--space-0);
+}
+.command {
+  inline-size: min(40rem, calc(100vw - 2rem));
+  margin-block-start: var(--space-800);
+}
+.command-body {
+  position: relative;
+  display: grid;
+}
+/* عدسة البحث جوه الحقل من ناحية البداية. */
+.command-field-icon {
+  position: absolute;
+  inset-block-start: var(--space-0);
+  inset-inline-start: var(--space-200);
+  display: grid;
+  place-items: center;
+  block-size: 3.5rem;
+  color: var(--muted);
+  pointer-events: none;
+}
+.command-input {
+  inline-size: 100%;
+  min-block-size: 3.5rem;
+  padding: var(--space-0) var(--space-200);
+  border: 0;
+  border-block-end: var(--hairline) solid var(--rule);
+  background-color: var(--surface);
+  color: var(--text);
+  font: var(--body-1);
+}
+/* أعلى في الخصوصية من قاعدة الحقول العامة: مكان للعدسة قبل النص. */
+dialog.command input.command-input {
+  padding-inline-start: var(--space-600);
+}
+.command-list {
+  max-block-size: min(24rem, 55vh);
+  overflow-y: auto;
+}
+.command-group-label {
+  margin: 0;
+  padding: var(--space-200) var(--space-200) var(--space-50);
+  color: var(--muted);
+  font: var(--body-5);
+}
+.command-option {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: var(--space-0) var(--space-200);
+  min-block-size: var(--row);
+  padding: var(--space-75) var(--space-200);
+  cursor: pointer;
+}
+.command-option[aria-selected='true'] {
+  background-color: var(--surface-3);
+  font-weight: var(--weight-semibold);
+}
+.command-option[aria-selected='true'] .command-option-label {
+  color: var(--accent);
+}
+.command-option-label {
+  font: var(--body-4);
+}
+.command-option-detail {
+  color: var(--muted);
+  font: var(--body-6);
+}
+.command-foot {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  gap: var(--space-50) var(--space-200);
+  margin: 0;
+  padding: var(--space-100) var(--space-200);
+  border-block-start: var(--hairline) solid var(--rule);
+  color: var(--muted);
+  font: var(--body-6);
+}
+@media (max-width: 719px) {
+  .command-keys {
+    display: none;
+  }
+}
+
+/* أول خطوات موظف المنصة (كلمة سر جديدة، التحقق بخطوتين): من غير الهيكل. العلامة فوق، ثم لوح صفحات الحساب في النص. */
+.first-step {
+  padding-block-start: var(--space-300);
+}
+.first-step > .brand {
+  margin-inline: var(--page-pad);
+}
+
+/* ============ يا ده يا ده (نافذة التجديد): جزئين متساويين فوق راديو حقيقي ============ */
+.choice {
+  min-inline-size: 0;
+  margin: 0;
+  padding: 0;
+  border: 0;
+}
+.choice legend {
+  margin-block-end: var(--space-75);
+  padding: 0;
+  font: var(--body-2);
+}
+.choice-options {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  overflow: hidden;
+  border: var(--hairline) solid var(--field-border);
+  border-radius: var(--radius-sm);
+}
+.choice-option {
+  position: relative;
+  display: flex;
+  align-items: center;
+  min-block-size: var(--control);
+  padding: var(--space-0) var(--space-200);
+  background-color: var(--surface);
+  color: var(--muted);
+  font: var(--button-md);
+  cursor: pointer;
+}
+.choice-option + .choice-option {
+  border-inline-start: var(--hairline) solid var(--field-border);
+}
+.choice-option input {
+  position: absolute;
+  inset: 0;
+  inline-size: 100%;
+  block-size: 100%;
+  margin: 0;
+  opacity: 0;
+  cursor: pointer;
+}
+.choice-option:has(input:checked) {
+  background-color: var(--surface-3);
+  color: var(--accent);
+  font-weight: var(--weight-semibold);
+}
+.choice-option:has(input:focus-visible) {
+  outline: 2px solid var(--accent);
+  outline-offset: 2px;
+}
+/* حقل الأيام وجنبه تلات مدد جاهزة في خانات متساوية، بنفس ارتفاع الحقل. */
+.renew-days {
+  display: grid;
+  grid-template-columns: 7rem minmax(0, 1fr);
+  gap: var(--space-100);
+}
+.renew-days > input {
+  inline-size: 100%;
+  min-inline-size: 0;
+}
+.presets {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  overflow: hidden;
+  border: var(--hairline) solid var(--field-border);
+  border-radius: var(--radius-sm);
+}
+/* مدة جاهزة: زرار بيملى الحقل. مالوش حالة «مختار»: القيمة في الحقل لوحده. */
+.preset {
+  min-block-size: var(--control);
+  padding: var(--space-0) var(--space-50);
+  border: 0;
+  background-color: var(--surface);
+  color: var(--text);
+  font: var(--button-md);
+  cursor: pointer;
+}
+.preset + .preset {
+  border-inline-start: var(--hairline) solid var(--field-border);
+}
+.preset:hover {
+  background-color: var(--surface-2);
+}
+/* نتيجة التجديد قبل التأكيد: اسم وقيمة على سطر، بين خطين. */
+.renew-result {
+  margin: 0;
+}
+@media (max-width: 479.98px) {
+  .renew-days {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+
+/* ============ التجديدات على الموبايل: سطرين + علامة، «تجديد» على السطر الأول، والمقياس مرة واحدة فوق ============ */
+.rows-scale {
+  display: none;
+}
+@media (max-width: 719.98px) {
+  .rows-scale {
+    display: block;
+  }
+  .rows-timetable .row-item {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) auto;
+  }
+  .rows-timetable .row-body {
+    grid-area: 1 / 1 / 2 / 3;
+  }
+  .rows-timetable .row-actions {
+    grid-area: 1 / 2 / 2 / 3;
+    align-self: start;
+    padding-block: var(--space-75) var(--space-0);
+  }
+  .rows-timetable .row-item:has(.row-actions) .row-line {
+    padding-inline-end: var(--space-800);
+  }
+  .rows-timetable .row-ruler {
+    max-inline-size: none;
+  }
+}

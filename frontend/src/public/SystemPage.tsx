@@ -10,7 +10,9 @@ import type { SystemContent } from '../lib/system-content.ts'
 import { matchMarketingPath, pathOf } from '../lib/site-routes.ts'
 import { CatalogView } from './CatalogView.tsx'
 import { FilterLinks } from './FilterLinks.tsx'
-import { Block, Intro, Latin, PlanList, SystemStatus } from './parts.tsx'
+import { Block, Intro, Latin } from './parts.tsx'
+import { PlanList } from './plan-parts.tsx'
+import { SystemStatus } from './system-parts.tsx'
 
 const BackToSystems = () => (
   <a className="web-back" href="/systems">

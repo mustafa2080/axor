@@ -1,0 +1,169 @@
+/* ============ المرشد ============ */
+/*
+ * مكانين، والاتنين ما بيغطّوش محتوى:
+ *   dock  المدخل: الفقاعة جوه `.world-voice` (جزء من الصفحة، في مكان الترحيب جنب الروبوت اللي في المشهد).
+ *   band  باقي العوالم: شريط في آخر `main.world` لازق في آخر الشاشة (sticky): مجسّم صغير والفقاعة جنبه. الشريط
+ *         جزء من الصفحة، فمكانه محجوز ومفيش زرار بيستخبى وراه في آخر التمرير، والأقسام اللي بيشاور عليها بتقف فوقه.
+ * وهو مقفول: زرار «رجّع المرشد» في الركن.
+ */
+.world-guide-band {
+  position: sticky;
+  inset-block-end: var(--space-0);
+  z-index: 20;
+  display: grid;
+  /* الروبوت والفقاعة مع بعض في نص الصفحة وبعرض عمود المحتوى؛ الخلفية بعرض الشاشة. */
+  grid-template-columns: auto minmax(0, 36rem);
+  /* في آخر السطر (شمال الشاشة)، بعيد عن أول المحتوى اللي الزائر بيقراه. */
+  justify-content: end;
+  gap: var(--space-100);
+  align-items: end;
+  padding: var(--space-300) var(--page-pad) var(--space-0);
+  /* من غير لوح معتم بعرض الشاشة: المحتوى باين حوالين الفقاعة ويتضغط عليه. */
+  pointer-events: none;
+}
+.world-guide-band .world-guide-bubble {
+  pointer-events: auto;
+}
+.world-guide-closed {
+  position: fixed;
+  inset-block-end: var(--space-200);
+  inset-inline-start: var(--space-200);
+  z-index: 20;
+}
+/* على الموبايل الروبوت جنب الفقاعة بياخد من عرض المحتوى: الشريط هناك لوح معتم بحافة، فمفيش مجسّم فوق نص الصفحة. */
+@media (max-width: 719.98px) {
+  .world-guide-band {
+    padding-block-start: var(--space-100);
+    border-block-start: var(--hairline) solid var(--rule);
+    background-color: var(--bg-deep);
+    pointer-events: auto;
+  }
+}
+/* المرشد من وسطه لفوق، واقف على حافة الشريط اللي تحت وطالع فوق حافته اللي فوق (جوه مكان الشريط المحجوز). */
+.world-guide-robot {
+  flex: none;
+  inline-size: 7.5rem;
+  aspect-ratio: 1;
+  pointer-events: none;
+}
+.world-guide-band .world-guide-bubble {
+  min-inline-size: 0;
+  gap: var(--space-75);
+  margin-block-end: var(--space-100);
+  padding: var(--space-100) var(--space-200);
+}
+.world-guide-head {
+  display: flex;
+  gap: var(--space-100);
+  align-items: center;
+}
+.world-guide-name {
+  margin: var(--space-0);
+  color: var(--accent);
+  font: var(--caption-1);
+}
+.world-guide-count {
+  flex: 1;
+  margin: var(--space-0);
+  color: var(--muted);
+  font: var(--caption-5);
+}
+.world-guide-text {
+  margin: var(--space-0);
+  font: var(--body-6);
+}
+.world-guide-controls,
+.world-guide-onward {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-75);
+  align-items: center;
+}
+.world-guide-skip {
+  margin-inline-start: auto;
+}
+.world-guide-recall {
+  background-color: var(--surface-2);
+  box-shadow: var(--elev-1);
+}
+/* القسم اللي المرشد بيشاور عليه بياخد إطار؛ المشهد الـ 3D لأ (الروبوت نفسه بيشاور على الكرة). */
+[data-guide-target="true"]:not(.scene-3d) {
+  border-radius: var(--radius-md);
+  outline: var(--hairline) solid var(--accent);
+  outline-offset: var(--space-100);
+}
+@media (min-width: 720px) {
+  .world-guide-closed {
+    inset-block-end: var(--space-300);
+    inset-inline-start: var(--space-300);
+  }
+  .world-guide-band {
+    gap: var(--space-200);
+  }
+  .world-guide-robot {
+    inline-size: 12rem;
+  }
+  .world-guide-band .world-guide-bubble {
+    margin-block-end: var(--space-200);
+    padding: var(--space-200);
+  }
+  .world-guide-text {
+    font: var(--body-3);
+  }
+}
+@media (min-width: 1200px) {
+  .world-guide-robot {
+    inline-size: 13.5rem;
+  }
+}
+/* موبايل بالعرض (شاشة قصيرة): الشريط من غير الروبوت الصغير، ونصه بيتمرّر جوّاه، فياخد أقل من نص الارتفاع. */
+@media (max-height: 480px) {
+  /* باسم الشريط كمان: `.scene-3d { display: block }` بيتحمّل بعد الملف ده وبنفس القوة، فكان بيرجّع الروبوت. */
+  .world-guide-band .world-guide-robot {
+    display: none;
+  }
+  .world-guide-band .world-guide-bubble {
+    max-block-size: 40dvh;
+    margin-block-end: var(--space-0);
+    overflow-y: auto;
+    overscroll-behavior: contain;
+  }
+  .world-guide-text {
+    font: var(--body-6);
+  }
+}
+/* من غير 3D على الديسكتوب: الصورة الثابتة في العمود اللي في النص (الكرة وجنبها الروبوت) زي المشهد الحي، مش تحت البطاقات. */
+@media (min-width: 1024px) {
+  .world-stage-still {
+    inset-inline: 24%;
+    direction: ltr;
+    align-items: center;
+    grid-template-columns: 3fr 2fr;
+    overflow: visible;
+  }
+  .world-stage-still .world-globe-still {
+    max-inline-size: 100%;
+    block-size: auto;
+  }
+  .world-stage-mascot {
+    inline-size: 190%;
+    max-inline-size: none;
+    block-size: auto;
+    justify-self: center;
+  }
+}
+
+/* ============ ظهور الأقسام مع التمرير ============
+   بيتحرك على الـ GPU بس (شفافية وإزاحة)، من غير JS ولا تأثير على الـ CLS. المتصفح اللي مش بيدعم
+   `animation-timeline` أو الزائر اللي مفعّل «تقليل الحركة» بيشوف الأقسام ثابتة. */
+@supports (animation-timeline: view()) {
+  @media (prefers-reduced-motion: no-preference) {
+    .world-section,
+    .world-onward,
+    .world-split > .world-heading {
+      animation: reveal var(--dur-3) var(--ease-out) both;
+      animation-timeline: view();
+      animation-range: entry 0% entry 40%;
+    }
+  }
+}

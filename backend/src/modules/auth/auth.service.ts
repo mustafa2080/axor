@@ -15,7 +15,7 @@ import { TenantAuditLogsRepository } from '../../database/repositories/tenant-au
 import { isDuplicateEntry } from '../../database/errors.js';
 import { retryOnDeadlock } from '../../database/retry.js';
 import { refreshSessions, tenants, users } from '../../database/schema/index.js';
-import type { AuthTokenPurpose } from '../../database/schema/index.js';
+import type { AuthTokenPurpose, TenantRole } from '../../database/schema/index.js';
 import type { Principal } from '../authz/principal.js';
 import { requireTenantScope } from '../authz/tenant-scope.js';
 import type { AccessTokenService } from './access-token.js';
@@ -137,9 +137,10 @@ const HOUR_MS = 60 * 60 * 1000;
 // Where each kind of link lands in the web app (the application lives under /app since ADR-0055;
 // the old /#/ form still redirects). The token rides after the `#`, so it is never
 // sent to a server in a URL.
-const emailLinkPath = (purpose: AuthTokenPurpose): string =>
+type MailedPurpose = Exclude<AuthTokenPurpose, 'invitation'>;
+const emailLinkPath = (purpose: MailedPurpose): string =>
   purpose === 'email_verify' ? '/app#/verify-email' : '/app#/reset-password';
-const EMAIL_TEMPLATES: Record<AuthTokenPurpose, MailTemplate> = {
+const EMAIL_TEMPLATES: Record<MailedPurpose, MailTemplate> = {
   password_reset: 'password_reset',
   email_verify: 'email_verify',
 };
@@ -151,6 +152,13 @@ export interface SessionSummary {
   lastUsedAt: Date;
   userAgent: string | null;
   current: boolean;
+}
+
+/** What an invited person sees before they join (ADR-0066). */
+export interface InvitationPreview {
+  companyName: string;
+  email: string;
+  role: TenantRole;
 }
 
 export interface RegisterInput {
@@ -300,7 +308,7 @@ export function createAuthService(deps: AuthServiceDeps) {
    */
   async function sendTokenEmail(
     user: UserRow,
-    purpose: AuthTokenPurpose,
+    purpose: MailedPurpose,
     ttlMs: number,
     ctx: AuthContext,
   ): Promise<void> {
@@ -673,9 +681,104 @@ export function createAuthService(deps: AuthServiceDeps) {
       });
   }
 
+  /**
+   * The invited person behind a live invitation token, or null: unknown, used, replaced or expired
+   * link, somebody who already joined, or a company that is not active. All look the same outside.
+   */
+  async function loadInvitation(tokenHash: string): Promise<{ loaded: LoadedUser; preview: InvitationPreview } | null> {
+    const seen = await emailTokens.peek(tokenHash, 'invitation', now());
+    if (seen === null) return null;
+    const [row] = await db
+      .select({ user: users, tenantStatus: tenants.status, companyName: tenants.name })
+      .from(users)
+      .innerJoin(tenants, eq(users.tenantId, tenants.id))
+      .where(eq(users.id, seen.userId))
+      .limit(1);
+    if (row === undefined || row.user.status !== 'invited' || row.tenantStatus !== 'active') return null;
+    if (row.user.email !== seen.email || row.user.tenantRole === null) return null;
+    return {
+      loaded: { user: row.user, tenantStatus: row.tenantStatus },
+      preview: { companyName: row.companyName, email: row.user.email, role: row.user.tenantRole },
+    };
+  }
+
+  /** Runs `read` for a well-formed link token; a dead one counts against the address (10 per 15 minutes). */
+  async function withInvitation<T>(
+    token: string,
+    ctx: AuthContext,
+    read: (tokenHash: string, found: { loaded: LoadedUser; preview: InvitationPreview }) => Promise<T | null>,
+  ): Promise<T> {
+    const wait = await emailTokenFailuresByIp.retryAfterSeconds(ctx.ip);
+    if (wait > 0) throw tooManyRequests(wait);
+    if (isWellFormedRefreshToken(token)) {
+      const tokenHash = hashRefreshToken(token);
+      const found = await loadInvitation(tokenHash);
+      const result = found === null ? null : await read(tokenHash, found);
+      if (result !== null) return result;
+    }
+    await emailTokenFailuresByIp.recordFailure(ctx.ip);
+    throw invalidEmailToken();
+  }
+
   return {
     signIn,
     completeMfaLogin,
+
+    /** Which company invites whom, for the page the link opens. Does not use the link up. */
+    previewInvitation(token: string, ctx: AuthContext): Promise<InvitationPreview> {
+      return withInvitation(token, ctx, async (_tokenHash, { preview }) => preview);
+    },
+
+    /**
+     * Joins a company (ADR-0066): sets the person's own password, makes the account active and opens
+     * a session. The link is spent in the same transaction, so of two uses at once one wins. Company
+     * and role come from the invited row, never from the request. The address is NOT marked verified:
+     * the link was handed over by the inviter, which proves nothing about the mailbox.
+     */
+    acceptInvitation(
+      input: { token: string; password: string; fullName: string | null },
+      ctx: AuthContext,
+    ): Promise<SessionTokens> {
+      return withInvitation(input.token, ctx, async (tokenHash, { loaded }) => {
+        const { user } = loaded;
+        const issues = checkPasswordPolicy(input.password, { email: user.email });
+        if (issues.length > 0) {
+          throw new AppError(
+            400,
+            'VALIDATION_ERROR',
+            'Request validation failed',
+            issues.map((issue) => ({ path: 'password', message: PASSWORD_ISSUE_MESSAGES[issue] })),
+          );
+        }
+        const passwordHash = await hashPassword(input.password);
+        const at = now();
+        const joined = await retryOnDeadlock<boolean>(() =>
+          db.transaction(async (tx) => {
+            // Company, then token, then person: the company row is what suspension locks.
+            const [company] = await tx
+              .select({ status: tenants.status })
+              .from(tenants)
+              .where(eq(tenants.id, user.tenantId ?? ''))
+              .limit(1)
+              .for('update');
+            if (company?.status !== 'active') return false;
+            const token = await emailTokens.consume(tx, tokenHash, 'invitation', at);
+            if (token === null || token.userId !== user.id) return false;
+            const [result] = await tx
+              .update(users)
+              .set({ passwordHash, passwordChangedAt: at, status: 'active', fullName: input.fullName })
+              .where(and(eq(users.id, user.id), eq(users.status, 'invited')));
+            return result.affectedRows === 1;
+          }),
+        );
+        if (!joined) return null;
+        const fresh = await loadUser(eq(users.id, user.id));
+        if (fresh === null || !mayAuthenticate(fresh)) return null;
+        const session = await openSession(fresh, ctx);
+        await recordAudit({ action: 'member.joined', userId: user.id, tenantId: user.tenantId }, ctx, { wait: true });
+        return session;
+      });
+    },
     beginMfaSetup,
     confirmMfaSetup,
     regenerateMfaRecoveryCodes,

@@ -177,7 +177,7 @@ describe('listing members', () => {
     const a = first.json<{ data: Member[]; meta: { limit: number; offset: number } }>();
     const b = second.json<{ data: Member[] }>();
     expect(a.data).toHaveLength(2);
-    expect(a.meta).toEqual({ limit: 2, offset: 0 });
+    expect(a.meta).toEqual({ limit: 2, offset: 0, nextCursor: expect.any(String) });
     expect(b.data.map((entry) => entry.id)).not.toContain(a.data[0]?.id);
     for (const query of ['?foo=1', '?limit=1000', '?offset=-1']) {
       expect((await call('GET', `/members${query}`, 'owner@alpha.test')).statusCode, query).toBe(400);

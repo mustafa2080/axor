@@ -1,0 +1,288 @@
+/* ============ مسطرة الأيام (القسم 4): SVG بخصائص هندسية بس، والألوان من هنا ============ */
+.day-ruler {
+  display: block;
+  max-inline-size: 100%;
+  block-size: auto;
+  overflow: visible;
+}
+/* الألوان (القسم 3): التدريج --rule، خط القاعدة بحد الحقول (هو المقياس نفسه)، الباقي --accent، والمتأخر --danger. */
+.day-ruler-base {
+  stroke: var(--field-border);
+  stroke-width: 1;
+}
+.day-ruler-tick {
+  stroke: var(--field-border);
+  stroke-width: 1;
+}
+.day-ruler-elapsed,
+.day-ruler-tick-soft {
+  stroke: var(--rule);
+  stroke-width: 1;
+}
+.day-ruler-span {
+  stroke: var(--accent);
+  stroke-width: 2;
+}
+.day-ruler-over {
+  stroke: var(--danger);
+  stroke-width: 2;
+}
+.day-ruler-today {
+  stroke: var(--text);
+  stroke-width: 2;
+}
+.day-ruler-mark {
+  fill: var(--text);
+}
+.day-ruler-mark-attention {
+  fill: var(--accent);
+}
+.day-ruler-mark-danger {
+  fill: var(--danger);
+}
+.day-ruler-mark-ended {
+  fill: var(--muted);
+}
+/* كتابة المسطرة 14px في الرسمة: لما الرسمة تتصغّر جوه عمود أضيق بتفضل 12px على الأقل. */
+.day-ruler-num {
+  fill: var(--muted);
+  font: var(--numeral-2);
+}
+.day-ruler-word {
+  fill: var(--danger);
+  font: var(--caption-1);
+}
+.day-ruler-zone-tick {
+  stroke: var(--danger);
+  stroke-width: 1;
+}
+.day-ruler-zone {
+  stroke: var(--danger);
+  stroke-width: 1;
+  stroke-dasharray: 2 3;
+}
+.day-ruler-zone-quiet {
+  stroke: var(--field-border);
+}
+.day-ruler-today-soft {
+  stroke: var(--field-border);
+  stroke-width: 1;
+}
+/* الرسمة المرنة: بتتمدّد بعرض حاويتها (لحد سقف) وبتحافظ على نسبتها. */
+.day-ruler-fluid {
+  inline-size: 100%;
+}
+.countdown-ruler {
+  inline-size: 100%;
+  container-type: inline-size;
+}
+.day-ruler-wide {
+  display: none;
+  max-inline-size: 52rem;
+}
+.day-ruler-compact {
+  max-inline-size: 26rem;
+}
+@container (min-width: 35rem) {
+  .day-ruler-wide {
+    display: block;
+  }
+  .day-ruler-compact {
+    display: none;
+  }
+}
+[data-ruler-state='overdue'] .day-ruler-today {
+  stroke: var(--danger);
+}
+[data-ruler-state='cancelled'] .day-ruler-today,
+[data-ruler-state='expired'] .day-ruler-today {
+  stroke: var(--muted);
+}
+.ruler-block {
+  display: grid;
+  justify-items: start;
+  gap: var(--space-75);
+  margin: 0;
+}
+.ruler-caption {
+  margin: 0;
+  font: var(--body-5);
+}
+.ruler-caption .numeral {
+  font: var(--numeral-2);
+}
+.countdown {
+  display: grid;
+  justify-items: start;
+  gap: var(--space-200);
+}
+.countdown-words {
+  margin: 0;
+  font: var(--body-2);
+}
+.countdown[data-ruler-state='overdue'] .figure-value,
+.countdown[data-ruler-state='overdue'] .countdown-words {
+  color: var(--danger);
+}
+.countdown-end {
+  margin: 0;
+  color: var(--muted);
+  font: var(--body-6);
+}
+
+/* ============ العلامة (5.8) ============ */
+.brand {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-75);
+  color: var(--text);
+  text-decoration: none;
+  direction: ltr;
+}
+.brand-mark {
+  inline-size: 1.75rem;
+  block-size: 1.75rem;
+  flex: none;
+}
+/* العلامة «القمة»: بلاطة كحلي بحد أفتح، الحرف أبيض، ونقطة المحور سماوي. نفس الألوان في الوضعين. */
+.brand-tile {
+  fill: var(--brand-tile);
+  stroke: var(--brand-edge);
+}
+.brand-stroke {
+  fill: none;
+  stroke: var(--brand-ink);
+}
+.brand-dot {
+  fill: var(--brand-dot);
+}
+.brand-logo {
+  display: block;
+  inline-size: auto;
+  max-inline-size: 10rem;
+  block-size: 2rem;
+  object-fit: contain;
+}
+.brand-name {
+  font: var(--body-1);
+  font-size: var(--text-lg);
+}
+
+/* رابط «تخطَّ إلى المحتوى»: أول عنصر في الصفحة، وبيظهر لما ياخد التركيز بس. */
+.skip-link {
+  position: fixed;
+  inset-block-start: var(--space-75);
+  inset-inline-start: var(--space-75);
+  z-index: 100;
+  min-block-size: var(--control);
+  padding: var(--space-0) var(--space-200);
+  border: var(--hairline) solid var(--accent-text);
+  border-radius: var(--radius-pill);
+  background-color: var(--accent-fill);
+  color: var(--accent-text);
+  font: var(--button-sm);
+  cursor: pointer;
+  opacity: 0;
+  pointer-events: none;
+}
+.skip-link:focus-visible {
+  opacity: 1;
+  pointer-events: auto;
+  outline-color: var(--text);
+}
+
+/* لوحة «الأمان» في نافذة حسابي: قايمة الجلسات بخطوط شعرية. */
+.session-list {
+  display: grid;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  border-block-start: var(--hairline) solid var(--rule-soft);
+}
+.session-list li {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-100);
+  min-block-size: var(--row);
+  padding-block: var(--space-75);
+  border-block-end: var(--hairline) solid var(--rule-soft);
+}
+.session-info {
+  display: grid;
+  min-inline-size: 0;
+}
+.session-device {
+  font: var(--body-5);
+  overflow-wrap: anywhere;
+}
+.session-time {
+  color: var(--muted);
+  font: var(--body-6);
+}
+
+/* التحقق بخطوتين (ADR-0064): المفتاح وأكواد الاسترجاع نص بيتنقل باليد، فبيتحدد كله بضغطة. */
+.setup-key,
+.recovery-codes {
+  margin: 0;
+  padding: var(--space-200);
+  border: var(--hairline) solid var(--rule-soft);
+  border-radius: var(--radius-sm);
+  font: var(--body-4);
+  overflow-wrap: anywhere;
+  user-select: all;
+}
+.recovery-codes {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: var(--space-75) var(--space-200);
+  list-style: none;
+}
+.copy {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-100);
+}
+
+@media (max-width: 560px) {
+  .grid-2 {
+    grid-template-columns: 1fr;
+  }
+}
+
+/* ============ قيم مخلوطة الاتجاه (Value.tsx): تاريخ، تاريخ ووقت، فلوس ============ */
+/* معزولة عن اتجاه النص حواليها (الاتجاه نفسه من خاصية dir على العنصر)، وما بتتكسرش على سطرين. */
+.value {
+  unicode-bidi: isolate;
+  white-space: nowrap;
+}
+
+/* الرقم لما يبقى كلمة («يوم واحد»، «يومين»، «النهارده»): خط النص وبمقاس أصغر درجة من الرقم. */
+.figure .figure-value-words {
+  font: var(--heading-3);
+  direction: rtl;
+}
+.figure-xl .figure-value-words,
+.figure-lg .figure-value-words {
+  font: var(--heading-2);
+}
+.figure-sm .figure-value-words {
+  font: var(--heading-5);
+}
+.figure-xs .figure-value-words {
+  font: var(--heading-6);
+}
+@media (min-width: 960px) {
+  .figure-xl .figure-value-words {
+    font: var(--display-2);
+  }
+  .figure-lg .figure-value-words {
+    font: var(--heading-1);
+  }
+}
+
+/* وحدة العمود في عنوانه («سعر الباقة (ج.م. / شهر)»): بنفس خط العنوان، أهدى. */
+.th-unit {
+  font-weight: var(--weight-regular);
+}

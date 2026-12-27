@@ -2,6 +2,7 @@
 import { existsSync, readdirSync, readFileSync } from 'node:fs'
 import path from 'node:path'
 import { describe, expect, it } from 'vitest'
+import { TILT_SELECTOR } from './tilt.ts'
 import { THEME_COLOR } from './theme.ts'
 
 // The AI Navy design rules of ADR-0057 (docs/design/ai-navy-direction.md), enforced on the CSS source so
@@ -20,6 +21,7 @@ const STYLESHEETS = [
   'auth.css',
   'components.css',
   'dashboard/dashboard.css',
+  'depth.css',
   'fonts.css',
   'index.css',
   'motifs.css',
@@ -28,12 +30,13 @@ const STYLESHEETS = [
   'shell.css',
   'site/site-editor.css',
   'styleguide/styleguide.css',
+  'support/support.css',
   'three/three.css',
   'world.css',
 ]
 
 /** Dashboard and application stylesheets stay calm (spec section 4): no animation beyond the busy pulse, no big glow. */
-const CALM_STYLESHEETS = ['app-screens.css', 'auth.css', 'dashboard/dashboard.css', 'site/site-editor.css', 'shell.css']
+const CALM_STYLESHEETS = ['app-screens.css', 'auth.css', 'dashboard/dashboard.css', 'site/site-editor.css', 'shell.css', 'support/support.css']
 
 const srcDir = path.resolve(import.meta.dirname, '..')
 
@@ -48,13 +51,18 @@ interface Decl {
 function cssFiles(): string[] {
   return readdirSync(srcDir, { recursive: true, encoding: 'utf8' })
     .map((file) => file.split(path.sep).join('/'))
-    .filter((file) => file.endsWith('.css'))
+    .filter((file) => file.endsWith('.css') && !file.startsWith('styles/'))
     .toSorted()
+}
+
+/** A stylesheet's source with its `@import './styles/...'` parts in place, the way the build reads it. */
+function source(file: string): string {
+  return readFileSync(path.join(srcDir, file), 'utf8').replace(/^@import '(\.[^']+)';$/gm, (_line, part: string) => source(path.posix.join(path.posix.dirname(file), part)))
 }
 
 /** A small CSS reader: enough for plain rules, at-rules and nesting by braces. No dependency. */
 function declarations(file: string): Decl[] {
-  const css = readFileSync(path.join(srcDir, file), 'utf8').replace(/\/\*[\s\S]*?\*\//g, '')
+  const css = source(file).replace(/\/\*[\s\S]*?\*\//g, '')
   const out: Decl[] = []
   const stack: string[] = []
   let buffer = ''
@@ -143,14 +151,22 @@ describe('design rules: files', () => {
     expect(strict.length).toBeGreaterThan(900)
   })
 
-  it('has no 3D depth layer: transforms are flat and come from the spacing scale', () => {
-    expect(cssFiles()).not.toContain('depth.css')
-    expect(cssFiles()).not.toContain('page-blocks.css')
-    const depth = strict.filter((d) => /^(transform-style|perspective|perspective-origin|backface-visibility)$/.test(d.prop)).map(where)
-    expect(depth).toEqual([])
+  it('keeps the 3D depth layer in one file: depth.css, plus the reveal keyframe (ADR-0067)', () => {
+    const deep = (d: Decl) => /^(transform-style|perspective|perspective-origin|backface-visibility)$/.test(d.prop) || /(perspective|rotate[XYZ]?|translateZ|translate3d)\(/.test(d.value)
+    expect(strict.filter(deep).filter((d) => d.file !== 'depth.css').map((d) => d.context)).toEqual(['@keyframes reveal | from'])
+    // Tables, forms and long text never tilt, and depth never moves layout: transform and opacity only.
+    expect(strict.filter((d) => d.file === 'depth.css' && /(^|[\s,>(])(\.table|\.form|\.field|\.prose|input|select|textarea)\b/.test(d.context)).map(where)).toEqual([])
+    expect(TILT_SELECTOR).not.toMatch(/table|form|section|modal|auth/)
+    // The angles are tokens or come from the pointer; the only fixed ones build the small AI core.
+    const angles = strict.filter((d) => d.prop === 'transform' && /\d(deg|turn|rad)/.test(d.value)).map((d) => d.context)
+    expect(angles.filter((context) => !/ai-orb|@keyframes orbit/.test(context))).toEqual([])
+  })
+
+  it('keeps every other transform flat, from the spacing scale', () => {
     // A transform is a mirror for direction-aware icons, or a move by a spacing token (motion uses transform and opacity only).
     const flat = /^(none|scaleX\(-1\)|translate[XY]\((calc\(-1 \* var\(--space-\d+\)\)|var\(--space-\d+\)|0)\))$/
     const offenders = strict
+      .filter((d) => d.file !== 'depth.css' && d.context !== '@keyframes reveal | from')
       .filter((d) => /^(transform|translate|rotate|scale)$/.test(d.prop))
       .filter((d) => d.prop !== 'transform' || !flat.test(plain(d.value)))
       .map(where)
@@ -420,7 +436,7 @@ describe('design rules: spacing, shape and depth', () => {
 
   it('draws gradients only through the --grad-* tokens, and no background images from files', () => {
     const tokens = strict.filter((d) => /^--grad-/.test(d.prop))
-    expect([...new Set(tokens.map((d) => d.prop))].toSorted()).toEqual(['--grad-fade', '--grad-grid', '--grad-hairline', '--grad-halo', '--grad-mask', '--grad-page', '--grad-panel', '--grad-scrim'])
+    expect([...new Set(tokens.map((d) => d.prop))].toSorted()).toEqual(['--grad-fade', '--grad-grid', '--grad-hairline', '--grad-halo', '--grad-mask', '--grad-page', '--grad-panel', '--grad-scrim', '--grad-sheen'])
     expect(tokens.filter((d) => d.file !== 'index.css' || ![ROLE_BLOCK, LIGHT_BLOCK].includes(d.context)).map(where)).toEqual([])
     expect(strict.find((d) => d.context === ROLE_BLOCK && d.prop === '--grad-panel')?.value).toBe('linear-gradient(180deg, rgb(13 40 75 / 0.55), rgb(2 18 41 / 0.55))')
     const offenders = strict
@@ -453,7 +469,7 @@ describe('design rules: spacing, shape and depth', () => {
     // The bar marks the current page (sidebar, editor tabs) and the corner tick of a holo panel. Nothing else.
     const bars = new Set(strict.filter((d) => /var\(--bar\)/.test(d.value)).map((d) => d.context))
     expect([...bars].toSorted()).toEqual([".side-item[aria-current='page']::before", ".site-tabs a[aria-current='page']", '.panel-holo::before'].toSorted())
-    expect([...new Set(strict.filter((d) => /var\(--line-glow\)/.test(d.value)).map((d) => d.context))]).toEqual(['.btn-glow'])
+    expect([...new Set(strict.filter((d) => /var\(--line-glow\)/.test(d.value)).map((d) => d.context))]).toEqual(['.btn-glow', '.ai-orb-spin > i'])
     // Notes are ruled above, never barred on the leading side.
     const sideBars = strict.filter((d) => /^\.(notice|error-note|staff-note|callout)/.test(d.context) && /^border-inline-start/.test(d.prop) && d.value !== '0').map(where)
     expect(sideBars).toEqual([])
@@ -506,13 +522,13 @@ describe('design rules: spacing, shape and depth', () => {
 })
 
 describe('design rules: motion', () => {
-  const KEYFRAMES = ['float', 'glow-breathe', 'pulse', 'reveal', 'trace']
+  const KEYFRAMES = ['float', 'glow-breathe', 'orbit', 'pulse', 'reveal', 'settle', 'trace']
 
-  it('has the motion tokens of the spec: three transition durations, two loop durations, two easings', () => {
+  it('has the motion tokens of the spec: three transition durations, three loop durations, two easings', () => {
     const value = (prop: string) => strict.filter((d) => d.prop === prop).map((d) => d.value)
-    expect([value('--dur-1'), value('--dur-2'), value('--dur-3'), value('--dur-4'), value('--dur-loop')].map((list) => list.map(milliseconds))).toEqual([[150], [300], [600], [1200], [6000]])
+    expect([value('--dur-1'), value('--dur-2'), value('--dur-3'), value('--dur-4'), value('--dur-loop'), value('--dur-orbit')].map((list) => list.map(milliseconds))).toEqual([[150], [300], [600], [1200], [6000], [12000]])
     expect([value('--ease-out'), value('--ease-in-out')]).toEqual([['cubic-bezier(0.2, 0, 0, 1)'], ['cubic-bezier(0.65, 0, 0.35, 1)']])
-    expect([...new Set(strict.filter((d) => /^--(dur|ease)-/.test(d.prop)).map((d) => d.prop))].toSorted()).toEqual(['--dur-1', '--dur-2', '--dur-3', '--dur-4', '--dur-loop', '--ease-in-out', '--ease-out'])
+    expect([...new Set(strict.filter((d) => /^--(dur|ease)-/.test(d.prop)).map((d) => d.prop))].toSorted()).toEqual(['--dur-1', '--dur-2', '--dur-3', '--dur-4', '--dur-loop', '--dur-orbit', '--ease-in-out', '--ease-out'])
   })
 
   it('transitions only colour, opacity, outline, box-shadow and transform, with token durations and easings', () => {
@@ -541,7 +557,9 @@ describe('design rules: motion', () => {
   })
 
   it('animates only with a whitelisted keyframe, token durations and easings', () => {
-    const word = /^(var\(--dur-(1|2|3|4|loop)\)|var\(--ease-(out|in-out)\)|infinite|alternate|both|forwards)$/
+    // `linear` is for the constant turn of the AI core only.
+    const word = /^(var\(--dur-(1|2|3|4|loop|orbit)\)|var\(--ease-(out|in-out)\)|infinite|alternate|both|forwards|linear)$/
+    expect(strict.filter((d) => d.prop === 'animation' && /linear/.test(d.value)).map((d) => d.context)).toEqual(['.ai-orb-spin'])
     const offenders = strict
       .filter((d) => /^animation/.test(d.prop) && !inReducedMotion(d))
       .filter((d) => {
@@ -555,9 +573,9 @@ describe('design rules: motion', () => {
       })
       .map(where)
     expect(offenders).toEqual([])
-    // The busy pulse is the only animation in the shared components; the rest live in motifs.css (public pages).
+    // The busy pulse is the only animation in the shared components; the rest live in motifs.css (public pages) and depth.css.
     const files = new Set(strict.filter((d) => /^animation/.test(d.prop) && !inReducedMotion(d)).map((d) => d.file))
-    expect([...files].filter((file) => !['components.css', 'motifs.css', 'public.css', 'world.css'].includes(file))).toEqual([])
+    expect([...files].filter((file) => !['components.css', 'depth.css', 'motifs.css', 'public.css', 'world.css'].includes(file))).toEqual([])
     expect(strict.filter((d) => d.file === 'components.css' && d.prop === 'animation').map((d) => `${d.context}: ${d.value}`)).toEqual([
       ".btn[aria-busy='true']::before, .spinner: pulse var(--dur-3) var(--ease-in-out) infinite alternate",
     ])
@@ -654,7 +672,7 @@ const ROLES = [
   '--warn',
 ]
 /** Tokens of the role layer that are not single colours: translucent veils, glow, depth, gradients. */
-const EFFECTS = ['--overlay', '--header-veil', '--glow-sm', '--glow-md', '--glow-text', '--elev-1', '--grad-page', '--grad-panel', '--grad-hairline', '--grad-scrim', '--grad-grid', '--grad-mask', '--grad-fade', '--grad-halo']
+const EFFECTS = ['--overlay', '--header-veil', '--glow-sm', '--glow-md', '--glow-text', '--elev-1', '--grad-page', '--grad-panel', '--grad-hairline', '--grad-scrim', '--grad-grid', '--grad-mask', '--grad-fade', '--grad-halo', '--grad-sheen']
 const BRAND = ['--brand-tile', '--brand-edge', '--brand-ink', '--brand-dot']
 
 describe('design rules: colour', () => {

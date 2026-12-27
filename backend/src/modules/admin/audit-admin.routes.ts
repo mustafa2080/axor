@@ -9,6 +9,7 @@ import type { AuditAdminRepository } from '../../database/repositories/audit-adm
 import { createAuthenticate, rateKeyOf } from '../auth/authenticate.js';
 import type { AuthService } from '../auth/auth.service.js';
 import { requirePlatformScope } from '../../domain/platform-scope.js';
+import { dayRange, instantsOf, sent } from '../list-filters.js';
 
 const uuid = z.string().regex(/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i, 'Invalid id');
 const listQuery = z.strictObject({
@@ -19,6 +20,7 @@ const listQuery = z.strictObject({
     .optional(),
   tenantId: uuid.optional(),
   actorUserId: uuid.optional(),
+  ...dayRange,
   limit: intParam({ min: 1, max: 100, default: 50 }),
   offset: intParam({ min: 0, max: 100_000, default: 0 }),
   /**
@@ -46,7 +48,7 @@ function parseCursor(cursor: string): { createdAt: Date; id: string } {
  * Needs `platform:audit:read` (platform owner and admin; support does not have it). Company users
  * always get 403. Read-only: there is no way to change or delete an entry through the API.
  */
-export function auditAdminRoutes(auth: AuthService, audit: AuditAdminRepository) {
+export function auditAdminRoutes(auth: AuthService, audit: AuditAdminRepository, timeZone: string) {
   const authenticate = createAuthenticate(auth);
 
   function requireAuditReader(request: FastifyRequest): void {
@@ -77,9 +79,8 @@ export function auditAdminRoutes(auth: AuthService, audit: AuditAdminRepository)
       const items = await audit.list({
         limit: query.limit,
         offset: query.offset,
-        ...(query.action !== undefined && { action: query.action }),
-        ...(query.tenantId !== undefined && { tenantId: query.tenantId }),
-        ...(query.actorUserId !== undefined && { actorUserId: query.actorUserId }),
+        ...sent({ action: query.action, tenantId: query.tenantId, actorUserId: query.actorUserId }),
+        ...instantsOf(query, timeZone),
         ...(query.before !== undefined && { before: parseCursor(query.before) }),
       });
       // A full page may have more after it: hand back where the next one starts. A short page is the end.

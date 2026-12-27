@@ -19,6 +19,8 @@ export interface AuthContextValue {
     input: { companyName: string; email: string; password: string },
     afterRegister?: () => Promise<void>,
   ) => Promise<void>
+  /** الانضمام لشركة برابط دعوة (ADR-0066): الخادم بيفتح الجلسة على طول. */
+  join: (input: { token: string; password: string; fullName: string | null }) => Promise<void>
   signOut: () => Promise<void>
   /** بعد تعديل الملف الشخصي: بيحدّث بيانات المستخدم المعروضة من غير إعادة دخول. */
   replaceUser: (user: SessionUser) => void

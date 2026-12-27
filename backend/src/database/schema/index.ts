@@ -1,4 +1,5 @@
 // Table definitions: one file per entity, re-exported here (ADR-0003).
+export * from './announcements.js';
 export * from './audit-logs.js';
 export * from './auth-tokens.js';
 export * from './business-activities.js';
@@ -15,6 +16,7 @@ export * from './shared-counters.js';
 export * from './site-settings.js';
 export * from './subscription-events.js';
 export * from './subscriptions.js';
+export * from './support.js';
 export * from './system-sign-in-codes.js';
 export * from './tenants.js';
 export * from './trial-claims.js';

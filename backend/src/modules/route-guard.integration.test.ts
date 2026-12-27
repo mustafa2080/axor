@@ -10,6 +10,8 @@ import { createAuditAdminRepository } from '../database/repositories/audit-admin
 import { createCatalogAdminRepository } from '../database/repositories/catalog-admin.repository.js';
 import { createCatalogRepository } from '../database/repositories/catalog.repository.js';
 import { createMembersRepository } from '../database/repositories/members.repository.js';
+import { createSupportRepository } from '../database/repositories/support.repository.js';
+import { createSupportAdminRepository } from '../database/repositories/support-admin.repository.js';
 import { createOverviewAdminRepository } from '../database/repositories/overview-admin.repository.js';
 import { createSubscriptionsRepository } from '../database/repositories/subscriptions.repository.js';
 import { createTenantsAdminRepository } from '../database/repositories/tenants-admin.repository.js';
@@ -125,6 +127,8 @@ function newApp(mfa = false) {
     subscriptions: createSubscriptionsRepository(db),
     auditAdmin: createAuditAdminRepository(db),
     members: createMembersRepository(db),
+    support: createSupportRepository(db),
+    supportAdmin: createSupportAdminRepository(db),
     tenantsAdmin: createTenantsAdminRepository(db),
     overviewAdmin: createOverviewAdminRepository(db),
     site: createSiteSettingsRepository(db),
@@ -258,6 +262,9 @@ describe('the route inventory', () => {
         'POST /api/v1/auth/password-reset/request',
         'POST /api/v1/auth/password-reset/confirm',
         'POST /api/v1/auth/email-verification/confirm',
+        // Invitation links (ADR-0066): the token from the link is the authorization here too.
+        'POST /api/v1/auth/invitation/preview',
+        'POST /api/v1/auth/invitation/accept',
         // Public site content (ADR-0027, ADR-0028).
         'GET /api/v1/site/home',
         'GET /api/v1/site/pages/:key',

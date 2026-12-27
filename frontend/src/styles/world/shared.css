@@ -1,0 +1,246 @@
+/* ============ الأقسام المشتركة ============ */
+.world-section {
+  display: grid;
+  gap: var(--space-300);
+  max-inline-size: 76rem;
+  margin-inline: auto;
+  padding: var(--space-600) var(--page-pad);
+}
+.world-section + .world-section {
+  padding-block-start: var(--space-0);
+}
+.world-section-head {
+  display: grid;
+  gap: var(--space-75);
+}
+.world-section h2,
+.world-subtitle {
+  margin: var(--space-0);
+  font: var(--heading-5);
+}
+.world-section-head p,
+.world-note {
+  max-inline-size: 40rem;
+  margin: var(--space-0);
+  color: var(--muted);
+}
+.world-note {
+  font: var(--caption-2);
+}
+.world-links {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-100);
+  align-items: center;
+  margin: var(--space-0);
+}
+.world-items {
+  display: grid;
+  gap: var(--space-200);
+  margin: var(--space-0);
+  padding: var(--space-0);
+  list-style: none;
+}
+.world-item h3,
+.world-point-card h3,
+.world-ai-card h3,
+.world-stop h3 {
+  margin: var(--space-0);
+  font: var(--title-1);
+}
+.world-item p,
+.world-point-card p,
+.world-ai-card p,
+.world-stop p,
+.world-honest p,
+.world-room p,
+.world-arrival p {
+  margin: var(--space-0);
+  color: var(--muted);
+}
+.world-item,
+.world-point-card,
+.world-ai-card,
+.world-honest,
+.world-room,
+.world-arrival {
+  display: grid;
+  gap: var(--space-100);
+  align-content: start;
+}
+.world-items-numbered {
+  counter-reset: world-item;
+}
+.world-items-numbered .world-item::before {
+  content: counter(world-item, decimal-leading-zero);
+  counter-increment: world-item;
+  color: var(--accent);
+  font: var(--numeral-2);
+}
+@media (min-width: 720px) {
+  .world-items {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+  }
+}
+
+/* الأنظمة: آخر المدخل بلوك واحد بيوصّل لـ STARK، وتحته سطر هادي للنظام اللي لسه جاي. */
+.world-systems {
+  border-block-start: var(--hairline) solid var(--rule-soft);
+  padding-block-end: var(--space-600);
+}
+.world-systems .world-section-head {
+  justify-items: center;
+  text-align: center;
+}
+.world-arrive {
+  display: grid;
+  gap: var(--space-100);
+  max-inline-size: 56rem;
+  margin-inline: auto;
+}
+.world-arrive-main {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr);
+  gap: var(--space-200) var(--space-300);
+  align-items: center;
+  padding: var(--space-300);
+  border-color: var(--accent);
+  box-shadow: var(--glow-sm);
+}
+.world-arrive-icon {
+  inline-size: 3.5rem;
+  block-size: 3.5rem;
+  border-color: var(--accent);
+}
+.world-arrive-body {
+  display: grid;
+  gap: var(--space-50);
+}
+.world-arrive-name {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-100);
+  align-items: center;
+  margin: var(--space-0);
+  font: var(--heading-4);
+}
+.world-arrive-text {
+  margin: var(--space-0);
+  color: var(--muted);
+}
+.world-system-price {
+  margin: var(--space-0);
+  color: var(--muted);
+  font: var(--caption-2);
+}
+.world-system-amount {
+  color: var(--text);
+  font: var(--numeral-3);
+}
+.world-arrive-actions {
+  grid-column: 1 / -1;
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-100);
+  margin: var(--space-0);
+}
+.world-arrive-soon {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-100);
+  align-items: center;
+  padding: var(--space-100) var(--space-300);
+  border: var(--hairline) solid var(--rule-soft);
+  border-radius: var(--radius-md);
+  color: var(--muted);
+  font: var(--caption-2);
+  text-decoration: none;
+  transition: border-color var(--dur-2) var(--ease-out);
+}
+.world-arrive-soon:hover,
+.world-arrive-soon:focus-visible {
+  border-color: var(--rule);
+}
+.world-arrive-soon-name {
+  color: var(--text);
+  font: var(--title-2);
+}
+.world-arrive-soon-text {
+  flex: 1;
+  min-inline-size: 10rem;
+}
+.world-arrive-soon-state {
+  padding: var(--space-25) var(--space-100);
+  border: var(--hairline) solid var(--rule);
+  border-radius: var(--radius-pill);
+}
+.world-arrive-more {
+  justify-content: center;
+  font: var(--caption-2);
+}
+@media (min-width: 720px) {
+  .world-arrive-main {
+    grid-template-columns: auto minmax(0, 1fr) auto;
+    padding: var(--space-400);
+  }
+  .world-arrive-actions {
+    grid-column: auto;
+    flex-direction: column;
+    align-items: stretch;
+  }
+}
+
+/* ============ كمّل الجولة ============ */
+.world-onward {
+  display: grid;
+  gap: var(--space-200);
+  align-items: center;
+  max-inline-size: 76rem;
+  margin-inline: auto;
+  padding: var(--space-400) var(--page-pad) var(--space-600);
+  border-block-start: var(--hairline) solid var(--rule-soft);
+}
+.world-onward-next {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr) auto;
+  gap: var(--space-0) var(--space-200);
+  align-items: center;
+  padding: var(--space-200) var(--space-300);
+  border: var(--hairline) solid var(--rule);
+  border-radius: var(--radius-md);
+  background-color: var(--surface);
+  color: var(--text);
+  text-decoration: none;
+  transition: border-color var(--dur-2) var(--ease-out), background-color var(--dur-2) var(--ease-out);
+}
+.world-onward-next:hover {
+  border-color: var(--accent);
+  background-color: var(--surface-2);
+}
+.world-onward-icon {
+  grid-row: 1 / span 2;
+  color: var(--accent);
+}
+.world-onward-label {
+  color: var(--muted);
+  font: var(--caption-2);
+}
+.world-onward-name {
+  grid-column: 2;
+  font: var(--title-1);
+}
+.world-onward-next > svg:last-child {
+  grid-column: 3;
+  grid-row: 1 / span 2;
+  color: var(--accent);
+}
+.world-onward-links {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-100);
+}
+@media (min-width: 720px) {
+  .world-onward {
+    grid-template-columns: minmax(0, 1fr) auto;
+  }
+}

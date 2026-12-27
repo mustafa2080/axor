@@ -1,4 +1,4 @@
-import type { AdminTenant, AdminTenantListItem, AdminTenantsMeta, AdminTenantsSort, TenantStatus } from '@axor/contracts'
+import type { AdminTenant, AdminTenantListItem, AdminTenantsMeta, AdminTenantsSort, CreatedCompany, InvitationLink, TenantStatus } from '@axor/contracts'
 import { api, apiPage } from './client.ts'
 
 // الأشكال دي متعرّفة مرة واحدة في packages/contracts ومشتركة مع الخادم (ADR-0045).
@@ -33,6 +33,11 @@ export async function listTenants(status: TenantStatus | null, cursor: string | 
     nextCursor: typeof result.meta?.nextCursor === 'string' && result.meta.nextCursor !== '' ? result.meta.nextCursor : null,
   }
 }
+
+/** شركة جديدة لعميل ودعوة لصاحبها (ADR-0066). الرابط في الرد ده بس. */
+export const createTenant = (companyName: string, ownerEmail: string) => api<CreatedCompany>('POST', '/admin/tenants', { companyName, ownerEmail })
+/** رابط جديد لصاحب شركة لسه ما انضمش. القديم بيقف. */
+export const renewOwnerInvitation = (id: string) => api<InvitationLink>('POST', `/admin/tenants/${id}/owner-invitation`)
 
 /** التعليق محتاج كلمة مرور المنفّذ تاني (step-up، ADR-0034). */
 export function suspendTenant(id: string, reason: string, currentPassword: string) {

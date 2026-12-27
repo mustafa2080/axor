@@ -50,19 +50,18 @@
   block-size: 197%;
 }
 
-/* خلفية الرئيسية 3D: ثابتة ورا الصفحة كلها، تحت المحتوى (`.public-main` و`.site-footer` فوقها بـ z-index). */
+/* خلفية الصفحات 3D: ثابتة ورا الصفحة كلها، تحت المحتوى (`.public-main` و`.site-footer` فوقها بـ z-index). */
 .ai-field {
   position: fixed;
   inset: 0;
   z-index: 0;
   pointer-events: none;
 }
-
-/* نواة AI في شريط التنقل. */
-.ai-orb {
-  flex: none;
-  inline-size: var(--control);
-  block-size: var(--control);
+/* على الموبايل مفيش مكان جنب الكلام، فالمجسّم وراه: أهدى عشان الكلام يتقري. */
+@media (max-width: 719.98px) {
+  .page-field {
+    opacity: 0.45;
+  }
 }
 
 /* مكان صورة اتحوّل لمشهد 3D (ImageScene): الصورة تحت كـ fallback، والكانفاس بيظهر فوقها لما المشهد يشتغل. */

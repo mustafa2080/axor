@@ -9,6 +9,9 @@ export const DOMAIN_TABLES = [
   'renewal_reminders',
   'idempotency_keys',
   'site_settings',
+  'announcements',
+  'support_messages',
+  'support_tickets',
   'trial_claims',
   'subscription_events',
   'subscriptions',
@@ -29,11 +32,11 @@ export const DOMAIN_TABLES = [
 const DELETE_UP_TO = 1000;
 
 /**
- * Always truncated, because of its FULLTEXT index: InnoDB remembers the rows a DELETE removed from
+ * Always truncated, because of their FULLTEXT index: InnoDB remembers the rows a DELETE removed from
  * that index, and after a server restart an empty table hands out the same internal row numbers
  * again. New companies then count as deleted and no search finds them (seen 2026-12-23).
  */
-const ALWAYS_TRUNCATE = 'tenants';
+const ALWAYS_TRUNCATE = ['tenants', 'support_tickets'];
 
 /**
  * Empties every domain table. Only ever call this against axor_test (src/test/setup.ts forces it).
@@ -55,7 +58,7 @@ export async function truncateDomainTables(db: Database['db']): Promise<void> {
         ).join(' UNION ALL '),
       ),
     )) as unknown as [Array<{ name: string }>];
-    const names = new Set([ALWAYS_TRUNCATE, ...large.map((row) => row.name)]);
+    const names = new Set([...ALWAYS_TRUNCATE, ...large.map((row) => row.name)]);
     for (const table of DOMAIN_TABLES) {
       await tx.execute(sql.raw(`${names.has(table) ? 'TRUNCATE TABLE' : 'DELETE FROM'} \`${table}\``));
     }

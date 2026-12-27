@@ -1,0 +1,408 @@
+.world {
+  position: relative;
+  /* بارتفاع الشاشة على الأقل زي `.public-main`: عالم قصير (أصحاب الأعمال) ما يسيبش شريط فاتح تحته في الوضع الفاتح. */
+  min-block-size: 100dvh;
+  overflow-x: clip;
+  background-color: var(--bg);
+  color: var(--text);
+}
+/* القسم اللي المرشد بيشاور عليه بيقف تحت أول الشاشة بمسافة، وفوق شريط المرشد اللي في آخرها. */
+[data-guide-target="true"] {
+  scroll-margin-block: var(--space-700) 14rem;
+}
+
+/* ============ شريط العوالم ============ */
+.world-chrome {
+  display: grid;
+  gap: var(--space-50);
+  max-inline-size: 80rem;
+  margin-inline: auto;
+  padding: var(--space-100) var(--page-pad);
+  border-block-end: var(--hairline) solid var(--rule-soft);
+}
+.world-chrome-row {
+  display: flex;
+  gap: var(--space-200);
+  align-items: center;
+  min-inline-size: 0;
+}
+.world-chrome-links {
+  display: flex;
+  flex: 1;
+  gap: var(--space-50);
+  min-inline-size: 0;
+  margin: var(--space-0);
+  padding: var(--space-0);
+  overflow-x: auto;
+  list-style: none;
+  scrollbar-width: none;
+}
+.world-chrome-links a {
+  display: block;
+  padding: var(--space-75) var(--space-100);
+  border-radius: var(--radius-pill);
+  color: var(--muted);
+  font: var(--caption-1);
+  text-decoration: none;
+  white-space: nowrap;
+  transition: color var(--dur-1) var(--ease-out), background-color var(--dur-1) var(--ease-out);
+}
+.world-chrome-links a:hover {
+  color: var(--text);
+}
+.world-chrome-links a[aria-current] {
+  background-color: var(--surface-2);
+  color: var(--accent);
+}
+/* عالمين «حلول الأعمال»: صف تاني تحت الشريط، بيظهر جوه العوالم دي بس. */
+.world-chrome-sub {
+  padding-inline-start: var(--space-200);
+  border-inline-start: var(--hairline) solid var(--rule);
+}
+.world-chrome-exit {
+  flex: none;
+}
+
+/* ============ العنوان ============ */
+.world-heading {
+  display: grid;
+  gap: var(--space-100);
+  min-inline-size: 0;
+}
+.world-heading h1 {
+  margin: var(--space-0);
+  font: var(--heading-3);
+}
+.world-heading-accent {
+  display: block;
+  color: var(--accent);
+  font: var(--heading-5);
+}
+.world-lead {
+  max-inline-size: 38rem;
+  margin: var(--space-0);
+  color: var(--muted);
+  font: var(--lead-2);
+}
+
+/* رؤوس العوالم بنفس لغة الرئيسية وصفحتي الأنظمة والباقات (المرجع قسم 4: «Inner pages open with a short dark band»). */
+.world-future-stage,
+.world-split,
+.world-plain-hero {
+  overflow: clip;
+  border-block-end: var(--hairline) solid var(--rule-soft);
+  background-image: var(--grad-page);
+}
+.world-hero-trace {
+  position: absolute;
+  inset-block-end: 0;
+  inset-inline-end: 0;
+  inline-size: 10rem;
+  opacity: 0.4;
+}
+/* مع الشبكة الخط ورا المحتوى؛ في رؤوس الصور فوق الصورة وتحت العنوان (بترتيب الـ DOM). */
+.has-backdrop > .world-hero-trace {
+  z-index: -1;
+}
+.world-future-stage > .world-heading h1,
+.world-split h1,
+.world-plain-hero h1,
+.world-bleed h1,
+.world-soon h1 {
+  font: var(--heading-2);
+  text-wrap: balance;
+}
+.world-future-stage .world-heading-accent,
+.world-split .world-heading-accent,
+.world-plain-hero .world-heading-accent,
+.world-bleed .world-heading-accent {
+  font: var(--heading-4);
+}
+@media (min-width: 960px) {
+  .world-hero-trace {
+    inline-size: 20rem;
+    opacity: 0.6;
+  }
+}
+
+/* ============ المدخل: المشهد ============ */
+.world-stage {
+  position: relative;
+  display: grid;
+  gap: var(--space-300);
+  padding: var(--space-400) var(--page-pad) var(--space-500);
+  overflow: hidden;
+  background-color: var(--bg-deep);
+}
+.world-stage-backdrop,
+.world-stage-backdrop img {
+  position: absolute;
+  inset: 0;
+  inline-size: 100%;
+  block-size: 100%;
+}
+.world-stage-backdrop img {
+  object-fit: cover;
+  object-position: center bottom;
+  opacity: 0.9;
+}
+/* ستارة خفيفة فوق الصورة عشان العنوان يفضل مقروء؛ المدينة باينة بضيّها. */
+.world-stage-backdrop::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  background-image: var(--grad-scrim);
+  opacity: 0.55;
+}
+.world-stage > .world-heading,
+.world-voice,
+.world-cards {
+  position: relative;
+  z-index: 2;
+}
+.world-stage > .world-heading {
+  justify-items: center;
+  text-align: center;
+}
+/* على الموبايل ارتفاع المشهد على قد التكوين (كرة وروبوت بنسبة 13 في 10)، فمفيش فراغ تحت المنصة قبل الفقاعة. */
+.world-stage > .world-stage-scene {
+  z-index: 1;
+  block-size: min(25rem, calc((100vw - 2 * var(--page-pad)) * 0.8));
+}
+.world-stage-still {
+  position: absolute;
+  inset: 0;
+  display: grid;
+  grid-template-columns: 3fr 2fr;
+  align-items: end;
+  justify-items: center;
+}
+.world-stage-still .world-globe-still {
+  position: static;
+  inline-size: auto;
+  block-size: 78%;
+  align-self: center;
+}
+.world-stage-mascot {
+  inline-size: 100%;
+  block-size: 86%;
+  object-fit: contain;
+  object-position: center bottom;
+}
+/* صوت واحد: فقاعة واحدة (الترحيب، وبعده خطوات الجولة في نفس المكان) طالعة من الروبوت بخط ونقطة. */
+.world-bubble {
+  position: relative;
+  display: grid;
+  gap: var(--space-100);
+  padding: var(--space-200);
+  border: var(--hairline) solid var(--accent);
+  border-radius: var(--radius-md);
+  background-color: var(--surface-2);
+  box-shadow: var(--elev-1);
+}
+.world-voice .world-bubble::before {
+  content: "";
+  position: absolute;
+  inset-block-end: 100%;
+  inset-inline-start: var(--space-500);
+  inline-size: var(--hairline);
+  block-size: var(--space-300);
+  background-color: var(--accent);
+}
+.world-voice .world-bubble::after {
+  content: "";
+  position: absolute;
+  inset-block-end: calc(100% + var(--space-300));
+  inset-inline-start: calc(var(--space-500) - 3px);
+  inline-size: 8px;
+  block-size: 8px;
+  border-radius: var(--radius-pill);
+  background-color: var(--accent);
+}
+.world-welcome {
+  justify-items: start;
+}
+.world-welcome-name {
+  margin: var(--space-0);
+  color: var(--accent);
+  font: var(--caption-1);
+}
+.world-welcome-text {
+  margin: var(--space-0);
+  font: var(--title-2);
+}
+.world-cards ul {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: var(--space-100);
+  margin: var(--space-0);
+  padding: var(--space-0);
+  list-style: none;
+}
+.world-cards li:first-child {
+  grid-column: 1 / -1;
+}
+.world-card,
+.world-system-card {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr);
+  gap: var(--space-50) var(--space-100);
+  align-items: center;
+  block-size: 100%;
+  padding: var(--space-200);
+  color: var(--text);
+  text-decoration: none;
+  transition: border-color var(--dur-2) var(--ease-out), box-shadow var(--dur-2) var(--ease-out), background-color var(--dur-2) var(--ease-out);
+}
+.world-card:hover,
+.world-card:focus-visible,
+.world-system-card:hover {
+  border-color: var(--accent);
+  background-color: var(--surface-2);
+  box-shadow: var(--glow-sm);
+}
+.world-card-icon {
+  display: grid;
+  place-items: center;
+  inline-size: 2.5rem;
+  block-size: 2.5rem;
+  border: var(--hairline) solid var(--rule);
+  border-radius: var(--radius-sm);
+  color: var(--accent);
+}
+.world-card-name {
+  font: var(--title-2);
+}
+.world-card-text {
+  grid-column: 1 / -1;
+  color: var(--muted);
+  font: var(--caption-2);
+}
+
+/* الألواح جوه المشهد فوق المنصة والمدينة. */
+.world-stage .world-card {
+  /* معتمة: حلقات المنصة ما بتبانش من ورا نص اللوح. */
+  background-color: var(--surface);
+}
+.world-stage .world-card:hover,
+.world-stage .world-card:focus-visible {
+  background-color: var(--surface-2);
+}
+
+/*
+ * من 1024: المدخل «مكان». المشهد مالي الشاشة (من تحت الشريطين لآخرها، فمفيش حاجة مقطوعة عند 1440x900)،
+ * الكرة والروبوت على المنصة في النص، وحواليهم تلاتة وتلاتة: العمود اللي جنب الروبوت فيه فقاعته وتحتها عالمين،
+ * والعمود التاني فيه التلات عوالم الباقية. مفيش لوح على المنصة ولا خطوط طالعة من الألواح. ترتيب التنقل بالكيبورد
+ * هو ترتيب القراءة: العمود الأول من فوق لتحت، وبعده التاني. (نفس النقطة والعرض في scenes.ts: HUB_SURROUND.)
+ */
+@media (min-width: 1024px) {
+  .world-stage {
+    grid-template-columns: clamp(14rem, 21vw, 19rem) minmax(0, 44rem) clamp(14rem, 21vw, 19rem);
+    justify-content: center;
+    /* صف الفقاعة بياخد طولها كله (آخر خطوة في الجولة أطول)، فما تنزلش على الكارت اللي تحتها. */
+    grid-template-rows: auto minmax(min-content, 1fr) repeat(2, minmax(0, 1fr));
+    gap: var(--space-200) var(--space-300);
+    align-items: center;
+    inline-size: 100%;
+    block-size: calc(100dvh - 7.875rem);
+    min-block-size: 38rem;
+    max-block-size: 58rem;
+    padding: var(--space-300) var(--space-400);
+  }
+  .world-stage > .world-heading {
+    grid-column: 1 / -1;
+    grid-row: 1;
+    gap: var(--space-50);
+  }
+  .world-stage > .world-heading h1 {
+    font: var(--heading-3);
+  }
+  .world-stage > .world-stage-scene {
+    position: absolute;
+    inset: 0;
+    block-size: auto;
+  }
+  .world-voice {
+    z-index: 3;
+    grid-column: 1;
+    grid-row: 2;
+    align-self: start;
+  }
+  /* الخط طالع من جنب الفقاعة ناحية الروبوت (اللي واقف بين الكرة والعمود ده) وبيخلص بنقطة عنده. */
+  .world-voice .world-bubble::before {
+    inset-block: auto var(--space-400);
+    inset-inline-start: 100%;
+    inline-size: var(--space-300);
+    block-size: var(--hairline);
+  }
+  .world-voice .world-bubble::after {
+    inset-block: auto calc(var(--space-400) - 3px);
+    inset-inline-start: calc(100% + var(--space-300));
+  }
+  /* الخط والنقطة بيقفوا في الفراغ قبل الروبوت على الشاشة العريضة: من غيرهم الفقاعة أنضف. */
+  .world-voice .world-bubble::before,
+  .world-voice .world-bubble::after {
+    display: none;
+  }
+  .world-welcome-text {
+    font: var(--title-3);
+  }
+  .world-cards,
+  .world-cards ul {
+    display: contents;
+  }
+  .world-cards li {
+    position: relative;
+    z-index: 2;
+  }
+  .world-cards li:first-child {
+    grid-column: 1;
+  }
+  .world-cards li:nth-child(1) {
+    grid-row: 3;
+  }
+  .world-cards li:nth-child(2) {
+    grid-column: 1;
+    grid-row: 4;
+  }
+  .world-cards li:nth-child(3) {
+    grid-column: 3;
+    grid-row: 2;
+  }
+  .world-cards li:nth-child(4) {
+    grid-column: 3;
+    grid-row: 3;
+  }
+  .world-cards li:nth-child(5) {
+    grid-column: 3;
+    grid-row: 4;
+  }
+  .world-card {
+    block-size: auto;
+    padding: var(--space-200);
+  }
+  .world-card-text {
+    grid-column: 1 / -1;
+  }
+}
+/* شاشة قصيرة (لابتوب 1024x768 مثلاً): الوصف تحت اسم العالم بيختفي من الألواح عشان مفيش حاجة تتقطع. */
+@media (min-width: 1024px) and (max-height: 800px) {
+  .world-stage > .world-heading .world-lead {
+    font: var(--body-6);
+  }
+  .world-card-text {
+    display: none;
+  }
+  .world-card {
+    padding: var(--space-100) var(--space-200);
+  }
+}
+@media (min-width: 1024px) and (prefers-reduced-motion: no-preference) {
+  .world-cards li:nth-child(odd) {
+    animation: float var(--dur-loop) var(--ease-in-out) infinite alternate;
+  }
+  .world-cards li:nth-child(even) {
+    animation: float var(--dur-loop) var(--ease-in-out) infinite alternate;
+    animation-delay: var(--dur-4);
+  }
+}

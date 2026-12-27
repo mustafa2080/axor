@@ -19,6 +19,8 @@ export interface RenewalsQuery {
   includeOverdue: boolean;
   productCode?: string;
   status?: SubscriptionStatus;
+  /** Company name. Applied by the caller, on the companies table: the window rule never sees it. */
+  search?: string;
 }
 
 /** Everything waiting for a renewal: overdue (within the lookback) and upcoming, whatever the date. */

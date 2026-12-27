@@ -1,0 +1,597 @@
+/* ============ إطار الصفحات العامة ============ */
+.public-shell {
+  display: flex;
+  flex-direction: column;
+  min-block-size: 100dvh;
+}
+/* المحتوى بارتفاع الشاشة على الأقل: الـ footer دايماً تحت أول شاشة، فمفيش حاجة ظاهرة بتتزحزح لما البيانات توصل. */
+.public-main {
+  position: relative;
+  z-index: 1;
+  flex: 1;
+  min-inline-size: 0;
+  min-block-size: 100dvh;
+}
+/* شريط التنقل: زجاجي وثابت فوق؛ ده المكان الوحيد اللي فيه blur. */
+.site-nav {
+  position: sticky;
+  inset-block-start: 0;
+  z-index: 30;
+  background-color: var(--header-veil);
+  backdrop-filter: blur(var(--blur));
+}
+/* خط شعري مضيّ تحت الشريط بدل الحدّ المصمت: بيبهت ناحية الطرفين. */
+.site-nav::after {
+  content: '';
+  position: absolute;
+  inset-inline: 0;
+  inset-block-end: 0;
+  block-size: var(--hairline);
+  background-image: var(--grad-hairline);
+}
+.site-nav-inner {
+  display: flex;
+  align-items: center;
+  gap: var(--space-300);
+  max-inline-size: var(--page-max);
+  min-block-size: 4rem;
+  margin-inline: auto;
+  padding-inline: var(--page-pad);
+}
+.site-brand {
+  display: inline-flex;
+  align-items: center;
+  min-block-size: var(--control);
+  color: inherit;
+  text-decoration: none;
+}
+.site-links {
+  display: flex;
+  align-items: center;
+  flex: 1;
+  gap: var(--space-300);
+  min-inline-size: 0;
+}
+/* الروابط في كبسولة زجاجية؛ الصفحة الحالية بيضا وحواليها حلقة ضي بتتنفّس. */
+.site-links-group {
+  display: flex;
+  align-items: center;
+  gap: var(--space-25);
+  margin-inline: auto;
+  padding: var(--space-25);
+  border: var(--hairline) solid var(--rule);
+  border-radius: var(--radius-pill);
+  background-color: var(--surface);
+}
+.site-links a:not(.btn) {
+  display: inline-flex;
+  align-items: center;
+  min-block-size: var(--control-sm);
+  color: var(--text);
+  font: var(--body-6);
+  text-decoration-line: none;
+  white-space: nowrap;
+}
+.site-links-group a:not(.btn) {
+  position: relative;
+  gap: var(--space-75);
+  padding-inline: var(--space-200);
+  border-radius: var(--radius-pill);
+  color: var(--muted);
+  transition:
+    color var(--dur-1) var(--ease-out),
+    background-color var(--dur-2) var(--ease-out);
+}
+.site-links-group a:not(.btn)::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  border: var(--hairline) solid var(--accent);
+  border-radius: var(--radius-pill);
+  box-shadow: var(--glow-sm);
+  opacity: 0;
+  pointer-events: none;
+  transition: opacity var(--dur-2) var(--ease-out);
+}
+.site-links-group a:not(.btn):hover {
+  background-color: var(--surface-2);
+}
+.site-links a:not(.btn):hover {
+  color: var(--accent);
+}
+.site-links a[aria-current='page'] {
+  font: var(--body-4);
+  color: var(--accent);
+}
+.site-links-group a[aria-current='page'] {
+  background-color: var(--surface-2);
+  color: var(--text);
+}
+.site-links-group a[aria-current='page']::after {
+  opacity: 1;
+  animation: glow-breathe var(--dur-loop) var(--ease-in-out) infinite alternate;
+}
+.site-links-actions {
+  display: flex;
+  align-items: center;
+  gap: var(--space-200);
+}
+/* «دخول» بأيقونته: نفس إيقاع روابط الكبسولة. */
+.site-links-actions a:not(.btn) {
+  gap: var(--space-75);
+}
+.site-menu-btn,
+.site-panel {
+  display: none;
+}
+
+/* ---------- حركة الشريط ---------- */
+/* دخول متتابع أول ما الصفحة تفتح: العلامة، ثم الروابط، ثم الإجراءات. */
+.site-brand,
+.site-links-group,
+.site-links-actions,
+.site-menu-btn {
+  animation: reveal var(--dur-3) var(--ease-out) both;
+}
+.site-links-group {
+  animation-delay: var(--dur-1);
+}
+.site-links-actions,
+.site-menu-btn {
+  animation-delay: var(--dur-2);
+}
+/* خط ضوء بيجري على الحافة التحتانية بلا نهاية (pathLength=1: الشرطة 0.18 من الطول). */
+.site-nav-scan {
+  position: absolute;
+  inset-inline: 0;
+  inset-block-end: 0;
+  inline-size: 100%;
+  block-size: var(--space-25);
+  overflow: visible;
+  pointer-events: none;
+}
+.site-nav-scan path {
+  fill: none;
+  stroke: var(--accent);
+  stroke-width: 2;
+  stroke-linecap: round;
+  stroke-dasharray: 0.18 0.82;
+  stroke-dashoffset: 0;
+  animation: trace var(--dur-loop) var(--ease-in-out) infinite;
+}
+/* بعد التمرير: ظل تحت الشريط بيفصله عن المحتوى. */
+.site-nav {
+  transition: box-shadow var(--dur-2) var(--ease-out);
+}
+.site-nav[data-scrolled='true'] {
+  box-shadow: var(--elev-1);
+}
+
+/* ---------- أيقونات الشريط (NavIcon): رفعة خفيفة، وكل أيقونة ليها حركة بتخصّها ---------- */
+/* الأيقونات من Lucide (عناصر path وcircle وrect)، فالحركة على أجزائها بـ `pulse` الموجودة (opacity بس):
+   العقد بتومض واحدة ورا التانية. بتشتغل على hover وعلى الصفحة الحالية؛ شرارات الدعوة بتومض دايماً. */
+.nav-ico {
+  display: inline-grid;
+  place-items: center;
+  flex: none;
+  transition: transform var(--dur-2) var(--ease-out);
+}
+.nav-ico > svg {
+  transition: transform var(--dur-2) var(--ease-out);
+}
+:is(.site-links, .site-panel-links) a:is(:hover, :focus-visible) .nav-ico {
+  transform: translateY(calc(-1 * var(--space-25)));
+}
+.site-panel-label .nav-ico {
+  color: var(--accent);
+}
+/* دخول: المفتاح بيتزحزح ناحية القفل. (الـ transforms في الموقع مسطّحة: نقل بقيمة من الـ spacing بس.) */
+.site-links a:is(:hover, :focus-visible) .nav-ico[data-ico='login'] > svg {
+  transform: translateX(calc(-1 * var(--space-50)));
+}
+/* عالم AXOR: عقد دايرة العقل بتومض بالتتابع. */
+:is(.site-links, .site-panel-links) a:is(:hover, :focus-visible, [aria-current='page']) .nav-ico[data-ico='world'] circle {
+  animation: pulse var(--dur-3) var(--ease-in-out) infinite alternate;
+}
+:is(.site-links, .site-panel-links) .nav-ico[data-ico='world'] circle:nth-of-type(2) {
+  animation-delay: var(--dur-1);
+}
+:is(.site-links, .site-panel-links) .nav-ico[data-ico='world'] circle:nth-of-type(3) {
+  animation-delay: var(--dur-2);
+}
+:is(.site-links, .site-panel-links) .nav-ico[data-ico='world'] circle:nth-of-type(4) {
+  animation-delay: var(--dur-3);
+}
+/* الأنظمة: مربعات الشبكة الثلاثة بتتبادل. */
+:is(.site-links, .site-panel-links) a:is(:hover, :focus-visible, [aria-current='page']) .nav-ico[data-ico='systems'] rect {
+  animation: pulse var(--dur-3) var(--ease-in-out) infinite alternate;
+}
+:is(.site-links, .site-panel-links) .nav-ico[data-ico='systems'] rect:nth-of-type(2) {
+  animation-delay: var(--dur-1);
+}
+:is(.site-links, .site-panel-links) .nav-ico[data-ico='systems'] rect:nth-of-type(3) {
+  animation-delay: var(--dur-2);
+}
+/* دعوة التجربة: شرارتين صغيرتين بتومضوا دايماً، والنجمة الكبيرة ثابتة. */
+.nav-ico[data-ico='cta'] > svg > :is(path:nth-of-type(n + 2), circle) {
+  animation: pulse var(--dur-3) var(--ease-in-out) infinite alternate;
+}
+.nav-ico[data-ico='cta'] > svg > path:nth-of-type(3) {
+  animation-delay: var(--dur-2);
+}
+.nav-ico[data-ico='cta'] > svg > circle {
+  animation-delay: var(--dur-1);
+}
+
+/* ---------- زرار القائمة: تلات خطوط بأطوال مختلفة ← X مضيّة ---------- */
+/* `.site-nav` في المحدِّد: `.icon-btn` (components.css) بيتحمّل بعد الملف ده وبيصفّر الحد والأرضية. */
+.site-nav .site-menu-btn {
+  position: relative;
+  border: var(--hairline) solid var(--rule);
+  border-radius: var(--radius-md);
+  background-color: var(--surface);
+  transition:
+    border-color var(--dur-2) var(--ease-out),
+    box-shadow var(--dur-2) var(--ease-out),
+    background-color var(--dur-2) var(--ease-out);
+}
+.site-menu-btn[aria-expanded='true'] {
+  border-color: var(--accent);
+  box-shadow: var(--glow-sm);
+  background-color: var(--surface-2);
+}
+/* الـ hover للماوس بس: على اللمس الـ :hover بيفضل «لازق» بعد الضغطة، فالزرار كان بيفضل منوّر
+   والخط اللي في النص مزحزح بعد القفل. */
+@media (hover: hover) {
+  .site-menu-btn:hover {
+    border-color: var(--accent);
+    box-shadow: var(--glow-sm);
+  }
+}
+@media (hover: none) {
+  .site-nav .site-menu-btn:not([aria-expanded='true']) {
+    background-color: var(--surface);
+  }
+}
+.menu-bars,
+.menu-x {
+  grid-area: 1 / 1;
+}
+.menu-bars {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-end;
+  gap: var(--space-50);
+  inline-size: 1.25rem;
+}
+.menu-bars > span {
+  display: block;
+  block-size: var(--space-25);
+  border-radius: var(--radius-pill);
+  background-color: var(--text);
+  transition:
+    transform var(--dur-2) var(--ease-out),
+    opacity var(--dur-2) var(--ease-out),
+    background-color var(--dur-2) var(--ease-out);
+}
+.menu-bars > span:nth-child(1) {
+  inline-size: 100%;
+}
+/* الخط اللي في النص سماوي وأقصر: لمسة «إشارة» بدل تلات خطوط متطابقة. */
+.menu-bars > span:nth-child(2) {
+  inline-size: 60%;
+  background-color: var(--accent);
+}
+.menu-bars > span:nth-child(3) {
+  inline-size: 80%;
+}
+@media (hover: hover) {
+  .site-menu-btn:hover .menu-bars > span:nth-child(2) {
+    transform: translateX(calc(-1 * var(--space-75)));
+  }
+}
+.site-menu-btn[aria-expanded='true'] .menu-bars > span {
+  opacity: 0;
+}
+.site-menu-btn[aria-expanded='true'] .menu-bars > span:nth-child(1) {
+  transform: translateY(var(--space-75));
+}
+.site-menu-btn[aria-expanded='true'] .menu-bars > span:nth-child(3) {
+  transform: translateY(calc(-1 * var(--space-75)));
+}
+.menu-x {
+  inline-size: 1.25rem;
+  block-size: 1.25rem;
+  opacity: 0;
+  transform: translateY(var(--space-50));
+  transition:
+    opacity var(--dur-1) var(--ease-out),
+    transform var(--dur-1) var(--ease-out);
+}
+.menu-x path {
+  fill: none;
+  stroke: var(--accent);
+  stroke-width: 2;
+  stroke-linecap: round;
+  stroke-dasharray: 1;
+  stroke-dashoffset: 0;
+}
+.site-menu-btn[aria-expanded='true'] .menu-x {
+  opacity: 1;
+  transform: none;
+  transition:
+    opacity var(--dur-2) var(--ease-out),
+    transform var(--dur-2) var(--ease-out);
+}
+/* الـ X بتترسم خطها بخطها لما القائمة تفتح. */
+.site-menu-btn[aria-expanded='true'] .menu-x path {
+  animation: trace var(--dur-3) var(--ease-out) both;
+}
+
+@media (max-width: 899.98px) {
+  .site-links {
+    display: none;
+  }
+  .site-nav-inner {
+    gap: var(--space-0);
+  }
+  .site-nav .theme-toggle {
+    margin-inline-start: auto;
+  }
+  .site-menu-btn {
+    display: inline-grid;
+    margin-inline-start: auto;
+  }
+  /* لوحة الموبايل: بارتفاع الشاشة تحت الشريط. فوق: نواة AI مجسّمة وسطر تعريف؛ تحتها روابط زجاج مرقّمة بتدخل
+     واحد ورا التاني، والإجراءات في الآخر. */
+  .site-panel[data-open='true'],
+  .site-panel[data-open='closing'] {
+    position: fixed;
+    inset: 4rem 0 0;
+    z-index: 29;
+    display: flex;
+    flex-direction: column;
+    gap: var(--space-300);
+    overflow-y: auto;
+    padding: var(--space-300) var(--page-pad) var(--space-400);
+    background-color: var(--bg);
+  }
+  /* الفتح والقفل بـ transition: اللوحة بتطلع من تحت وتتلاشى، وفي القفل بتنزل وتتلاشى قبل ما تتشال
+     (data-open='closing' بيفضل 300ms في PublicLayout). animation هنا كانت بتتقدّم على الـ transition
+     فاللوحة كانت بتختفي فجأة. */
+  .site-panel[data-open='true'],
+  .site-panel[data-open='closing'] {
+    transition:
+      opacity var(--dur-2) var(--ease-out),
+      transform var(--dur-2) var(--ease-out);
+  }
+  .site-panel[data-open='true'] {
+    opacity: 1;
+    transform: none;
+  }
+  @starting-style {
+    .site-panel[data-open='true'] {
+      opacity: 0;
+      transform: translateY(var(--space-300));
+    }
+  }
+  /* ومابتاخدش لمس وهي بتتلاشى: الصفحة اللي وراها جاهزة. */
+  .site-panel[data-open='closing'] {
+    opacity: 0;
+    transform: translateY(var(--space-300));
+    pointer-events: none;
+  }
+  .site-panel-head {
+    display: grid;
+    justify-items: center;
+    gap: var(--space-100);
+    text-align: center;
+  }
+  .ai-orb.ai-orb-menu,
+  span.ai-orb-menu {
+    display: block;
+    inline-size: 7.5rem;
+    block-size: 7.5rem;
+  }
+  .site-panel-tag {
+    display: grid;
+    gap: var(--space-25);
+    margin: 0;
+    color: var(--muted);
+    font: var(--body-6);
+  }
+  .site-panel-tag > .latin-caps {
+    color: var(--accent);
+    font: var(--caption-2);
+  }
+  .site-panel-links {
+    display: grid;
+    gap: var(--space-100);
+    margin: 0;
+    padding: 0;
+    list-style: none;
+  }
+  .site-panel-links > li {
+    animation: reveal var(--dur-3) var(--ease-out) both;
+  }
+  .site-panel-links > li:nth-child(1) {
+    animation-delay: var(--dur-1);
+  }
+  .site-panel-links > li:nth-child(2) {
+    animation-delay: var(--dur-2);
+  }
+  .site-panel-links > li:nth-child(3) {
+    animation-delay: var(--dur-3);
+  }
+  .site-panel-links > li:nth-child(n + 4) {
+    animation-delay: var(--dur-4);
+  }
+  .site-panel-links a {
+    display: grid;
+    grid-template-columns: auto minmax(0, 1fr) auto;
+    align-items: center;
+    gap: var(--space-200);
+    min-block-size: 3.5rem;
+    padding-inline: var(--space-200);
+    border: var(--hairline) solid var(--rule);
+    border-radius: var(--radius-md);
+    background-image: var(--grad-panel);
+    color: var(--text);
+    text-decoration-line: none;
+    transition:
+      border-color var(--dur-2) var(--ease-out),
+      box-shadow var(--dur-2) var(--ease-out),
+      transform var(--dur-2) var(--ease-out);
+  }
+  .site-panel-links a:hover,
+  .site-panel-links a:active {
+    border-color: var(--field-border);
+    transform: translateX(calc(-1 * var(--space-50)));
+  }
+  .site-panel-links a[aria-current='page'] {
+    border-color: var(--accent);
+    box-shadow: var(--glow-sm);
+  }
+  .site-panel-no {
+    color: var(--accent);
+    font: var(--numeral-3);
+  }
+  .site-panel-label {
+    display: inline-flex;
+    align-items: center;
+    gap: var(--space-75);
+    font: var(--body-2);
+  }
+  .site-panel-links a[aria-current='page'] .site-panel-label {
+    font: var(--body-1);
+  }
+  .site-panel-links a > svg {
+    color: var(--muted);
+  }
+  .site-panel-actions {
+    display: grid;
+    gap: var(--space-100);
+    margin-block-start: auto;
+    animation: reveal var(--dur-3) var(--ease-out) var(--dur-4) both;
+  }
+}
+
+/* لما خلفية الرئيسية 3D شغالة: الدعوة الأخيرة والـ footer من غير أرضية مصمتة، فالمشهد (العقل الكروي وأرضية
+   الشبكة) باين وراهم. من غير المشهد بيفضلوا بأرضيتهم العادية. */
+.public-shell:has(> .ai-field:is([data-3d='live'], [data-3d='static'])) :is(.web-closing, .site-footer) {
+  background-color: transparent;
+}
+/* باقي الصفحات (العوالم والأنظمة والباقات): نفس الفكرة، صفحة العالم والمقدمة والشريط الأخير من غير أرضية مصمتة
+   عشان الشبكة والمجسّمات تبان وراهم. لون الـ body هو نفس الكحلي، فمفيش فرق في الشكل من غير المشهد. */
+.public-shell:has(> .page-field:is([data-3d='live'], [data-3d='static'])) :is(.world, .web-intro, .web-endband, .web-missing, .site-footer) {
+  background-color: transparent;
+}
+/* الـ footer: كحلي غامق في الوضعين (`band-dark`)، فوقه خط دايرة كهربية، وتحته اسم AXOR كبير بيبهت لتحت. */
+.site-footer {
+  position: relative;
+  overflow: hidden;
+  inline-size: 100%;
+  background-color: var(--bg-deep);
+}
+/* A faint watermark, not text to read: its letters are written here so they are not page content. */
+.site-footer-word::before {
+  content: 'AXOR';
+}
+.site-footer-word {
+  margin: var(--space-0) var(--space-0) calc(-1 * var(--space-400));
+  color: var(--rule);
+  font: var(--display-1);
+  font-size: clamp(var(--text-7xl), 18vw, var(--text-9xl));
+  line-height: var(--leading-9xl);
+  text-align: center;
+  white-space: nowrap;
+  mask-image: var(--grad-mask);
+  user-select: none;
+}
+.site-footer-cta {
+  margin-block-start: var(--space-200);
+}
+.site-footer-trace {
+  max-inline-size: 40rem;
+  margin-inline: auto;
+  opacity: 0.7;
+}
+.site-footer-inner {
+  display: grid;
+  gap: var(--space-400);
+  max-inline-size: var(--page-max);
+  margin-inline: auto;
+  padding: var(--space-500) var(--page-pad) var(--space-400);
+}
+.site-footer-brand {
+  display: grid;
+  justify-items: start;
+  align-content: start;
+  gap: var(--space-100);
+}
+.site-footer-note,
+.site-footer-tagline {
+  margin: 0;
+  color: var(--muted);
+  font: var(--body-6);
+}
+.site-footer-note {
+  max-inline-size: 18rem;
+  font: var(--body-4);
+}
+.site-footer-links {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: var(--space-300) var(--gutter);
+}
+.site-footer-group ul {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.site-footer-title {
+  margin: var(--space-0) var(--space-0) var(--space-100);
+  color: var(--text);
+  font: var(--title-4);
+}
+.site-footer-links a {
+  display: inline-flex;
+  align-items: center;
+  min-block-size: var(--control-sm);
+  color: var(--muted);
+  font: var(--body-6);
+  text-decoration-line: none;
+  transition: color var(--dur-1) var(--ease-out);
+}
+.site-footer-links a:hover {
+  color: var(--accent);
+}
+.site-footer-links a[aria-current='page'] {
+  color: var(--text);
+  font: var(--body-4);
+}
+.site-footer-base {
+  max-inline-size: var(--page-max);
+  margin-inline: auto;
+  padding-inline: var(--page-pad);
+}
+.site-footer-legal {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  gap: var(--space-100) var(--space-300);
+  margin: 0;
+  padding-block: var(--space-200) var(--space-300);
+  border-block-start: var(--hairline) solid var(--rule-soft);
+  color: var(--muted);
+  font: var(--body-6);
+}
+@media (min-width: 720px) {
+  .site-footer-inner {
+    grid-template-columns: minmax(0, 4fr) minmax(0, 8fr);
+    column-gap: var(--gutter);
+  }
+  .site-footer-links {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+  }
+}

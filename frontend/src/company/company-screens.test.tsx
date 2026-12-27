@@ -247,7 +247,7 @@ describe('MembersTable', () => {
     member({ id: 'm2', email: 'staff@nile.example', fullName: null, tenantRole: 'member', emailVerifiedAt: null }),
     member({ id: 'm3', email: 'old@nile.example', fullName: 'سامي', tenantRole: 'read_only', status: 'disabled' }),
   ]
-  const table = (role: string) => html(<MembersTable items={items} count={3} actor={{ id: 'm1', role }} busy={false} onRole={noop} onDisable={noop} onEnable={noop} />)
+  const table = (role: string) => html(<MembersTable items={items} count={3} actor={{ id: 'm1', role }} busy={false} onRole={noop} onDisable={noop} onEnable={noop} onRenew={noop} onCancel={noop} />)
 
   it('is a stacking table with a caption, a status word per row and text actions', () => {
     const out = table('owner')
@@ -352,6 +352,7 @@ describe('admin tables', () => {
     const out = html(<AuditTable items={[entry({}), entry({ id: 'a2', action: 'auth.login_failed', actorEmail: 'admin@axor.example', tenantName: 'النيل', metadata: { reason: 'x' } })]} />)
     expect(out).toContain('<table')
     expect(count(out, 'status-attention')).toBe(1)
+    expect(out).toContain('النيل')
     clean(out)
   })
 })

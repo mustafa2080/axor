@@ -20,6 +20,15 @@ export interface LiveToken {
 
 type Executor = Pick<Database['db'], 'select' | 'update' | 'insert'>;
 
+/** `issue` inside the caller's transaction: the token exists only if the rest of the change does. */
+export async function issueToken(tx: Executor, input: IssueTokenInput, now: Date): Promise<void> {
+  await tx
+    .update(authTokens)
+    .set({ usedAt: now })
+    .where(and(eq(authTokens.userId, input.userId), eq(authTokens.purpose, input.purpose), isNull(authTokens.usedAt)));
+  await tx.insert(authTokens).values({ id: uuidv7(), ...input, createdAt: now });
+}
+
 /**
  * Storage for one-time email tokens (ADR-0033). Part of the authentication layer, so it is keyed
  * by user and token digest, not by TenantScope. Every "not usable" case (unknown, used, expired,
@@ -29,19 +38,7 @@ export function createAuthTokensRepository(db: Database['db']) {
   return {
     /** Stores a new token and cancels any older live one for the same user and purpose. */
     async issue(input: IssueTokenInput, now: Date): Promise<void> {
-      await db.transaction(async (tx) => {
-        await tx
-          .update(authTokens)
-          .set({ usedAt: now })
-          .where(
-            and(
-              eq(authTokens.userId, input.userId),
-              eq(authTokens.purpose, input.purpose),
-              isNull(authTokens.usedAt),
-            ),
-          );
-        await tx.insert(authTokens).values({ id: uuidv7(), ...input, createdAt: now });
-      });
+      await db.transaction((tx) => issueToken(tx, input, now));
     },
 
     /** Reads a live token without consuming it. Never a decision on its own: `consume` decides. */

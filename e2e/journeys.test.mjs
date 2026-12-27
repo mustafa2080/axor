@@ -647,15 +647,15 @@ describe('AXOR journeys in a real browser', { skip: skipReason }, () => {
     assert.match(text, /999/)
     // The renewed company is now 44 days away: not in the 30-day list, present under «الكل» with its band.
     assert.equal(await page.locator('main table tbody tr', { hasText: bareCompany.name }).count(), 0)
-    await page.click('main [data-renewal-filters] button:has-text("الكل")')
+    await page.click('main [aria-labelledby="renewals-window-label"] button:has-text("الكل")')
     const later = page.locator('main table tbody tr', { hasText: bareCompany.name })
     await later.waitFor()
     assert.equal(await later.getAttribute('data-days'), '44')
     assert.equal(await later.getAttribute('data-band'), 'later')
     // Seven days: nothing is due, and the page says so in one sentence.
-    await page.click('main [data-renewal-filters] button:has-text("7 أيام")')
+    await page.click('main [aria-labelledby="renewals-window-label"] button:has-text("7 أيام")')
     await page.waitForSelector('main .empty')
-    assert.ok((await page.innerText('main .empty')).includes('مفيش اشتراك مطابق للفلاتر دي.'))
+    assert.ok((await page.innerText('main .empty')).includes('مفيش نتايج بالفلاتر دي'))
 
     // Calendar: one subscription on the day 14 days from today (platform time zone).
     const due = cairoDate(14)
@@ -833,10 +833,10 @@ describe('AXOR journeys in a real browser', { skip: skipReason }, () => {
     // What a crawler that runs no script receives (ADR-0055): the page text is in the HTML itself.
     const pages = [
       { path: '/', title: /^AXOR: /, text: ['STARK', '499'] },
-      { path: '/systems', title: /^الأنظمة \| AXOR$/, text: ['STARK', 'CAPRINA'] },
+      { path: '/systems', title: /^أنظمة إدارة الشركات \| AXOR$/, text: ['STARK', 'CAPRINA'] },
       { path: '/systems/stark', title: /^STARK: .+ \| AXOR$/, text: ['STARK', '499', 'الاحترافية'] },
       { path: '/systems/caprina', title: /^CAPRINA: قريباً \| AXOR$/, text: ['CAPRINA'] },
-      { path: '/plans', title: /^الباقات \| AXOR$/, text: ['الأساسية', 'الاحترافية', '499', '999'] },
+      { path: '/plans', title: /^الباقات والأسعار \| AXOR$/, text: ['الأساسية', 'الاحترافية', '499', '999'] },
       { path: '/trial', title: /^التجربة المجانية \| AXOR$/, text: [] },
       { path: '/faq', title: /^الأسئلة الشائعة \| AXOR$/, text: [] },
       { path: '/contact', title: /^تواصل معنا \| AXOR$/, text: [] },
@@ -973,7 +973,7 @@ describe('AXOR journeys in a real browser', { skip: skipReason }, () => {
     await page.click('.site-links a[href="/plans"]')
     await waitForPath(page, '/plans')
     await page.waitForSelector('.web-compare table')
-    assert.equal(await page.title(), 'الباقات | AXOR')
+    assert.equal(await page.title(), 'الباقات والأسعار | AXOR')
     assert.match(await page.getAttribute('meta[name="description"]', 'content'), /باقات/)
     assert.equal(await page.locator('.site-links a[aria-current="page"]').getAttribute('href'), '/plans')
     assert.equal(await page.evaluate(() => window.scrollY), 0)
@@ -983,7 +983,7 @@ describe('AXOR journeys in a real browser', { skip: skipReason }, () => {
     await page.goBack()
     await waitForPath(page, '/plans')
     await page.waitForSelector('.web-compare table')
-    assert.equal(await page.title(), 'الباقات | AXOR')
+    assert.equal(await page.title(), 'الباقات والأسعار | AXOR')
     assert.equal(await page.evaluate(() => window.__sameDocument), true, 'no page load between public pages')
     // Into the application is a real page load.
     await page.click('.site-links a[href="/app#/login"]')
@@ -1198,17 +1198,17 @@ describe('AXOR journeys in a real browser', { skip: skipReason }, () => {
     await finish(plain)
   })
 
-  it('reading and form pages never download any 3D code; pages with only a background scene never download the worlds or the model', async () => {
+  it('every page has one light scene of its own (ADR-0067), and never downloads the worlds or the robot model', async () => {
     const visitor = await newVisitor(browser)
     const { page } = visitor
-    // The pages with a background scene are the ones in frontend/src/lib/page-variant.ts.
-    for (const [path, background] of [['/plans', true], ['/systems', true], ['/systems/stark', true], ['/faq', false], ['/contact', false], ['/trial', false], ['/app#/login', false], ['/app#/register', false]]) {
+    for (const path of ['/plans', '/systems', '/systems/stark', '/faq', '/contact', '/trial', '/app#/login', '/app#/register']) {
       await page.goto(`${origin}${path}`, { waitUntil: 'load' })
       await page.waitForSelector('h1')
       await page.waitForTimeout(2200)
       const loaded = await page.evaluate(() => performance.getEntriesByType('resource').map((entry) => entry.name))
-      assert.deepEqual(loaded.filter((name) => (background ? /scenes-|\.glb/ : /scenes-|stage-|-field-|\.glb/).test(name)), [], path)
-      if (!background) assert.equal(await page.locator('canvas').count(), 0, `${path}: no canvas`)
+      assert.deepEqual(loaded.filter((name) => /scenes-|\.glb/.test(name)), [], path)
+      assert.equal(await page.locator('canvas').count(), 1, `${path}: one canvas`)
+      assert.equal(await page.locator('canvas:not([aria-hidden="true"], [aria-hidden="true"] *)').count(), 0, `${path}: the scene is hidden from screen readers`)
     }
     await finish(visitor)
   })
@@ -1321,7 +1321,10 @@ describe('AXOR journeys in a real browser', { skip: skipReason }, () => {
     assert.match(await page.evaluate(() => window.location.hash), /product=stark/)
     assert.match(await page.evaluate(() => window.location.hash), /plan=/)
     await page.waitForSelector('#register-company')
-    assert.equal(await page.locator('canvas').count(), 0, 'the registration screen has no 3D')
+    // A real click: Playwright refuses it when the scene lies over the field.
+    await page.click('#register-company')
+    await page.keyboard.type('شركة الرحلة')
+    assert.equal(await page.inputValue('#register-company'), 'شركة الرحلة', 'the scene never covers the form')
     await finish(visitor)
   })
 

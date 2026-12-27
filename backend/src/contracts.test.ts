@@ -42,6 +42,17 @@ import type {
   PublicPlan,
   PublicProduct,
   VersionSpec as VersionSpecContract,
+  AdminTicket,
+  AdminTicketDetail,
+  Announcement,
+  AnnouncementLevel as AnnouncementLevelContract,
+  CompanyNotification,
+  InvitationPreview as InvitationPreviewContract,
+  Ticket,
+  TicketDetail,
+  TicketKind as TicketKindContract,
+  TicketSide as TicketSideContract,
+  TicketStatus as TicketStatusContract,
 } from '@axor/contracts';
 import { describe, expect, it } from 'vitest';
 import type { AuditAdminEntry } from './database/repositories/audit-admin.repository.js';
@@ -79,6 +90,13 @@ import type {
   RenewalItem,
   SearchResult,
 } from './database/repositories/dashboard-admin.repository.js';
+import type { NotificationView, TicketDetailView, TicketView } from './database/repositories/support.repository.js';
+import type {
+  AdminTicketDetailView,
+  AdminTicketView,
+  AnnouncementView,
+} from './database/repositories/support-admin.repository.js';
+import type { InvitationPreview } from './modules/auth/auth.service.js';
 import type { PlatformUserView } from './database/repositories/platform-users-admin.repository.js';
 import { healthLevels, healthReasonCodes } from './domain/company-health.js';
 import type { permissionMatrix } from './domain/permissions.js';
@@ -95,6 +113,10 @@ import {
   activityStatuses,
   planStatuses,
   productStatuses,
+  announcementLevels,
+  ticketKinds,
+  ticketSides,
+  ticketStatuses,
   type ActivityStatus,
   type PlanStatus,
   type ProductStatus,
@@ -197,6 +219,24 @@ describe('API contract matches the repository views (ADR-0045)', () => {
     // The matrix lists real permission names; the contract only promises strings.
     const matrixFits: ReturnType<typeof permissionMatrix> extends PermissionMatrix ? true : false = true;
     expect(matrixFits).toBe(true);
+  });
+
+  it('requests, notices and invitations are the same on both sides (ADR-0066)', () => {
+    expect(proven<Same<TicketKindContract, (typeof ticketKinds)[number]>>()).toBe(true);
+    expect(proven<Same<TicketStatusContract, (typeof ticketStatuses)[number]>>()).toBe(true);
+    expect(proven<Same<TicketSideContract, (typeof ticketSides)[number]>>()).toBe(true);
+    expect(proven<Same<AnnouncementLevelContract, (typeof announcementLevels)[number]>>()).toBe(true);
+    expect([...ticketKinds].sort()).toEqual(['question', 'renewal', 'technical', 'upgrade']);
+    expect([...ticketStatuses].sort()).toEqual(['answered', 'closed', 'open']);
+    expect([...ticketSides].sort()).toEqual(['company', 'platform']);
+    expect([...announcementLevels].sort()).toEqual(['important', 'info']);
+    expect(proven<Matches<Wire<TicketView>, Ticket>>()).toBe(true);
+    expect(proven<Matches<Wire<TicketDetailView>, TicketDetail>>()).toBe(true);
+    expect(proven<Matches<Wire<AdminTicketView>, AdminTicket>>()).toBe(true);
+    expect(proven<Matches<Wire<AdminTicketDetailView>, AdminTicketDetail>>()).toBe(true);
+    expect(proven<Matches<Wire<AnnouncementView>, Announcement>>()).toBe(true);
+    expect(proven<Matches<Wire<NotificationView>, CompanyNotification>>()).toBe(true);
+    expect(proven<Matches<Wire<InvitationPreview>, InvitationPreviewContract>>()).toBe(true);
   });
 
   it('the catalog shapes are exactly the serialised repository views', () => {

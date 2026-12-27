@@ -134,6 +134,20 @@
       "when": 1797804152667,
       "tag": "0018_subscriptions_forecast_idx",
       "breakpoints": true
+    },
+    {
+      "idx": 19,
+      "version": "5",
+      "when": 1798309565870,
+      "tag": "0019_support_announcements_invitations",
+      "breakpoints": true
+    },
+    {
+      "idx": 20,
+      "version": "5",
+      "when": 1798312839790,
+      "tag": "0020_list_search_indexes",
+      "breakpoints": true
     }
   ]
 }

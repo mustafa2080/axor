@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import type { ReactNode } from 'react'
-import { login, logout, refreshSession, registerCompany, setSessionChangeHandler, verifyMfa } from '../api/client.ts'
+import { acceptInvitation, login, logout, refreshSession, registerCompany, setSessionChangeHandler, verifyMfa } from '../api/client.ts'
 import type { SessionUser } from '../api/client.ts'
 import { AuthContext } from './auth-context.ts'
 import type { AuthContextValue, AuthState } from './auth-context.ts'
@@ -72,6 +72,14 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     [tellOtherTabs],
   )
 
+  const join = useCallback(
+    async (input: { token: string; password: string; fullName: string | null }) => {
+      setState(stateOf((await acceptInvitation(input)).user))
+      tellOtherTabs()
+    },
+    [tellOtherTabs],
+  )
+
   const signOut = useCallback(async () => {
     try {
       await logout()
@@ -91,8 +99,8 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   }, [])
 
   const value = useMemo<AuthContextValue>(
-    () => ({ state, signIn, completeMfa, signUp, signOut, replaceUser }),
-    [state, signIn, completeMfa, signUp, signOut, replaceUser],
+    () => ({ state, signIn, completeMfa, signUp, join, signOut, replaceUser }),
+    [state, signIn, completeMfa, signUp, join, signOut, replaceUser],
   )
   return <AuthContext.Provider value={value}>{children}</AuthContext.Provider>
 }

@@ -53,6 +53,7 @@ describe('permission-based navigation', () => {
   it('shows the owner every page, in control-panel order', () => {
     expect(adminNavFor('owner').map((entry) => entry.route)).toEqual([
       'overview',
+      'tickets',
       'renewals',
       'calendar',
       'forecast',
@@ -60,6 +61,7 @@ describe('permission-based navigation', () => {
       'subscriptions',
       'products',
       'plans',
+      'announcements',
       'site',
       'audit',
       'staff',
@@ -67,15 +69,15 @@ describe('permission-based navigation', () => {
     ])
     expect(adminNavFor('owner')).toEqual([...ADMIN_NAV])
     // Three labelled groups, each a contiguous run.
-    expect(adminNavFor('owner').map((entry) => entry.group)).toEqual(['متابعة', 'متابعة', 'متابعة', 'متابعة', 'الكتالوج', 'الكتالوج', 'الكتالوج', 'الكتالوج', 'الكتالوج', 'الإدارة', 'الإدارة', 'الإدارة'])
+    expect(adminNavFor('owner').map((entry) => entry.group)).toEqual([...Array<string>(5).fill('متابعة'), ...Array<string>(6).fill('الكتالوج'), ...Array<string>(3).fill('الإدارة')])
   })
 
   it('shows the admin the same pages (staff page carries the permission matrix)', () => {
     expect(adminNavFor('admin').map((entry) => entry.route)).toEqual(adminNavFor('owner').map((entry) => entry.route))
   })
 
-  it('hides catalog, site, audit and settings from support', () => {
-    expect(adminNavFor('support').map((entry) => entry.route)).toEqual(['overview', 'renewals', 'calendar', 'forecast', 'tenants', 'subscriptions', 'staff'])
+  it('hides catalog, site, notices, audit and settings from support', () => {
+    expect(adminNavFor('support').map((entry) => entry.route)).toEqual(['overview', 'tickets', 'renewals', 'calendar', 'forecast', 'tenants', 'subscriptions', 'staff'])
   })
 
   it('gives nothing to an unknown or missing role', () => {
@@ -127,8 +129,8 @@ describe('renewal filters', () => {
   })
 
   it('round-trips every filter through the page link', () => {
-    const filters = { within: 7 as const, includeOverdue: false, productCode: 'stark', status: 'trialing' as const }
-    expect(renewalsHref(filters)).toBe('#/renewals?within=7&overdue=0&product=stark&status=trialing')
+    const filters = { search: 'النيل', within: 7 as const, includeOverdue: false, productCode: 'stark', status: 'trialing' as const }
+    expect(renewalsHref(filters)).toBe(`#/renewals?q=${encodeURIComponent('النيل')}&within=7&overdue=0&product=stark&status=trialing`)
     expect(parseRenewalFilters(renewalsHref(filters))).toEqual(filters)
     expect(parseRenewalFilters(renewalsHref({ within: 'all' })).within).toBe('all')
     expect(parseRenewalFilters(renewalsHref({ within: 14 })).within).toBe(14)
@@ -140,8 +142,8 @@ describe('renewal filters', () => {
 
   it('builds the API query with explicit includeOverdue (the server default is false)', () => {
     expect(renewalsQuery(DEFAULT_RENEWAL_FILTERS).toString()).toBe('within=30&includeOverdue=true')
-    expect(renewalsQuery({ within: 'all', includeOverdue: false, productCode: 'stark', status: 'active' }).toString()).toBe(
-      'within=all&includeOverdue=false&productCode=stark&status=active',
+    expect(renewalsQuery({ search: 'النيل', within: 'all', includeOverdue: false, productCode: 'stark', status: 'active' }).toString()).toBe(
+      `within=all&includeOverdue=false&q=${encodeURIComponent('النيل')}&productCode=stark&status=active`,
     )
   })
 

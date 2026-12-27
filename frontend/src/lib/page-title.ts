@@ -24,6 +24,7 @@ const PUBLIC: Readonly<Record<PublicRoute, string>> = {
   'forgot-password': 'نسيت كلمة السر',
   'reset-password': 'كلمة سر جديدة',
   'verify-email': 'تأكيد البريد',
+  invitation: 'دعوة للانضمام',
 }
 
 const COMPANY: Readonly<Record<string, string>> = {
@@ -31,6 +32,7 @@ const COMPANY: Readonly<Record<string, string>> = {
   '#/members': 'الأعضاء',
   '#/profile': 'ملف الشركة',
   '#/activity': 'سجل الشركة',
+  '#/tickets': 'الطلبات',
 }
 
 const PLATFORM: Readonly<Record<string, string>> = {
@@ -46,6 +48,8 @@ const PLATFORM: Readonly<Record<string, string>> = {
   '#/forecast': 'توقعات 30 يوم',
   '#/staff': 'مستخدمو المنصة',
   '#/settings': 'الإعدادات',
+  '#/tickets': 'الطلبات',
+  '#/announcements': 'الإعلانات',
 }
 
 function withBrand(page: string): string {

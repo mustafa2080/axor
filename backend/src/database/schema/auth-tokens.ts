@@ -2,11 +2,12 @@ import { char, index, mysqlTable, uniqueIndex, varchar } from 'drizzle-orm/mysql
 import { dateTime, id, uuidRef } from './columns.js';
 import { users } from './users.js';
 
-export const authTokenPurposes = ['password_reset', 'email_verify'] as const;
+export const authTokenPurposes = ['password_reset', 'email_verify', 'invitation'] as const;
 export type AuthTokenPurpose = (typeof authTokenPurposes)[number];
 
 /**
- * One-time tokens sent by email (ADR-0033): password reset and email verification. Like refresh
+ * One-time link tokens: password reset and email verification (ADR-0033), sent by email, and
+ * invitations to join a company (ADR-0066), handed over by whoever invited. Like refresh
  * sessions, the token itself is never stored, only its SHA-256 hex digest. Every date here is
  * written by the application, never by a column default.
  */

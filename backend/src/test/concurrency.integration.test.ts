@@ -10,6 +10,8 @@ import { createCatalogAdminRepository } from '../database/repositories/catalog-a
 import { createCatalogRepository } from '../database/repositories/catalog.repository.js';
 import { createIdempotencyKeysRepository } from '../database/repositories/idempotency-keys.repository.js';
 import { createMembersRepository } from '../database/repositories/members.repository.js';
+import { createSupportRepository } from '../database/repositories/support.repository.js';
+import { createSupportAdminRepository } from '../database/repositories/support-admin.repository.js';
 import { createSubscriptionsRepository } from '../database/repositories/subscriptions.repository.js';
 import { createTenantsAdminRepository } from '../database/repositories/tenants-admin.repository.js';
 import * as schema from '../database/schema/index.js';
@@ -51,6 +53,8 @@ function newApp() {
     catalogAdmin: createCatalogAdminRepository(db),
     subscriptions: createSubscriptionsRepository(db),
     members: createMembersRepository(db),
+    support: createSupportRepository(db),
+    supportAdmin: createSupportAdminRepository(db),
     tenantsAdmin: createTenantsAdminRepository(db),
     idempotency: createIdempotency(createIdempotencyKeysRepository(db)),
   });

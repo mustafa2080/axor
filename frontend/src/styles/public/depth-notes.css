@@ -1,0 +1,182 @@
+/* ============ جولة 7، ملاحظات النقاد: عمق هادي على الصفحات العامة بس ============ */
+/* ضي خفيف ورا عنوان كل قسم (`--grad-halo`)، وتوهّج صغير على الزرار المليان والبطاقة اللي تحت المؤشر. */
+.web-section-head {
+  position: relative;
+}
+.web-section-head::before {
+  content: '';
+  position: absolute;
+  inset-block: calc(-1 * var(--space-400));
+  inset-inline-start: calc(-1 * var(--space-400));
+  z-index: -1;
+  inline-size: min(100%, 36rem);
+  background-image: var(--grad-halo);
+  pointer-events: none;
+}
+.web-section-center > .web-section-head::before {
+  inset-inline: 0;
+  margin-inline: auto;
+}
+.public-main .btn-primary:not(:disabled, [aria-disabled='true']) {
+  box-shadow: var(--glow-sm);
+}
+.web-offer,
+.web-price,
+.info-card {
+  transition:
+    border-color var(--dur-2) var(--ease-out),
+    box-shadow var(--dur-2) var(--ease-out);
+}
+.web-offer:hover,
+.web-offer:focus-within,
+.web-price:hover,
+.web-price:focus-within,
+.info-card:hover {
+  border-color: var(--accent);
+  box-shadow: var(--glow-sm);
+}
+
+/* ---------- «ليه AXOR»: أيقونة أكبر في لوح وكلام مقري ---------- */
+.web-why-icon {
+  inline-size: 5rem;
+  block-size: 5rem;
+  border: var(--hairline) solid var(--rule);
+  border-radius: var(--radius-md);
+  background-color: var(--surface);
+  background-image: var(--grad-panel);
+}
+.web-why h3 {
+  font: var(--heading-5);
+}
+.web-why li > p {
+  font: var(--body-3);
+}
+
+/* ---------- الصفحات القصيرة: الصفحة بتملا الارتفاع وشريط الختام تحتها ---------- */
+.public-main:has(> .web-page-fill) {
+  display: flex;
+  flex-direction: column;
+}
+.web-page-fill {
+  flex: 1 0 auto;
+  min-inline-size: 0;
+}
+.web-endband {
+  overflow: hidden;
+  border-block-start: var(--hairline) solid var(--rule-soft);
+  background-image: var(--grad-halo);
+}
+.web-endband-inner {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-300) var(--gutter);
+  max-inline-size: var(--page-max);
+  margin-inline: auto;
+  padding: var(--space-500) var(--page-pad);
+}
+.web-endband-text {
+  display: grid;
+  gap: var(--space-75);
+}
+.web-endband-text > * {
+  margin: 0;
+}
+.web-endband-text .web-endband-title {
+  color: var(--text);
+  font: var(--heading-3);
+}
+.web-endband-text p {
+  color: var(--muted);
+  font: var(--lead-2);
+}
+.web-endband-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-200);
+}
+@media (min-width: 960px) {
+  .web-endband-inner {
+    padding-block: var(--space-600);
+  }
+}
+
+/* ---------- صفحة النظام: صف حقايق من الكتالوج، وشرايح حدود كل باقة ---------- */
+.web-system-facts {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: var(--space-200);
+  margin-block: var(--space-400) var(--space-0);
+}
+.web-system-fact {
+  display: grid;
+  align-content: space-between;
+  gap: var(--space-100);
+  border-inline-start: var(--hairline) solid var(--accent);
+}
+.web-system-fact dt {
+  color: var(--muted);
+  font: var(--caption-1);
+}
+.web-system-fact dd {
+  margin: 0;
+}
+/* على الموبايل الرقم ووحدته بينزلوا سطرين بدل ما الوحدة تخرج برّه اللوح. */
+.web-system-fact .figure-line {
+  flex-wrap: wrap;
+}
+@media (min-width: 720px) {
+  .web-system-facts {
+    grid-template-columns: repeat(auto-fit, minmax(11rem, 1fr));
+    gap: var(--gutter);
+  }
+}
+.web-planlist-facts {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-75);
+  margin: var(--space-100) var(--space-0) var(--space-0);
+  padding: 0;
+  list-style: none;
+  font: var(--body-6);
+}
+.web-planlist-row > .web-planlist-facts {
+  grid-column: 1 / -1;
+}
+@media (min-width: 960px) {
+  .web-planlist-row > .web-planlist-facts {
+    grid-column: 2 / -1;
+  }
+}
+.web-planlist-facts .numeral {
+  color: var(--accent);
+}
+
+/* ---------- جدول المقارنة: «متاحة / غير متاحة» بأيقونة جنب الكلمة ---------- */
+.web-state {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-50);
+}
+.web-on > svg {
+  color: var(--ok);
+}
+
+/* ---------- الفوتر: خط الدايرة جوه هوامش الصفحة، في النص ---------- */
+.site-footer-trace {
+  inline-size: calc(100% - 2 * var(--page-pad));
+}
+@media (max-width: 719.98px) {
+  .web-compare-fit .table th:first-child,
+  .web-compare-fit .table td:first-child {
+    padding-inline-start: var(--space-100);
+  }
+}
+.web-system-fact .figure-unit {
+  white-space: nowrap;
+}
+/* والصفحة لسه بتحمّل شريط الختام مستخبي: لما المحتوى يوصل الشريط بيظهر تحته من غير ما حاجة ظاهرة تتزحزح (CLS). */
+.web-page-fill:has(.loading) + .web-endband {
+  display: none;
+}

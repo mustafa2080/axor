@@ -75,20 +75,25 @@ const COOKIE_PATH = '/api/v1/auth';
 
 // Only the display name can be edited here. Strict: email, role, status... are rejected, not ignored.
 // An empty or null name clears it. Control characters are refused so the name is safe to render.
-const updateProfileBody = z.strictObject({
-  fullName: z
-    .string()
-    .trim()
-    .max(100)
-    .refine(
-      (value) =>
-        [...value].every((char) => {
-          const code = char.codePointAt(0) ?? 0;
-          return code > 31 && code !== 127;
-        }),
-      'Name has invalid characters',
-    )
-    .nullable(),
+const fullName = z
+  .string()
+  .trim()
+  .max(100)
+  .refine(
+    (value) =>
+      [...value].every((char) => {
+        const code = char.codePointAt(0) ?? 0;
+        return code > 31 && code !== 127;
+      }),
+    'Name has invalid characters',
+  )
+  .nullable();
+const updateProfileBody = z.strictObject({ fullName });
+// Company and role are not here on purpose: they come from the invited account (ADR-0066).
+const acceptInvitationBody = z.strictObject({
+  token: z.string().min(1).max(128),
+  password: z.string().min(1).max(256),
+  fullName: fullName.default(null),
 });
 
 function publicUser({
@@ -208,6 +213,25 @@ export function authRoutes(auth: AuthService, env: Env, rateLimitStore?: Fastify
       requireTrustedOrigin(request);
       const body = parseInput(registerBody, request.body);
       const session = await auth.register(body, contextOf(request));
+      void reply.code(201);
+      return sendSession(reply, session);
+    });
+
+    // Joining a company by invitation link (ADR-0066). POST for the look too, so the token is never
+    // part of a URL that a log or a proxy keeps.
+    app.post('/auth/invitation/preview', async (request) => {
+      requireTrustedOrigin(request);
+      const body = parseInput(tokenBody, request.body);
+      return ok(await auth.previewInvitation(body.token, contextOf(request)));
+    });
+
+    app.post('/auth/invitation/accept', async (request, reply) => {
+      requireTrustedOrigin(request);
+      const body = parseInput(acceptInvitationBody, request.body);
+      const session = await auth.acceptInvitation(
+        { token: body.token, password: body.password, fullName: nullIfBlank(body.fullName) },
+        contextOf(request),
+      );
       void reply.code(201);
       return sendSession(reply, session);
     });

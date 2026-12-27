@@ -8,7 +8,6 @@ import type {
   AuditEntry,
   ChangePlanRequest,
   CreatePlatformUserRequest,
-  CursorMeta,
   PermissionMatrix,
   PlatformDashboard,
   PlatformRole,
@@ -21,8 +20,9 @@ import type {
   RenewalItem,
   TenantStatus,
 } from '@axor/contracts'
-import { api, apiDownload, apiPage } from './client.ts'
+import { api, apiDownload } from './client.ts'
 import type { DownloadedFile } from './client.ts'
+import { listPage } from './list.ts'
 import { renewalsQuery } from '../lib/dashboard.ts'
 import type { RenewalFilters } from '../lib/dashboard.ts'
 
@@ -54,26 +54,14 @@ export type {
   RenewalState,
 } from '@axor/contracts'
 
-export interface Page<Row> {
-  items: Row[]
-  nextCursor: string | null
-}
-
-async function page<Row>(path: string): Promise<Page<Row>> {
-  const result = await apiPage<Row[], Partial<CursorMeta> | undefined>(path)
-  return { items: result.data, nextCursor: result.meta?.nextCursor ?? null }
-}
+export type { CursorPage as Page } from './list.ts'
 
 export const getDashboard = () => api<PlatformDashboard>('GET', '/admin/dashboard')
 
 export const RENEWALS_PAGE_SIZE = 50
 
-export function listRenewals(filters: RenewalFilters, cursor: string | null): Promise<Page<RenewalItem>> {
-  const query = renewalsQuery(filters)
-  query.set('limit', String(RENEWALS_PAGE_SIZE))
-  if (cursor !== null) query.set('cursor', cursor)
-  return page<RenewalItem>(`/admin/renewals?${query.toString()}`)
-}
+export const listRenewals = (filters: RenewalFilters, cursor: string | null) =>
+  listPage<RenewalItem>('/admin/renewals', { ...Object.fromEntries(renewalsQuery(filters)), limit: RENEWALS_PAGE_SIZE, cursor })
 
 /** `month` بصيغة YYYY-MM، أو null للشهر الحالي في توقيت المنصة (الخادم هو اللي بيحدده). */
 export function getRenewalCalendar(month: string | null) {
@@ -91,17 +79,11 @@ export const getCompany = (id: string) => api<AdminCompanyProfile>('GET', `/admi
 
 export const COMPANY_LIST_SIZE = 20
 
-export function listCompanyMembers(id: string, cursor: string | null) {
-  const query = new URLSearchParams({ limit: String(COMPANY_LIST_SIZE) })
-  if (cursor !== null) query.set('cursor', cursor)
-  return page<AdminCompanyMember>(`/admin/tenants/${encodeURIComponent(id)}/members?${query.toString()}`)
-}
+export const listCompanyMembers = (id: string, cursor: string | null) =>
+  listPage<AdminCompanyMember>(`/admin/tenants/${encodeURIComponent(id)}/members`, { limit: COMPANY_LIST_SIZE, cursor })
 
-export function listCompanyEvents(id: string, cursor: string | null) {
-  const query = new URLSearchParams({ limit: String(COMPANY_LIST_SIZE) })
-  if (cursor !== null) query.set('cursor', cursor)
-  return page<AdminCompanyEvent>(`/admin/tenants/${encodeURIComponent(id)}/events?${query.toString()}`)
-}
+export const listCompanyEvents = (id: string, cursor: string | null) =>
+  listPage<AdminCompanyEvent>(`/admin/tenants/${encodeURIComponent(id)}/events`, { limit: COMPANY_LIST_SIZE, cursor })
 
 export const updateCompany = (id: string, patch: AdminCompanyPatch) =>
   api<AdminCompanyProfile>('PATCH', `/admin/tenants/${encodeURIComponent(id)}`, patch)
@@ -134,7 +116,4 @@ export function exportRenewalsCsv(filters: RenewalFilters): Promise<DownloadedFi
 }
 
 /** آخر أحداث سجل التدقيق لشركة واحدة (GET /admin/audit-logs?tenantId=). للمالك والمدير بس. */
-export async function listCompanyAudit(tenantId: string, limit = 10): Promise<AuditEntry[]> {
-  const result = await apiPage<AuditEntry[], unknown>(`/admin/audit-logs?tenantId=${encodeURIComponent(tenantId)}&limit=${limit}`)
-  return result.data
-}
+export const listCompanyAudit = async (tenantId: string): Promise<AuditEntry[]> => (await listPage<AuditEntry>('/admin/audit-logs', { tenantId, limit: 10 })).items

@@ -1,6 +1,8 @@
 import { useEffect, useRef, useState } from 'react'
 import type { ReactNode } from 'react'
 import type { SessionUser } from '../api/client.ts'
+import { formatNumber } from '../lib/format.ts'
+import { initTilt } from '../lib/tilt.ts'
 import { CloseIcon, MenuIcon } from './icons.tsx'
 import { SkipLink } from './SkipLink.tsx'
 import { ThemeToggle } from './ThemeToggle.tsx'
@@ -8,6 +10,7 @@ import { UserBar } from './UserBar.tsx'
 import { BrandMark } from './ui.tsx'
 import { PageField } from '../three/AiField.tsx'
 import '../app-screens.css'
+import '../support/support.css'
 
 export interface NavItem {
   href: string
@@ -15,6 +18,8 @@ export interface NavItem {
   current: boolean
   /** عنوان المجموعة: العناصر المتتالية بنفس العنوان بتتجمّع تحته (لوحة المنصة). من غيره: قائمة واحدة. */
   group?: string
+  /** عدد حاجات مستنية (طلبات من غير رد). صفر أو من غيره: مفيش رقم. */
+  badge?: number
   /** أيقونة العنصر (من components/icons.tsx، مقاس 20). زخرفة جنب الاسم. */
   icon?: ReactNode
 }
@@ -61,6 +66,7 @@ export function AppShell({
   const menuButton = useRef<HTMLButtonElement>(null)
   const closeButton = useRef<HTMLButtonElement>(null)
   const currentItem = items.find((item) => item.current)
+  useEffect(initTilt, [])
 
   useEffect(() => {
     if (!drawerOpen) return
@@ -78,8 +84,8 @@ export function AppShell({
 
   return (
     <>
-      {/* نفس خلفية عالم الذكاء الاصطناعي 3D ورا اللوحتين (المنصة والشركة). زينة؛ من غير WebGL أو مع ?3d=off مفيش كانفاس. */}
-      <PageField variant="ai" />
+      {/* العقل الكروي 3D جنب رأس الصفحة في اللوحتين (المنصة والشركة). زينة؛ من غير WebGL أو مع ?3d=off مفيش كانفاس. */}
+      <PageField variant="console" />
       <div className="shell" data-drawer={drawerOpen ? 'open' : 'closed'}>
         <SkipLink />
         <aside className="sidebar" id="app-sidebar">
@@ -120,6 +126,12 @@ export function AppShell({
                       </span>
                     )}
                     <span className="nav-label">{item.label}</span>
+                    {item.badge === undefined || item.badge <= 0 ? null : (
+                      <span className="count-dot">
+                        {formatNumber(item.badge)}
+                        <span className="sr-only"> مستني</span>
+                      </span>
+                    )}
                   </a>
                 ))}
               </div>

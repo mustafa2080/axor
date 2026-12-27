@@ -1,0 +1,180 @@
+/* ============ عالم المستقبل ============ */
+.world-future-stage {
+  display: grid;
+  grid-template-columns: minmax(0, 76rem);
+  justify-content: center;
+  gap: var(--space-300);
+  padding: var(--space-500) var(--page-pad) var(--space-300);
+}
+.world-future-globe {
+  display: grid;
+  gap: var(--space-100);
+  justify-items: center;
+}
+.world-future-globe > .world-globe {
+  /* على شاشة قصيرة الكرة بتصغر عشان أول شاشة (العنوان والكرة والنقط) تبان كلها فوق شريط المرشد. */
+  inline-size: min(100%, 34rem, max(16rem, calc(100dvh - 33rem)));
+  aspect-ratio: 1;
+  border-radius: var(--radius-md);
+  cursor: grab;
+  touch-action: pan-y;
+}
+.world-globe-still {
+  position: absolute;
+  inset: 0;
+  inline-size: 100%;
+  block-size: 100%;
+}
+.world-globe-still-body {
+  fill: var(--bg-deep);
+}
+.world-globe-still-land {
+  fill: none;
+  stroke: var(--muted);
+  stroke-width: 1.7;
+  stroke-linecap: round;
+  opacity: 0.85;
+}
+.world-globe-still-line {
+  fill: none;
+  stroke: var(--rule);
+  stroke-width: 0.6;
+}
+.world-globe-still-rim {
+  fill: none;
+  stroke: var(--accent);
+  stroke-width: 1.2;
+}
+.world-points {
+  display: grid;
+  gap: var(--space-200);
+  align-content: start;
+  border-radius: var(--radius-md);
+}
+.world-points-title {
+  margin: var(--space-0);
+  font: var(--title-1);
+}
+.world-points-list {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-75);
+  margin: var(--space-0);
+  padding: var(--space-0);
+  list-style: none;
+}
+.world-point,
+.world-toggle,
+.world-ai-step {
+  display: inline-flex;
+  gap: var(--space-75);
+  align-items: center;
+  min-block-size: 2.5rem;
+  padding: var(--space-75) var(--space-200);
+  border: var(--hairline) solid var(--field-border);
+  border-radius: var(--radius-pill);
+  background-color: transparent;
+  color: var(--text);
+  font: var(--button-sm);
+  cursor: pointer;
+  transition: border-color var(--dur-1) var(--ease-out), background-color var(--dur-1) var(--ease-out), color var(--dur-1) var(--ease-out);
+}
+.world-point:hover,
+.world-toggle:hover,
+.world-ai-step:hover {
+  border-color: var(--accent);
+}
+.world-point[aria-pressed="true"],
+.world-toggle[aria-pressed="true"],
+.world-ai-step[aria-pressed="true"] {
+  border-color: var(--accent);
+  background-color: var(--surface-3);
+  color: var(--accent);
+}
+.world-point-card,
+.world-ai-card {
+  min-block-size: 9rem;
+}
+@media (min-width: 960px) {
+  .world-future-stage {
+    grid-template-columns: minmax(0, 48rem) minmax(0, 26rem);
+    align-items: center;
+  }
+  .world-future-stage > .world-heading {
+    grid-column: 1 / -1;
+  }
+}
+
+/* ============ هيرو مقسوم (الذكاء الاصطناعي، الابتكار) وهيرو بسيط ============ */
+.world-split,
+.world-plain-hero {
+  display: grid;
+  gap: var(--space-300);
+  grid-template-columns: minmax(0, 76rem);
+  justify-content: center;
+  align-items: center;
+  padding: var(--space-500) var(--page-pad) var(--space-300);
+}
+/* بابين «حلول الأعمال» تحت الرأس على طول: مسافة من خط الفاصل. */
+.world-plain-hero + .world-doors {
+  padding-block-start: var(--space-300);
+}
+.world-split-image img,
+.world-door-image img,
+.world-bleed-image img {
+  display: block;
+  inline-size: 100%;
+  block-size: 100%;
+  object-fit: cover;
+}
+.world-split-image {
+  position: relative;
+  display: block;
+  overflow: hidden;
+  aspect-ratio: 3 / 2;
+  border: var(--hairline) solid var(--rule);
+  border-radius: var(--radius-md);
+}
+@media (min-width: 960px) {
+  .world-split {
+    grid-template-columns: repeat(2, minmax(0, 37rem));
+  }
+  .world-innovation .world-split-image {
+    order: -1;
+  }
+  /* هنا العنوان في ناحية الخط، فالخط كان بيعدّي من ورا الجملة التمهيدية. */
+  .world-innovation .world-split > .world-hero-trace {
+    display: none;
+  }
+}
+
+/* ============ الذكاء الاصطناعي ============ */
+.world-ai-audience,
+.world-ai-steps {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-75);
+  align-items: center;
+  margin: var(--space-0);
+  padding: var(--space-0);
+  list-style: none;
+}
+.world-ai-audience-label {
+  color: var(--muted);
+  font: var(--caption-1);
+}
+.world-ai-steps {
+  gap: var(--space-200);
+}
+.world-ai-step-number {
+  display: grid;
+  place-items: center;
+  inline-size: 1.5rem;
+  block-size: 1.5rem;
+  border: var(--hairline) solid var(--field-border);
+  border-radius: var(--radius-pill);
+  font: var(--caption-3);
+}
+.world-honest {
+  border-color: var(--accent);
+}

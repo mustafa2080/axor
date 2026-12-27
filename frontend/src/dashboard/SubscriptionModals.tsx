@@ -4,12 +4,14 @@ import type { FormEvent } from 'react'
 import { listCatalog } from '../api/catalog.ts'
 import { changeSubscriptionPlan, renewSubscription } from '../api/dashboard.ts'
 import { ErrorNote, Field, Loading, Modal, PlanName, Select } from '../components/ui.tsx'
-import { parseRenewDays, renewError } from '../lib/dashboard.ts'
+import { addSubscription } from '../api/subscriptions.ts'
+import { addSystemError, parseRenewDays, renewError } from '../lib/dashboard.ts'
 import { createKeyHolder } from '../lib/idempotency.ts'
 import { errorMessage } from '../lib/labels.ts'
 import { formatMoney } from '../lib/money.ts'
 import { planName } from '../lib/plan-labels.ts'
 import { DateTimeText, Money } from '../components/Value.tsx'
+import { useSingleFlight } from '../lib/useSingleFlight.ts'
 import { dateInputValue, periodEndIso, renewedEnd } from '../lib/subscription-actions.ts'
 import type { RenewCurrent } from '../lib/subscription-actions.ts'
 
@@ -280,6 +282,134 @@ export function ChangePlanModal({
         <div className="modal-actions">
           <button type="submit" className="btn btn-primary" disabled={busy || planCode === ''} aria-busy={busy}>
             {busy ? 'جاري التغيير…' : 'تأكيد تغيير الباقة'}
+          </button>
+          <button type="button" className="btn" onClick={onClose} disabled={busy}>
+            إلغاء
+          </button>
+        </div>
+      </form>
+    </Modal>
+  )
+}
+
+type Catalog = { status: 'loading' } | { status: 'error'; message: string } | { status: 'ready'; systems: Array<{ code: string; name: string; plans: PlanOption[] }> }
+
+/**
+ * نظام جديد لشركة من ملفها (ADR-0068): تجربة، أو فترة مدفوعة بعد ما العميل يدفع. الشركة ليها اشتراك واحد في كل
+ * نظام، فاللي عندها أصلاً (`taken`، حتى لو ملغي) ما بيظهرش هنا: بيتفعّل من صفه.
+ */
+export function AddSystemModal({ company, taken, onDone, onClose }: { company: { id: string; name: string }; taken: readonly string[]; onDone: () => void; onClose: () => void }) {
+  const [catalog, setCatalog] = useState<Catalog>({ status: 'loading' })
+  const [productCode, setProductCode] = useState<string | null>(null)
+  const [planCode, setPlanCode] = useState<string | null>(null)
+  const [kind, setKind] = useState<'trial' | 'paid'>('trial')
+  const [days, setDays] = useState('14')
+  const [problem, setProblem] = useState<string | null>(null)
+  const [error, setError] = useState<string | null>(null)
+  const [busy, setBusy] = useState(false)
+  const once = useSingleFlight()
+
+  useEffect(() => {
+    let active = true
+    listCatalog().then(
+      (products) => {
+        if (!active) return
+        const systems = products
+          .filter((product) => product.status === 'available')
+          .map((product) => ({
+            code: product.code,
+            name: product.name,
+            plans: product.plans
+              .filter((plan) => plan.status === 'active' && plan.currentVersionId !== null)
+              .map((plan) => {
+                const version = plan.versions.find((item) => item.id === plan.currentVersionId)
+                return { code: plan.code, price: version === undefined ? null : formatMoney(version.priceMinor, version.currency, version.billingPeriod) }
+              }),
+          }))
+          .filter((system) => system.plans.length > 0)
+        setCatalog({ status: 'ready', systems })
+      },
+      (caught: unknown) => {
+        if (active) setCatalog({ status: 'error', message: errorMessage(caught) })
+      },
+    )
+    return () => {
+      active = false
+    }
+  }, [])
+
+  const systems = catalog.status === 'ready' ? catalog.systems.filter((system) => !taken.includes(system.code)) : []
+  const system = systems.find((item) => item.code === productCode) ?? systems[0]
+  const plan = system?.plans.find((item) => item.code === planCode) ?? system?.plans[0]
+
+  async function submit(event: FormEvent) {
+    event.preventDefault()
+    const count = parseRenewDays(days)
+    setProblem(count === null ? 'اكتب عدد أيام من 1 لـ 1830.' : null)
+    setError(null)
+    if (count === null) {
+      document.getElementById('add-system-days')?.focus()
+      return
+    }
+    if (system === undefined || plan === undefined) return
+    await once(async () => {
+      setBusy(true)
+      try {
+        await addSubscription(company.id, { productCode: system.code, planCode: plan.code, kind, days: count })
+        onDone()
+        onClose()
+      } catch (caught) {
+        setError(addSystemError(caught))
+        setBusy(false)
+      }
+    })
+  }
+
+  return (
+    <Modal title="إضافة نظام" onClose={onClose}>
+      <form noValidate onSubmit={(event) => void submit(event)} className="form">
+        <p className="modal-subject">
+          <bdi>{company.name}</bdi>
+        </p>
+        {catalog.status === 'loading' ? <Loading shape="table" label="جاري تحميل الأنظمة…" /> : null}
+        {catalog.status === 'error' ? <ErrorNote message={catalog.message} /> : null}
+        {catalog.status === 'ready' && system === undefined ? <p className="notice">الشركة عندها كل الأنظمة المتاحة. لو اشتراك منهم وقف، فعّله من صفه في ملف الشركة.</p> : null}
+        {system === undefined || plan === undefined ? null : (
+          <>
+            <Field label="النظام">
+              <Select id="add-system-product" value={system.code} onChange={(event) => setProductCode(event.target.value)}>
+                {systems.map((item) => (
+                  <option key={item.code} value={item.code}>
+                    {item.name}
+                  </option>
+                ))}
+              </Select>
+            </Field>
+            <Field label="الباقة">
+              <Select id="add-system-plan" value={plan.code} onChange={(event) => setPlanCode(event.target.value)}>
+                {system.plans.map((item) => (
+                  <option key={item.code} value={item.code}>
+                    {planName(item.code).text}
+                    {item.price === null ? '' : ` — ${item.price}`}
+                  </option>
+                ))}
+              </Select>
+            </Field>
+            <Field label="النوع" hint={kind === 'paid' ? 'مفيش دفع أونلاين: اختاره بعد ما العميل يدفع.' : undefined}>
+              <Select id="add-system-kind" value={kind} onChange={(event) => setKind(event.target.value === 'paid' ? 'paid' : 'trial')}>
+                <option value="trial">تجربة</option>
+                <option value="paid">فترة مدفوعة</option>
+              </Select>
+            </Field>
+            <Field label="عدد الأيام من النهارده" error={problem}>
+              <input id="add-system-days" type="text" inputMode="numeric" className="ltr" maxLength={4} value={days} onChange={(event) => setDays(event.target.value)} required />
+            </Field>
+          </>
+        )}
+        <ErrorNote message={error} />
+        <div className="modal-actions">
+          <button type="submit" className="btn btn-primary" disabled={busy || system === undefined} aria-busy={busy}>
+            {busy ? 'جاري الإضافة…' : 'أضف النظام'}
           </button>
           <button type="button" className="btn" onClick={onClose} disabled={busy}>
             إلغاء

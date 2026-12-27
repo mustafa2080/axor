@@ -1,4 +1,4 @@
-import { and, desc, eq, inArray, lt, or } from 'drizzle-orm';
+import { and, desc, eq, gte, inArray, lt, or } from 'drizzle-orm';
 import { alias } from 'drizzle-orm/mysql-core';
 import type { Database } from '../client.js';
 import { auditLogs, plans, products, subscriptions, tenants, users } from '../schema/index.js';
@@ -16,6 +16,10 @@ export interface AuditAdminQuery {
   action?: string;
   tenantId?: string;
   actorUserId?: string;
+  /** Entries at or after this instant. */
+  since?: Date;
+  /** Entries before this instant. */
+  until?: Date;
   limit: number;
   offset: number;
   /**
@@ -59,6 +63,8 @@ export function createAuditAdminRepository(db: Database['db']) {
         query.action === undefined ? undefined : eq(auditLogs.action, query.action),
         query.tenantId === undefined ? undefined : eq(auditLogs.tenantId, query.tenantId),
         query.actorUserId === undefined ? undefined : eq(auditLogs.actorUserId, query.actorUserId),
+        query.since === undefined ? undefined : gte(auditLogs.createdAt, query.since),
+        query.until === undefined ? undefined : lt(auditLogs.createdAt, query.until),
         query.before === undefined
           ? undefined
           : or(

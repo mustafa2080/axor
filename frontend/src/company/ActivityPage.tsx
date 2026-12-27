@@ -1,17 +1,16 @@
-import { useEffect, useState } from 'react'
 import { listCompanyAuditLogs } from '../api/company.ts'
 import type { CompanyAuditEntry } from '../api/company.ts'
 import { DateTimeText } from '../components/Value.tsx'
-import { DataTable, EmptyState, ErrorNote, Loading, PageHeader, Pager, Section, Status } from '../components/ui.tsx'
+import { DayRangeFields, FilterBar, NoMatch, SelectField } from '../components/FilterBar.tsx'
+import { DataTable, EmptyState, PageHeader, Pager, Section, Status } from '../components/ui.tsx'
 import type { Column } from '../components/ui.tsx'
-import { auditActionLabel, auditTargetLabel, isWarningAction } from '../lib/audit-labels.ts'
-import { errorMessage } from '../lib/labels.ts'
+import { LoadGate } from '../dashboard/parts.tsx'
+import { useLoad } from '../dashboard/useLoad.ts'
+import { AUDIT_ACTIONS, auditActionLabel, auditTargetLabel, isWarningAction } from '../lib/audit-labels.ts'
+import { byDay, byOption } from '../lib/list-filters.ts'
+import { useCursorTrail } from '../lib/useCursorTrail.ts'
+import { useFilters } from '../lib/useFilters.ts'
 import '../app-screens.css'
-
-type State =
-  | { status: 'loading' }
-  | { status: 'error'; message: string }
-  | { status: 'ready'; items: CompanyAuditEntry[]; nextCursor: string | null }
 
 const ACTOR_TEXT: Record<Exclude<CompanyAuditEntry['actorKind'], 'member'>, string> = {
   platform: 'فريق AXOR',
@@ -53,78 +52,52 @@ const columns: readonly Column<CompanyAuditEntry>[] = [
   },
 ]
 
+// من غير أحداث المنصة نفسها (الكتالوج، محتوى الموقع، موظفيها، التصدير، والتحقق بخطوتين): عمرها ما بتتسجّل على شركة.
+const ACTIONS = AUDIT_ACTIONS.filter((action) => !/^(catalog|site|platform_user|export|auth\.mfa)[._]/.test(action))
+const FILTERS = { action: byOption(ACTIONS), from: byDay, to: byDay }
+
 /**
  * سجل الشركة لمالكها ومديرها (قراءة فقط): الدخول، تغييرات الأعضاء والاشتراكات وبيانات التواصل، وإجراءات
- * فريق AXOR على الشركة من غير اسم الموظف. التنقل بمؤشر زي سجل المنصة (ADR-0042).
+ * فريق AXOR على الشركة من غير اسم الموظف. بفلتر نوع الحدث والأيام، والتنقل بمؤشر زي سجل المنصة (ADR-0042).
  */
 export function ActivityPage() {
-  // مؤشرات الصفحات اللي فاتت: آخر عنصر هو مؤشر الصفحة المعروضة (null = الصفحة الأولى).
-  const [trail, setTrail] = useState<(string | null)[]>([null])
-  const [state, setState] = useState<State>({ status: 'loading' })
-  const [version, setVersion] = useState(0)
-  const [paging, setPaging] = useState(false)
-  const cursor = trail[trail.length - 1] ?? null
-  const page = trail.length
-
-  useEffect(() => {
-    let active = true
-    listCompanyAuditLogs(cursor).then(
-      (result): State => ({ status: 'ready', items: Array.isArray(result.items) ? result.items : [], nextCursor: result.nextCursor }),
-      (error: unknown): State => ({ status: 'error', message: errorMessage(error) }),
-    ).then((next) => {
-      if (!active) return
-      setState(next)
-      setPaging(false)
-    })
-    return () => {
-      active = false
-    }
-  }, [cursor, version])
+  const { values, key, active, set, clear } = useFilters(FILTERS)
+  const trail = useCursorTrail(key)
+  const list = useLoad(`${key}|${trail.cursor ?? ''}`, () => listCompanyAuditLogs(values, trail.cursor))
 
   return (
     <>
       <PageHeader title="سجل الشركة" text="كل عملية حساسة على حساب شركتك: مين عملها وإمتى. السجل للقراءة بس." />
       <Section wide>
-        {state.status === 'loading' ? <Loading shape="table" /> : null}
-        {state.status === 'error' ? (
-          <div className="page-error">
-            <ErrorNote message={state.message} />
-            <button type="button" className="btn" onClick={() => setVersion((v) => v + 1)}>
-              إعادة المحاولة
-            </button>
-          </div>
-        ) : null}
-        {state.status === 'ready' && state.items.length === 0 && page === 1 ? (
-          <EmptyState title="مفيش أحداث لسه" text="أي دخول أو تغيير في الأعضاء أو الاشتراكات هيتسجّل هنا بوقته." />
-        ) : null}
-        {state.status === 'ready' && (state.items.length > 0 || page > 1) ? (
-          <div className="page-table">
-            <DataTable caption="أحداث سجل الشركة" columns={columns} rows={state.items} rowKey={(item) => item.id} />
-            {page > 1 || state.nextCursor !== null ? (
-              <Pager
-                label="التنقل بين صفحات السجل"
-                busy={paging}
-                onPrevious={
-                  page > 1
-                    ? () => {
-                        setPaging(true)
-                        setTrail((current) => current.slice(0, -1))
-                      }
-                    : undefined
-                }
-                onNext={
-                  state.nextCursor !== null
-                    ? () => {
-                        const next = state.nextCursor
-                        setPaging(true)
-                        setTrail((current) => [...current, next])
-                      }
-                    : undefined
-                }
-              />
-            ) : null}
-          </div>
-        ) : null}
+        <FilterBar active={active} shown={list.state.status === 'ready' ? list.state.data.items.length : null} onClear={clear}>
+          <SelectField
+            id="activity-action"
+            label="نوع الحدث"
+            all="كل الأحداث"
+            value={values.action}
+            options={ACTIONS.map((action) => ({ value: action, label: auditActionLabel(action) }))}
+            onChange={(action) => set({ action })}
+          />
+          <DayRangeFields id="activity" from={values.from} to={values.to} onChange={set} />
+        </FilterBar>
+        <LoadGate state={list.state} retry={list.retry}>
+          {({ items, nextCursor }) =>
+            items.length === 0 && trail.isFirst ? (
+              active ? (
+                <NoMatch onClear={clear} />
+              ) : (
+                <EmptyState title="مفيش أحداث لسه" text="أي دخول أو تغيير في الأعضاء أو الاشتراكات هيتسجّل هنا بوقته." />
+              )
+            ) : (
+              <div className="page-table">
+                <DataTable caption="أحداث سجل الشركة" columns={columns} rows={items} rowKey={(item) => item.id} />
+                {trail.isFirst && nextCursor === null ? null : (
+                  <Pager label="التنقل بين صفحات السجل" busy={list.refreshing} onPrevious={trail.previous} onNext={trail.next(nextCursor)} />
+                )}
+              </div>
+            )
+          }
+        </LoadGate>
       </Section>
     </>
   )

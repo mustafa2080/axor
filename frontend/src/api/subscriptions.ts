@@ -1,5 +1,6 @@
 import type { AdminSubscription, SubscriptionStatus } from '@axor/contracts'
 import { api } from './client.ts'
+import { listPage } from './list.ts'
 
 // قيم الحالات زي ما هي في الباك (backend/src/database/schema/enums.ts).
 // `satisfies` بيفشّل فحص الأنواع لو قيمة هنا مش في النوع المشترك (packages/contracts، ADR-0045).
@@ -14,11 +15,13 @@ export type { AdminSubscription, SubscriptionStatus } from '@axor/contracts'
 
 export const SUBSCRIPTIONS_PAGE_SIZE = 20
 
-export function listSubscriptions(status: SubscriptionStatus | null, offset: number) {
-  const query = new URLSearchParams({ limit: String(SUBSCRIPTIONS_PAGE_SIZE), offset: String(offset) })
-  if (status !== null) query.set('status', status)
-  return api<AdminSubscription[]>('GET', `/admin/subscriptions?${query.toString()}`)
-}
+/** صفحة بالمؤشر (keyset، ADR-0042): الصفحة العميقة بنفس تكلفة الأولى. */
+export const listSubscriptions = (filters: { q: string | null; status: SubscriptionStatus | null; productCode: string | null }, cursor: string | null) =>
+  listPage<AdminSubscription>('/admin/subscriptions', { limit: SUBSCRIPTIONS_PAGE_SIZE, ...filters, cursor })
+
+/** نظام لشركة من ملفها: تجربة أو فترة مدفوعة من النهارده. الشركة ليها اشتراك واحد في كل نظام، فالتكرار بيترفض (409). */
+export const addSubscription = (tenantId: string, body: { productCode: string; planCode: string; kind: 'trial' | 'paid'; days: number }) =>
+  api<AdminSubscription>('POST', `/admin/tenants/${encodeURIComponent(tenantId)}/subscriptions`, body)
 
 /** تفعيل أو تجديد لحد تاريخ نهاية (ISO) في المستقبل. */
 export const activateSubscription = (id: string, currentPeriodEnd: string) =>

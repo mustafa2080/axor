@@ -6,21 +6,23 @@ import { decodeSortCursor, encodeSortCursor } from '../../common/cursor.js';
 import { badRequest, tooManyRequests } from '../../common/errors.js';
 import { userAgentOf } from '../../common/request.js';
 import { ok } from '../../common/response.js';
-import { intParam, isBlank, parseInput } from '../../common/validation.js';
+import type { ShortCache } from '../../common/short-cache.js';
+import { intParam, isBlank, parseInput, requiredText } from '../../common/validation.js';
 import type { TenantsAdminRepository } from '../../database/repositories/tenants-admin.repository.js';
 import { tenantStatuses } from '../../database/schema/index.js';
 import { createAuthenticate, rateKeyOf } from '../auth/authenticate.js';
 import type { AuthService } from '../auth/auth.service.js';
+import { createInvitationLink } from '../auth/invitation-link.js';
 import type { PlatformPermission } from '../authz/permissions.js';
 import { requirePlatformScope, type PlatformScope } from '../../domain/platform-scope.js';
+import { searchText } from '../list-filters.js';
 
 const uuid = z.string().regex(/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i, 'Invalid id');
 const idParams = z.strictObject({ id: uuid });
 const listQuery = z.strictObject({
   status: z.enum(tenantStatuses).optional(),
-  // Words of a company name: each must start a word of the name (ADR-0035). Short and plain text:
-  // it is bound as a value, never spliced into SQL.
-  q: z.string().trim().min(1).max(100).optional(),
+  // Words of a company name: each must start a word of the name (ADR-0035).
+  q: searchText,
   // `created`: newest company first. `renewal`: nearest renewal first, companies without one last.
   sort: z.enum(['created', 'renewal']).default('created'),
   limit: intParam({ min: 1, max: 100, default: 20 }),
@@ -39,14 +41,19 @@ const reason = z
 // It also needs the staff member's own password again (step-up, ADR-0034): suspending locks a whole
 // company out, so a borrowed session or a stolen access token must not be enough.
 const suspendBody = z.strictObject({ reason, currentPassword: z.string().min(1).max(256) });
+const createBody = z.strictObject({
+  companyName: requiredText({ min: 2, max: 200 }),
+  ownerEmail: z.string().trim().toLowerCase().max(320).pipe(z.email()),
+});
 const reactivateBody = z.strictObject({ reason: reason.optional() });
 
 /**
  * /admin/tenants: companies for platform staff (ADR-0011).
  * Reading needs `platform:tenants:read` (owner, admin, support); suspending and reactivating need
- * `platform:tenants:manage` (owner, admin). Company users always get 403.
+ * `platform:tenants:manage` (owner, admin), and so does setting up a company for a customer
+ * (ADR-0066). Company users always get 403.
  */
-export function tenantsAdminRoutes(auth: AuthService, tenants: TenantsAdminRepository) {
+export function tenantsAdminRoutes(auth: AuthService, tenants: TenantsAdminRepository, webOrigin: string, cache?: ShortCache) {
   const authenticate = createAuthenticate(auth);
 
   function contextOf(request: FastifyRequest, permission: PlatformPermission): PlatformScope {
@@ -87,7 +94,7 @@ export function tenantsAdminRoutes(auth: AuthService, tenants: TenantsAdminRepos
         ...(query.status !== undefined && { status: query.status }),
         ...(query.q !== undefined && { search: query.q }),
         ...(query.cursor !== undefined && { after: decodeSortCursor(query.cursor, query.sort) }),
-      });
+      }, cache);
       return ok(page.items, {
         limit: query.limit,
         offset: query.offset,
@@ -95,6 +102,24 @@ export function tenantsAdminRoutes(auth: AuthService, tenants: TenantsAdminRepos
         total: page.total,
         nextCursor: page.next === null ? null : encodeSortCursor(query.sort, page.next),
       });
+    });
+
+    // The owner's link is in this answer and nowhere else: only its digest is stored.
+    app.post('/admin/tenants', async (request, reply) => {
+      const ctx = contextOf(request, 'platform:tenants:manage');
+      const body = parseInput(createBody, request.body);
+      const { stored, link } = createInvitationLink(webOrigin);
+      const { tenant } = await tenants.create(ctx, { name: body.companyName, ownerEmail: body.ownerEmail }, stored);
+      void reply.code(201);
+      return ok({ tenant, link, expiresAt: stored.expiresAt.toISOString() });
+    });
+
+    app.post('/admin/tenants/:id/owner-invitation', async (request) => {
+      const ctx = contextOf(request, 'platform:tenants:manage');
+      const { id } = parseInput(idParams, request.params);
+      const { stored, link } = createInvitationLink(webOrigin);
+      await tenants.renewOwnerInvitation(ctx, id, stored);
+      return ok({ link, expiresAt: stored.expiresAt.toISOString() });
     });
 
     app.post('/admin/tenants/:id/suspend', async (request) => {

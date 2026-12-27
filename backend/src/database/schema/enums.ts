@@ -33,3 +33,17 @@ export const subscriptionStatuses = [
   'expired',
 ] as const;
 export type SubscriptionStatus = (typeof subscriptionStatuses)[number];
+
+/** What a company's request to the platform is about (ADR-0066). */
+export const ticketKinds = ['question', 'technical', 'renewal', 'upgrade'] as const;
+export type TicketKind = (typeof ticketKinds)[number];
+
+/** open = waiting for staff, answered = waiting for the company, closed = done. */
+export const ticketStatuses = ['open', 'answered', 'closed'] as const;
+export type TicketStatus = (typeof ticketStatuses)[number];
+
+export const ticketSides = ['company', 'platform'] as const;
+export type TicketSide = (typeof ticketSides)[number];
+
+export const announcementLevels = ['info', 'important'] as const;
+export type AnnouncementLevel = (typeof announcementLevels)[number];

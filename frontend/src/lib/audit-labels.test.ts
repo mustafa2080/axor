@@ -5,6 +5,12 @@ import path from 'node:path'
 import { AUDIT_ACTIONS, auditActionLabel, auditDetails, auditTargetLabel, formatAuditDetails, isWarningAction } from './audit-labels.ts'
 
 describe('auditActionLabel', () => {
+  it('المتصفح المعروف باسمه، والنص الكامل موجود، والأداة المجهولة بنصها', () => {
+    const chrome = 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/137.0.0.0 Safari/537.36'
+    expect(auditDetails({ userAgent: chrome })).toEqual([{ label: 'المتصفح', raw: false, value: 'Chrome على Windows', full: chrome }])
+    expect(auditDetails({ userAgent: 'sqlmap/1.8' })).toEqual([{ label: 'المتصفح', raw: false, value: 'sqlmap/1.8' }])
+  })
+
   it('translates known actions', () => {
     expect(auditActionLabel('auth.login')).toBe('تسجيل دخول')
     expect(auditActionLabel('subscription.canceled')).toBe('إلغاء اشتراك')

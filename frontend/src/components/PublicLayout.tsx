@@ -3,8 +3,11 @@ import type { ReactNode } from 'react'
 import { LOGIN_HREF, PUBLIC_ACCOUNT_LINKS, PUBLIC_INFO_LINKS, PUBLIC_NAV, isCurrentPublicLink } from '../lib/public-nav.ts'
 import { MARKETING_PATHS } from '../lib/site-routes.ts'
 import { lockDarkTheme } from '../lib/useTheme.ts'
-import { AiField, AiOrb, PageField } from '../three/AiField.tsx'
+import { AiField, PageField } from '../three/AiField.tsx'
+import type { PageVariant } from '../three/page-field.ts'
 import { pageVariantOf } from '../lib/page-variant.ts'
+import { initTilt } from '../lib/tilt.ts'
+import { AiOrb } from './AiOrb.tsx'
 import { IconChevronForward } from './icons.tsx'
 import { NavIcon } from './NavIcon.tsx'
 import { navIconKind } from '../lib/nav-icon-kind.ts'
@@ -34,11 +37,14 @@ const leave = (state: MenuState): MenuState => (state === 'open' ? 'closing' : s
  */
 export function PublicLayout({
   address,
+  scene,
   tagline = null,
   children,
 }: {
   /** عنوان الصفحة الحالية (`currentSiteAddress`) عشان رابطها يتعلّم. */
   address: string
+  /** مجسّم الصفحة لو العنوان لوحده مش كفاية: صفحة نظام، وصفحات الحساب (ومنها الدخول اللي بيظهر مكان صفحة مقفولة). */
+  scene?: PageVariant
   tagline?: string | null
   children: ReactNode
 }) {
@@ -57,6 +63,7 @@ export function PublicLayout({
   const close = () => setMenu(leave)
   // داكن طول ما الإطار معروض؛ ولما يتشال الاختيار المخزّن بيرجع (اللوحات بتحترمه).
   useLayoutEffect(lockDarkTheme, [])
+  useEffect(initTilt, [])
 
   // الشريط بيتغيّر شوية أول ما الصفحة تتمرّر (ظل وخط أوضح)، عشان يبان فوق المحتوى.
   useEffect(() => {
@@ -96,16 +103,13 @@ export function PublicLayout({
   }, [menu])
 
   const current = (href: string) => (isCurrentPublicLink(href, address) ? 'page' : undefined)
-  // الرئيسية بس: خلفية 3D ورا الصفحة كلها (النافبار والأقسام والـ footer) ونواة AI في الشريط.
-  const home = address === MARKETING_PATHS.home
-  // باقي الصفحات: نفس الخلفية بمجسّم مميّز لكل صفحة (null = صفحة قراية أو نماذج من غير 3D).
-  const variant = pageVariantOf(address)
+  // خلفية 3D ورا الصفحة كلها (النافبار والأقسام والـ footer): الرئيسية بمشهدها، وكل صفحة تانية بمجسّمها.
+  const variant = scene ?? pageVariantOf(address)
 
   return (
     <div className="public-shell">
       <SkipLink />
-      {home ? <AiField /> : null}
-      {variant === null ? null : <PageField key={variant} variant={variant} />}
+      {variant === null ? <AiField /> : <PageField key={variant} variant={variant} />}
       <header className="site-nav" data-scrolled={scrolled ? 'true' : 'false'}>
         {/* خط ضوء بيجري على حافة الشريط التحتانية (زينة). */}
         <svg className="site-nav-scan" viewBox="0 0 100 2" preserveAspectRatio="none" aria-hidden="true" focusable="false">
@@ -128,7 +132,7 @@ export function PublicLayout({
               })}
             </span>
             <span className="site-links-actions">
-              {home || variant !== null ? <AiOrb /> : null}
+              <AiOrb />
               <a href={LOGIN_HREF} aria-current={current(LOGIN_HREF)}>
                 <NavIcon kind="login" />
                 {t.login}
@@ -162,9 +166,9 @@ export function PublicLayout({
       </header>
       <nav className="site-panel has-backdrop" id="pub-menu" aria-label="قائمة الموبايل" data-open={menu === 'open' ? 'true' : menu === 'closing' ? 'closing' : 'false'}>
         <GridBackdrop />
-        {/* رأس اللوحة: نواة AI مجسّمة بتلف (بتتحمّل بس والقائمة مفتوحة) وسطر تعريف. */}
+        {/* رأس اللوحة: نواة AI مجسّمة بتلف وسطر تعريف. */}
         <div className="site-panel-head" aria-hidden="true">
-          {menu === 'closed' ? <span className="ai-orb-menu" /> : <AiOrb className="ai-orb-menu" />}
+          <AiOrb className="ai-orb-menu" />
           <p className="site-panel-tag">
             <span className="latin-caps">AXOR</span>
             <span>{t.menuTag}</span>

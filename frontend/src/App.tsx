@@ -1,6 +1,7 @@
 import { lazy, Suspense, useEffect } from 'react'
 import { ForgotPasswordPage, ResetPasswordPage, VerifyEmailPage } from './auth/AccountLinkPages.tsx'
 import { AuthProvider } from './auth/AuthProvider.tsx'
+import { InvitationPage } from './auth/InvitationPage.tsx'
 import { LoginPage } from './auth/LoginPage.tsx'
 import { RegisterPage } from './auth/RegisterPage.tsx'
 import { useAuth } from './auth/auth-context.ts'
@@ -47,6 +48,8 @@ function AccountPage({ route }: { route: AccountRoute }) {
       return <ResetPasswordPage />
     case 'verify-email':
       return <VerifyEmailPage />
+    case 'invitation':
+      return <InvitationPage />
   }
 }
 
@@ -102,7 +105,7 @@ function Gate() {
       )
     }
     return (
-      <PublicLayout address={address}>
+      <PublicLayout address={address} scene="account">
         <AccountPage route={route} />
       </PublicLayout>
     )
@@ -110,7 +113,7 @@ function Gate() {
   // روابط البريد (كلمة سر جديدة، تأكيد البريد) بتفتح صفحتها حتى للمسجّل، بدل ما تتحول للوحة والرابط يضيع (ADR-0031).
   if (isEmailLinkHash(hash) && accountRoute !== null) {
     return (
-      <PublicLayout address={address}>
+      <PublicLayout address={address} scene="account">
         <AccountPage route={accountRoute} />
       </PublicLayout>
     )

@@ -43,6 +43,13 @@ const BODYLESS_WRITES = new Set([
   'post /admin/subscriptions/:id/cancel',
   'post /subscriptions/:productCode/cancel',
   'post /company/systems/:code/sign-in', // the system is the code in the path, the user is the caller (ADR-0063)
+  // Invitations, requests and notices (ADR-0066): the target is the id in the path.
+  'post /members/:id/invitation',
+  'post /admin/tenants/:id/owner-invitation',
+  'post /company/tickets/:id/close',
+  'post /admin/tickets/:id/close',
+  'post /admin/announcements/:id/end',
+  'post /company/notifications/seen', // one timestamp on the caller's own row
   'post /auth/mfa/setup', // always the signed-in staff member's own authenticator app (ADR-0064)
 ]);
 
@@ -121,6 +128,10 @@ const BOUNDED_BY_DESIGN = new Set([
   'get /admin/exports/companies.csv', // capped at EXPORT_MAX_ROWS, streamed in batches, audited, 10/minute
   'get /admin/exports/renewals.csv', // the same cap, stream and audit
   'get /company/systems', // one row per configured linked system (LINKED_SYSTEMS), a handful (ADR-0063)
+  'get /company/tickets/:id', // one request, at most 200 messages (MAX_TICKET_MESSAGES, ADR-0066)
+  'get /admin/tickets/:id', // the same request, read by staff
+  'get /admin/tickets/waiting', // one number
+  'get /company/notifications', // the newest few notices and answers, capped in the repository (ADR-0066)
   'get /integrations/:code/tenants/:tenantId', // one company's state, not a list (ADR-0063)
   'get /integrations/:code/tenants/:tenantId/users/:userId', // one user's state, not a list (ADR-0063)
 ]);

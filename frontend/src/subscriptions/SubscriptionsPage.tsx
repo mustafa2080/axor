@@ -1,27 +1,29 @@
 import { DateText } from '../components/Value.tsx'
-import { useEffect, useState } from 'react'
+import { useState } from 'react'
 import {
   SUBSCRIPTIONS_PAGE_SIZE,
   SUBSCRIPTION_STATUSES,
   listSubscriptions,
 } from '../api/subscriptions.ts'
 import type { AdminSubscription, SubscriptionStatus } from '../api/subscriptions.ts'
-import { DataTable, EmptyState, ErrorNote, Loading, PageHeader, Pager, PlanName, RowMenu, Section, Select, Status } from '../components/ui.tsx'
+import { FilterBar, NoMatch, SearchField, SelectField } from '../components/FilterBar.tsx'
+import { DataTable, EmptyState, PageHeader, Pager, PlanName, RowMenu, Section, Status } from '../components/ui.tsx'
 import type { Column, StatusKind } from '../components/ui.tsx'
+import { LoadGate } from '../dashboard/parts.tsx'
 import { RenewModal } from '../dashboard/SubscriptionModals.tsx'
+import { useLoad } from '../dashboard/useLoad.ts'
 import { bandStatus, companyHref, remainingWords } from '../lib/dashboard.ts'
 import { formatDate, isMissing } from '../lib/format.ts'
-import { errorMessage, subscriptionStatusLabel } from '../lib/labels.ts'
+import { subscriptionStatusLabel } from '../lib/labels.ts'
+import { byCode, byOption, byText } from '../lib/list-filters.ts'
 import { NOUNS, countFigure } from '../lib/plural.ts'
 import { actionLabel, availableActions } from '../lib/subscription-actions.ts'
 import type { SubscriptionAction } from '../lib/subscription-actions.ts'
+import { useCursorTrail } from '../lib/useCursorTrail.ts'
+import { useFilters } from '../lib/useFilters.ts'
+import { useProductOptions } from '../lib/useProductOptions.ts'
 import '../app-screens.css'
 import { SubscriptionActionModal } from './SubscriptionActionModal.tsx'
-
-type State =
-  | { status: 'loading' }
-  | { status: 'error'; message: string }
-  | { status: 'ready'; items: AdminSubscription[]; offset: number; hasMore: boolean }
 
 const statusKind: Record<SubscriptionStatus, StatusKind> = {
   trialing: 'pending',
@@ -65,16 +67,6 @@ function RowActions({ item, onAction, onRenew }: { item: AdminSubscription; onAc
   )
 }
 
-async function fetchPage(filter: SubscriptionStatus | null, offset: number): Promise<State> {
-  try {
-    const items = await listSubscriptions(filter, offset)
-    const rows = Array.isArray(items) ? items : []
-    return { status: 'ready', items: rows, offset, hasMore: rows.length === SUBSCRIPTIONS_PAGE_SIZE }
-  } catch (error) {
-    return { status: 'error', message: errorMessage(error) }
-  }
-}
-
 const isRenewal = (value: unknown): value is AdminSubscription['renewal'] => typeof value === 'object' && value !== null
 
 /** الباقي على النهاية من `renewal` بتاع الخادم: مربع بلون المدى (أحمر للمتأخر) وجملة الأيام. من غيره: «—». */
@@ -113,7 +105,7 @@ export function SubscriptionsTable({
   onRenew?: OnRenew
 }) {
   const columns: readonly Column<AdminSubscription>[] = [
-    { key: 'tenant', header: 'الشركة', cell: (item) => (isMissing(item.tenantName) ? 'غير محدد' : item.tenantName) },
+    { key: 'tenant', header: 'الشركة', cell: (item) => <span className="cell-wrap">{isMissing(item.tenantName) ? 'غير محدد' : item.tenantName}</span> },
     { key: 'product', header: 'النظام', cell: (item) => <span key="product" className="ltr">{String(item.productCode ?? '').toUpperCase()}</span> },
     { key: 'plan', header: 'الباقة', cell: (item) => (isMissing(item.planCode) ? 'غير محدد' : <PlanName code={item.planCode} />) },
     {
@@ -168,35 +160,23 @@ export function SubscriptionsTable({
   )
 }
 
-/** اشتراكات كل الشركات: عرض بفلتر الحالة، وتفعيل/تجديد وتمديد تجربة وإلغاء. */
+const FILTERS = { q: byText, productCode: byCode, status: byOption(SUBSCRIPTION_STATUSES) }
+
+/** اشتراكات كل الشركات: بحث وفلاتر، وتفعيل/تجديد وتمديد تجربة وإلغاء. */
 export function SubscriptionsPage() {
-  const [filter, setFilter] = useState<SubscriptionStatus | null>(null)
-  const [offset, setOffset] = useState(0)
-  const [state, setState] = useState<State>({ status: 'loading' })
-  const [version, setVersion] = useState(0)
-  const [paging, setPaging] = useState(false)
+  const { values, key, active, set, clear } = useFilters(FILTERS)
+  const trail = useCursorTrail(key)
+  const list = useLoad(`${key}|${trail.cursor ?? ''}`, () => listSubscriptions(values, trail.cursor))
+  const products = useProductOptions()
   const [dialog, setDialog] = useState<{ action: SubscriptionAction; subscription: AdminSubscription } | null>(null)
   const [renewing, setRenewing] = useState<AdminSubscription | null>(null)
 
-  useEffect(() => {
-    let active = true
-    void fetchPage(filter, offset).then((next) => {
-      if (!active) return
-      setState(next)
-      setPaging(false)
-    })
-    return () => {
-      active = false
-    }
-  }, [filter, offset, version])
-
-  function go(next: number) {
-    setPaging(true)
-    setOffset(Math.max(0, next))
-  }
+  const page = list.state.status === 'ready' ? list.state.data : null
+  const from = trail.before * SUBSCRIPTIONS_PAGE_SIZE + 1
+  const changed = () => void list.reload()
 
   // العدد الكلي معروف بس لما القائمة كلها في صفحة واحدة (الخادم ما بيبعتش إجمالي).
-  const whole = state.status === 'ready' && state.offset === 0 && !state.hasMore ? state.items.length : null
+  const whole = page !== null && trail.isFirst && page.nextCursor === null ? page.items.length : null
 
   return (
     <>
@@ -206,74 +186,58 @@ export function SubscriptionsPage() {
         figure={
           whole === null || whole === 0
             ? undefined
-            : { ...countFigure(whole, NOUNS.subscription), label: filter === null ? 'كل الحالات' : subscriptionStatusLabel[filter] }
+            : { ...countFigure(whole, NOUNS.subscription), label: active ? 'بالفلاتر دي' : 'كل الحالات' }
         }
       />
 
       <Section wide>
-      <div className="toolbar">
-        <div className="toolbar-field">
-          <label htmlFor="subscriptions-status">الحالة</label>
-          <Select
+        <FilterBar active={active} shown={page?.items.length ?? null} onClear={clear}>
+          <SearchField id="subscriptions-search" label="بحث باسم الشركة" value={values.q} onSearch={(q) => set({ q })} />
+          {products.length === 0 ? null : (
+            <SelectField id="subscriptions-product" label="النظام" all="كل الأنظمة" value={values.productCode} options={products} onChange={(productCode) => set({ productCode })} />
+          )}
+          <SelectField
             id="subscriptions-status"
-            value={filter ?? ''}
-            onChange={(event) => {
-              const value = event.target.value
-              setState({ status: 'loading' })
-              setOffset(0)
-              setFilter(value === '' ? null : (value as SubscriptionStatus))
-            }}
-          >
-            <option value="">الكل</option>
-            {SUBSCRIPTION_STATUSES.map((status) => (
-              <option key={status} value={status}>
-                {subscriptionStatusLabel[status]}
-              </option>
-            ))}
-          </Select>
-        </div>
-      </div>
+            label="الحالة"
+            all="كل الحالات"
+            value={values.status}
+            options={SUBSCRIPTION_STATUSES.map((status) => ({ value: status, label: subscriptionStatusLabel[status] }))}
+            onChange={(status) => set({ status })}
+          />
+        </FilterBar>
 
-      {state.status === 'loading' ? <Loading shape="table" /> : null}
-      {state.status === 'error' ? (
-        <div className="page-error">
-          <ErrorNote message={state.message} />
-          <button type="button" className="btn" onClick={() => setVersion((v) => v + 1)}>
-            إعادة المحاولة
-          </button>
-        </div>
-      ) : null}
-
-      {state.status === 'ready' && state.items.length === 0 && state.offset === 0 ? (
-        <EmptyState
-          title={filter === null ? 'مفيش اشتراكات لسه' : 'مفيش اشتراكات بالحالة دي'}
-          text={filter === null ? 'أول ما شركة تبدأ تجربة أو اشتراك هيظهر هنا.' : 'اختار حالة تانية من الفلتر، أو اعرض الكل.'}
-        />
-      ) : null}
-
-      {state.status === 'ready' && (state.items.length > 0 || state.offset > 0) ? (
-        <div className="page-table">
-          <SubscriptionsTable items={state.items} onAction={(action, subscription) => setDialog({ action, subscription })} onRenew={setRenewing} />
-          {state.offset > 0 || state.hasMore ? (
-            <Pager
-              label="التنقل بين صفحات الاشتراكات"
-              from={state.items.length === 0 ? null : state.offset + 1}
-              to={state.items.length === 0 ? null : state.offset + state.items.length}
-              busy={paging}
-              onPrevious={state.offset > 0 ? () => go(state.offset - SUBSCRIPTIONS_PAGE_SIZE) : undefined}
-              onNext={state.hasMore ? () => go(state.offset + SUBSCRIPTIONS_PAGE_SIZE) : undefined}
-            />
-          ) : null}
-        </div>
-      ) : null}
-
+        <LoadGate state={list.state} retry={list.retry}>
+          {({ items, nextCursor }) =>
+            items.length === 0 && trail.isFirst ? (
+              active ? (
+                <NoMatch onClear={clear} />
+              ) : (
+                <EmptyState title="مفيش اشتراكات لسه" text="أول ما شركة تبدأ تجربة أو اشتراك هيظهر هنا." />
+              )
+            ) : (
+              <div className="page-table">
+                <SubscriptionsTable items={items} onAction={(action, subscription) => setDialog({ action, subscription })} onRenew={setRenewing} />
+                {trail.isFirst && nextCursor === null ? null : (
+                  <Pager
+                    label="التنقل بين صفحات الاشتراكات"
+                    from={items.length === 0 ? null : from}
+                    to={items.length === 0 ? null : from + items.length - 1}
+                    busy={list.refreshing}
+                    onPrevious={trail.previous}
+                    onNext={trail.next(nextCursor)}
+                  />
+                )}
+              </div>
+            )
+          }
+        </LoadGate>
       </Section>
 
       {dialog === null ? null : (
         <SubscriptionActionModal
           action={dialog.action}
           subscription={dialog.subscription}
-          onDone={() => setVersion((v) => v + 1)}
+          onDone={changed}
           onClose={() => setDialog(null)}
         />
       )}
@@ -285,8 +249,8 @@ export function SubscriptionsPage() {
           // للتجربة النهاية المعروضة هي نهاية التجربة مش نهاية الفترة المخزّنة، فالشرط بيتبعت للمدفوع بس.
           expectedPeriodEnd={renewing.status === 'trialing' ? undefined : renewing.currentPeriodEnd}
           current={{ status: renewing.status, periodEnd: renewing.currentPeriodEnd }}
-          onDone={() => setVersion((v) => v + 1)}
-          onStale={() => setVersion((v) => v + 1)}
+          onDone={changed}
+          onStale={changed}
           onClose={() => setRenewing(null)}
         />
       )}

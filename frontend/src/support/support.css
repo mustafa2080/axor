@@ -1,0 +1,143 @@
+/*
+ * الطلبات والإعلانات والإشعارات (ADR-0066). شاشات شغل: هادية زي باقي اللوحة، من غير توهّج.
+ */
+
+/* المحادثة: رسايل اللي بيقرا على حافة البداية، والطرف التاني على حافة النهاية. */
+.thread {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-200);
+  margin: 0;
+  padding: var(--space-0);
+  list-style: none;
+}
+.thread-item {
+  align-self: flex-end;
+  max-inline-size: min(100%, 40rem);
+  padding: var(--space-100) var(--space-200);
+  border: var(--hairline) solid var(--rule);
+  border-radius: var(--radius-md);
+  background-color: var(--surface-2);
+}
+.thread-mine {
+  align-self: flex-start;
+  background-color: var(--surface-3);
+}
+.thread-meta {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-25) var(--space-100);
+  margin: 0 0 var(--space-50);
+  color: var(--muted);
+  font: var(--caption-2);
+}
+.thread-author {
+  color: var(--text);
+  font: var(--caption-1);
+}
+.thread-body {
+  margin: 0;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}
+.thread-form {
+  margin-block-start: var(--space-300);
+  padding-block-start: var(--space-300);
+  border-block-start: var(--hairline) solid var(--rule-soft);
+}
+
+/* رابط الدعوة: الحقل وزرار النسخ على سطر واحد، وتحت بعض على الموبايل. */
+.copy-link-row {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-100);
+  margin-block: var(--space-100);
+}
+.copy-link-row > input {
+  flex: 1 1 14rem;
+  min-inline-size: 0;
+}
+
+/* رقم صغير فوق الجرس وجنب عنصر القائمة. */
+.count-dot {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-inline-size: 20px;
+  block-size: 20px;
+  padding-inline: var(--space-50);
+  border-radius: var(--radius-pill);
+  background-color: var(--accent-fill);
+  color: var(--accent-text);
+  font: var(--numeral-3);
+}
+.side-item .count-dot {
+  margin-inline-start: auto;
+}
+.bell {
+  position: relative;
+  margin-inline-start: auto;
+}
+.bell ~ .theme-toggle {
+  margin-inline-start: 0;
+}
+.bell > .icon-btn {
+  position: relative;
+}
+.bell .count-dot {
+  position: absolute;
+  inset-block-start: 0;
+  inset-inline-end: 0;
+}
+.bell-panel {
+  position: absolute;
+  inset-block-start: calc(100% + var(--space-75));
+  inset-inline-end: 0;
+  inline-size: min(24rem, calc(100vw - 2 * var(--space-200)));
+  max-block-size: min(28rem, calc(100dvh - 6rem));
+  overflow-y: auto;
+  padding: var(--space-200);
+  background-color: var(--surface-2);
+}
+.bell-list {
+  display: flex;
+  flex-direction: column;
+  margin: 0;
+  padding: var(--space-0);
+  list-style: none;
+}
+.bell-item {
+  display: grid;
+  justify-items: start;
+  gap: var(--space-25);
+  padding-block: var(--space-100);
+}
+.bell-item + .bell-item {
+  border-block-start: var(--hairline) solid var(--rule-soft);
+}
+.bell-unread .cell-main,
+.bell-unread .row-link {
+  color: var(--accent);
+}
+.bell-body {
+  margin: 0;
+  color: var(--muted);
+  font: var(--body-6);
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}
+.notice-excerpt {
+  display: -webkit-box;
+  max-inline-size: 28rem;
+  overflow: hidden;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
+}
+@media (max-width: 719.98px) {
+  .bell-panel {
+    position: fixed;
+    inset-block-start: calc(var(--bar-h) + var(--space-50));
+    inset-inline: var(--space-200);
+    inline-size: auto;
+  }
+}

@@ -1,0 +1,500 @@
+/* ============ الصفحات الداخلية ============ */
+/* ---------- صفحة النظام: الباقات جنبها لوح الأنشطة ---------- */
+.web-system {
+  display: grid;
+  align-items: start;
+  gap: var(--space-400) var(--gutter);
+}
+.web-system > .web-section {
+  padding-block: var(--space-0);
+}
+.web-system-side {
+  display: grid;
+  gap: var(--space-200);
+}
+.web-system .web-filters {
+  margin-block-end: var(--space-200);
+}
+@media (min-width: 960px) {
+  .web-system:has(> .web-system-main):has(> .web-system-side) {
+    grid-template-columns: minmax(0, 8fr) minmax(0, 4fr);
+  }
+  .web-system-side {
+    max-inline-size: 28rem;
+  }
+}
+
+/* ---------- صفحة الباقات: شريط الاختيارات ---------- */
+.web-toolbar {
+  display: grid;
+  gap: var(--space-200);
+  margin-block-end: var(--space-400);
+}
+.web-toolbar-head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-100) var(--space-200);
+}
+.web-toolbar-title {
+  font: var(--heading-4);
+}
+.web-toolbar-filters {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-200) var(--space-500);
+  padding-block-start: var(--space-200);
+  border-block-start: var(--hairline) solid var(--rule-soft);
+}
+
+/* ---------- صفحة التجربة: خط زمني جنبه لوح القواعد ---------- */
+.web-trial {
+  display: grid;
+  align-items: start;
+  gap: var(--space-500) var(--gutter);
+  margin-block-end: var(--space-500);
+}
+.web-trial-steps {
+  display: grid;
+  gap: var(--space-300);
+}
+.web-timeline {
+  display: grid;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.web-timeline > li {
+  position: relative;
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr);
+  gap: var(--space-200);
+  padding-block-end: var(--space-400);
+}
+/* الخط الواصل بين أرقام الخطوات. */
+.web-timeline > li::before {
+  content: '';
+  position: absolute;
+  inset-block: var(--control) 0;
+  inset-inline-start: calc(var(--control) / 2);
+  border-inline-start: var(--hairline) solid var(--rule);
+}
+.web-timeline > li:last-child {
+  padding-block-end: var(--space-0);
+}
+.web-timeline > li:last-child::before {
+  display: none;
+}
+.web-timeline h3 {
+  padding-block-start: var(--space-75);
+  font: var(--heading-6);
+}
+.web-timeline p {
+  max-inline-size: var(--prose-max);
+  margin: var(--space-50) var(--space-0) var(--space-0);
+  color: var(--muted);
+}
+.web-trial-rules {
+  display: grid;
+  gap: var(--space-200);
+}
+.web-checks {
+  display: grid;
+  gap: var(--space-200);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.web-checks > li {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr);
+  gap: var(--space-100);
+  font: var(--body-5);
+}
+.web-checks .icon {
+  margin-block-start: var(--space-25);
+  color: var(--accent);
+}
+@media (min-width: 960px) {
+  .web-trial {
+    grid-template-columns: minmax(0, 7fr) minmax(0, 5fr);
+  }
+}
+
+/* ---------- صفوف الباقات جوه لوح (صفحة النظام) ---------- */
+.web-planlist {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.web-planlist-row {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  align-items: baseline;
+  gap: var(--space-50) var(--space-200);
+  padding-block: var(--space-200);
+  border-block-end: var(--hairline) solid var(--rule-soft);
+}
+.web-planlist-row:first-child {
+  padding-block-start: var(--space-0);
+}
+.web-planlist-row > * {
+  margin: 0;
+}
+.web-planlist-name {
+  font: var(--heading-5);
+}
+.web-planlist-text {
+  grid-area: 2 / 1;
+  color: var(--muted);
+  font: var(--body-5);
+}
+.web-planlist-price {
+  grid-area: 1 / 2;
+  justify-self: end;
+  font: var(--body-5);
+}
+.web-planlist-price .numeral {
+  font: var(--figure-4);
+}
+.web-planlist-link {
+  grid-area: 2 / 2;
+  justify-self: end;
+  font: var(--body-5);
+}
+@media (min-width: 960px) {
+  .web-planlist-row {
+    grid-template-columns: minmax(0, 3fr) minmax(0, 4fr) minmax(0, 3fr) minmax(0, 3fr);
+    column-gap: var(--gutter);
+  }
+  .web-planlist-text,
+  .web-planlist-price,
+  .web-planlist-link {
+    grid-area: auto;
+  }
+}
+
+/* ---------- الباقات: لوح لكل باقة ---------- */
+.web-plans {
+  display: grid;
+  gap: var(--gutter);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.web-plan {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-300);
+  min-inline-size: 0;
+}
+.web-plan-title {
+  font: var(--heading-5);
+}
+.web-plan-activity {
+  margin: var(--space-25) var(--space-0) var(--space-0);
+  color: var(--muted);
+  font: var(--body-6);
+}
+.web-plan-none {
+  margin: 0;
+  color: var(--muted);
+  font: var(--body-5);
+}
+.web-plan-rows {
+  margin: 0;
+  border-block-start: var(--hairline) solid var(--rule);
+}
+.web-plan-row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: var(--space-0) var(--space-200);
+  padding-block: var(--space-75);
+  border-block-end: var(--hairline) solid var(--rule-soft);
+}
+.web-plan-row dt {
+  color: var(--muted);
+  font: var(--body-6);
+}
+.web-plan-row dd {
+  margin: 0;
+  font: var(--body-5);
+}
+.web-plan-row dd .numeral {
+  font: var(--numeral-1);
+}
+.web-plan-row-off dd {
+  color: var(--muted);
+}
+.web-plan-action {
+  margin-block-start: auto;
+}
+@media (min-width: 960px) {
+  .web-plans {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+  }
+  .web-plans[data-count='1'] {
+    grid-template-columns: minmax(0, 28rem);
+  }
+  .web-plans[data-count='2'] {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+
+/* جدول المقارنة: الجدول بيتمرر جوه حاويته لو الباقات كتير، والصفحة ثابتة. */
+.web-compare {
+  display: grid;
+  gap: var(--space-200);
+  min-inline-size: 0;
+  overflow-x: auto;
+}
+.web-compare thead th {
+  color: var(--text);
+  font: var(--body-1);
+}
+/* في وضع القايمة الجدول بيبقى block، فعنوانه لازم ياخد العرض كله بدل ما يتكسر كلمة كلمة. */
+@media (max-width: 719.98px) {
+  .public-main .table-stack .table-caption {
+    display: block;
+  }
+}
+
+/* ---------- روابط التصفية: نص عادي، الحالي بوزن أتقل وخط تحته ---------- */
+.web-filters ul {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-50) var(--space-200);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.web-filters-label {
+  margin: var(--space-0) var(--space-0) var(--space-50);
+  color: var(--muted);
+  font: var(--body-6);
+}
+.web-filters a {
+  display: inline-flex;
+  align-items: center;
+  min-block-size: var(--control-sm);
+  color: var(--text);
+  font: var(--body-3);
+  text-decoration-line: none;
+}
+.web-filters a:hover {
+  color: var(--accent);
+}
+.web-filters a[aria-current='true'] {
+  font-weight: var(--weight-semibold);
+  text-decoration-line: underline;
+  text-decoration-thickness: 2px;
+  text-underline-offset: 6px;
+}
+
+/* ---------- المعرض: بيظهر بس لما المالك يحط صور. شبكة بزوايا قايمة وتعليق تحت خط ---------- */
+.web-gallery {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: var(--space-400) var(--gutter);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.web-gallery-item {
+  display: grid;
+  gap: var(--space-100);
+  margin: 0;
+}
+.web-gallery-photo {
+  display: block;
+  inline-size: 100%;
+  block-size: auto;
+  aspect-ratio: 1 / 1;
+  object-fit: cover;
+}
+.web-gallery-photo.photo-missing {
+  background: var(--rule-soft);
+}
+.web-gallery-item figcaption {
+  padding-block-start: var(--space-75);
+  border-block-start: var(--hairline) solid var(--rule);
+  font: var(--body-6);
+}
+@media (min-width: 960px) {
+  .web-gallery {
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+  }
+  .web-gallery[data-count='3'],
+  .web-gallery[data-count='6'] {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+  }
+  .web-gallery[data-count='2'] {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+  .web-gallery[data-count='1'] {
+    grid-template-columns: minmax(0, 24rem);
+  }
+}
+
+/* ---------- الأسئلة: details أصلي، والعلامة مرسومة (زائد بيبقى ناقص لما السؤال يتفتح)، وخط شعري بين كل سؤال ---------- */
+.web-faq {
+  max-inline-size: var(--prose-max);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.web-faq > li {
+  border-block-end: var(--hairline) solid var(--rule-soft);
+}
+.web-faq summary {
+  position: relative;
+  padding-block: var(--space-200);
+  padding-inline-end: var(--space-500);
+  font: var(--title-2);
+  list-style: none;
+  cursor: pointer;
+}
+.web-faq summary::-webkit-details-marker {
+  display: none;
+}
+.web-faq summary::before,
+.web-faq summary::after {
+  content: '';
+  position: absolute;
+  background-color: var(--text);
+}
+.web-faq summary::before {
+  inset-block-end: calc(var(--space-200) + 0.8125rem);
+  inset-inline-end: var(--space-50);
+  inline-size: 0.875rem;
+  block-size: var(--hairline);
+}
+.web-faq summary::after {
+  inset-block-end: calc(var(--space-200) + 0.375rem);
+  inset-inline-end: calc(var(--space-50) + 0.40625rem);
+  inline-size: var(--hairline);
+  block-size: 0.875rem;
+  transition: opacity var(--dur-1) var(--ease-out);
+}
+.web-faq details[open] > summary::after {
+  opacity: 0;
+}
+.web-faq > li:first-child summary {
+  padding-block-start: var(--space-0);
+}
+.web-faq summary:hover {
+  color: var(--accent);
+}
+.web-faq details > p {
+  margin: var(--space-0) var(--space-0) var(--space-200);
+  color: var(--muted);
+}
+/* مقارنة باقتين على الموبايل: جدول حقيقي من تلات أعمدة ضيقة بدل مجموعة لكل بند. */
+@media (max-width: 719.98px) {
+  .web-compare-fit .table th,
+  .web-compare-fit .table td {
+    font: var(--body-5);
+  }
+  .web-compare-fit .table thead th {
+    font: var(--body-2);
+  }
+  .web-compare-fit .table {
+    table-layout: fixed;
+  }
+  .web-compare-fit .table th,
+  .web-compare-fit .table td,
+  .web-compare-fit .table th:last-child,
+  .web-compare-fit .table td:last-child {
+    inline-size: 35%;
+    padding-inline: var(--space-0) var(--space-100);
+    overflow-wrap: anywhere;
+    white-space: normal;
+  }
+  .web-compare-fit .table th:first-child,
+  .web-compare-fit .table td:first-child {
+    inline-size: 30%;
+  }
+  .web-compare-fit .table .btn {
+    inline-size: 100%;
+    min-block-size: var(--control);
+    padding: var(--space-50) var(--space-75);
+    font: var(--body-5);
+    font-weight: var(--weight-semibold);
+    white-space: normal;
+  }
+}
+
+/* ---------- صفحة مش موجودة ---------- */
+.web-missing {
+  display: grid;
+  align-content: center;
+  min-block-size: 70dvh;
+  background-image: var(--grad-page);
+}
+.web-missing .error-page {
+  justify-items: center;
+  gap: var(--space-200);
+  padding-block: var(--space-800);
+  text-align: center;
+}
+.web-missing .error-page-code {
+  color: var(--accent);
+}
+.web-missing .error-page-actions {
+  justify-content: center;
+}
+.web-plan-trial > p {
+  margin: 0;
+  color: var(--accent);
+  font: var(--body-5);
+}
+/* الأسئلة: كل سؤال لوح بيتفتح. */
+.web-faq {
+  display: grid;
+  gap: var(--space-100);
+  max-inline-size: none;
+}
+.web-faq > li {
+  padding-inline: var(--space-300);
+  border: var(--hairline) solid var(--rule);
+  border-radius: var(--radius-md);
+  background-color: var(--surface);
+  background-image: var(--grad-panel);
+}
+.web-faq > li:first-child summary {
+  padding-block-start: var(--space-200);
+}
+.web-faq summary::before,
+.web-faq summary::after {
+  background-color: var(--accent);
+}
+/* روابط التصفية: كبسولات، الاختيار الحالي بسطح أفتح وخط إبراز. */
+.web-filters a {
+  padding-inline: var(--space-200);
+  border: var(--hairline) solid var(--rule);
+  border-radius: var(--radius-pill);
+  font: var(--body-6);
+  transition:
+    color var(--dur-1) var(--ease-out),
+    border-color var(--dur-1) var(--ease-out);
+}
+.web-filters ul {
+  gap: var(--space-75);
+}
+.web-filters a[aria-current='true'] {
+  border-color: var(--accent);
+  background-color: var(--surface-2);
+  text-decoration-line: none;
+}
+.web-planlist-row,
+.web-planlist-row:first-child {
+  padding: var(--space-200) var(--space-300);
+}
+.web-planlist-row:last-child {
+  border-block-end: 0;
+}
+.web-gallery-photo {
+  border-radius: var(--radius-md);
+}

@@ -1,3 +1,4 @@
+import { UNKNOWN_DEVICE, deviceLabel } from './account-security.ts'
 import { EMPTY, formatDate } from './format.ts'
 
 // أسماء أحداث سجل التدقيق بالعربي. الأكواد نفسها (auth.login...) هي المرجع في الباك (backend/src).
@@ -34,6 +35,19 @@ export const AUDIT_ACTION_LABELS: Record<string, string> = {
   'platform_user.enabled': 'إعادة تفعيل مستخدم منصة',
   'export.companies': 'تصدير الشركات CSV',
   'export.renewals': 'تصدير التجديدات CSV',
+  'member.invited': 'دعوة عضو',
+  'member.invitation_renewed': 'رابط دعوة جديد لعضو',
+  'member.invitation_canceled': 'سحب دعوة عضو',
+  'member.joined': 'عضو قبل الدعوة وانضم',
+  'tenant.created_by_staff': 'إنشاء شركة من المنصة',
+  'tenant.owner_invitation_renewed': 'رابط دعوة جديد لصاحب الشركة',
+  'support.ticket_opened': 'فتح طلب',
+  'support.ticket_answered': 'رد المنصة على طلب',
+  'support.ticket_closed': 'قفل طلب',
+  'announcement.published': 'نشر إعلان',
+  'announcement.edited': 'تعديل إعلان',
+  'announcement.ended': 'إيقاف إعلان',
+  'announcement.deleted': 'مسح إعلان',
   'member.role_changed': 'تغيير دور عضو',
   'member.disabled': 'تعطيل عضو',
   'member.enabled': 'إعادة تفعيل عضو',
@@ -88,6 +102,8 @@ const TARGET_LABELS: Readonly<Record<string, string>> = {
   site_setting: 'محتوى الموقع',
   site_media: 'صورة في مكتبة الموقع',
   session: 'جلسة',
+  ticket: 'طلب',
+  announcement: 'إعلان',
   export: 'تصدير',
 }
 
@@ -105,6 +121,10 @@ const DETAIL_KEYS: Readonly<Record<string, string>> = {
   field: 'الحقل',
   cleared: 'اتمسح',
   revoked: 'جلسات اتلغت',
+  kind: 'النوع',
+  level: 'الأهمية',
+  everyone: 'لكل الشركات',
+  ownerId: 'معرّف صاحب الشركة',
   productCode: 'النظام',
   planCode: 'الباقة',
   days: 'الأيام',
@@ -126,6 +146,8 @@ const DETAIL_KEYS: Readonly<Record<string, string>> = {
   mode: 'الطريقة',
   fromPlanCode: 'من باقة',
   toPlanCode: 'إلى باقة',
+  title: 'العنوان',
+  search: 'البحث',
 }
 
 const DETAIL_VALUES: Readonly<Record<string, string>> = {
@@ -152,11 +174,21 @@ const DETAIL_VALUES: Readonly<Record<string, string>> = {
   'platform_user.disable': 'تعطيل مستخدم منصة',
   'platform_user.enable': 'إعادة تفعيل مستخدم منصة',
   'platform_user.reset_mfa': 'إلغاء التحقق بخطوتين لمستخدم منصة',
+  question: 'سؤال',
+  technical: 'مشكلة فنية',
+  renewal: 'تجديد اشتراك',
+  upgrade: 'ترقية باقة',
+  info: 'عادي',
+  important: 'مهم',
   all: 'الكل',
   days: 'بعدد أيام',
   until: 'لتاريخ محدد',
   missing_end_date: 'من غير تاريخ انتهاء',
-  // أسماء حقول بيانات التواصل في `fields`.
+  // أسماء حقول الإعلان وبيانات التواصل في `fields`.
+  title: 'العنوان',
+  body: 'النص',
+  level: 'الأهمية',
+  endsAt: 'المدة',
   email: 'البريد الإلكتروني',
   phone: 'التليفون',
   city: 'المدينة',
@@ -187,6 +219,8 @@ export interface AuditDetail {
   label: string
   raw: boolean
   value: string
+  /** القيمة الكاملة لو المعروض مختصر. */
+  full?: string
 }
 
 /** تفاصيل الحدث كأزواج «عنوان: قيمة» مقروءة. القيم المعروفة (حالات، أدوار) بالعربي، والباقي زي ما هو. */
@@ -194,7 +228,11 @@ export function auditDetails(metadata: Record<string, unknown> | null | undefine
   if (metadata === null || metadata === undefined || typeof metadata !== 'object') return []
   return Object.entries(metadata).map(([key, value]) => {
     const known = Object.hasOwn(DETAIL_KEYS, key)
-    return { label: known ? (DETAIL_KEYS[key] ?? key) : key, raw: !known, value: detailValue(value) }
+    // نص المتصفح الخام سطرين من الأرقام: «Chrome على Windows» هي المعلومة، والنص الكامل في `full`. برنامج مش معروف
+    // (أداة، سكربت) بيفضل بنصه: ده بالظبط اللي اللي بيراجع السجل محتاج يشوفه.
+    const device = key === 'userAgent' && typeof value === 'string' ? deviceLabel(value) : UNKNOWN_DEVICE
+    const agent = device !== UNKNOWN_DEVICE
+    return { label: known ? (DETAIL_KEYS[key] ?? key) : key, raw: !known, value: agent ? device : detailValue(value), ...(agent && { full: String(value) }) }
   })
 }
 

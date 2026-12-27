@@ -1,15 +1,17 @@
 import type { AuditEntry } from '@axor/contracts'
-import { apiPage } from './client.ts'
+import { listPage } from './list.ts'
 
 // شكل صف سجل التدقيق متعرّف في packages/contracts ومشترك مع الخادم (ADR-0045).
 export type { AuditEntry } from '@axor/contracts'
 
 export const AUDIT_PAGE_SIZE = 50
 
-export interface AuditPageResult {
-  items: AuditEntry[]
-  /** مؤشر الصفحة اللي بعدها، أو null لو دي آخر صفحة. */
-  nextCursor: string | null
+export interface AuditFilters {
+  action: string | null
+  /** شركة واحدة (من ملفها). */
+  tenantId: string | null
+  from: string | null
+  to: string | null
 }
 
 /**
@@ -17,13 +19,5 @@ export interface AuditPageResult {
  * (keyset، ADR-0042): الوقت ثابت مهما بعدنا في السجل، وحدث جديد اتسجّل في النص ما بيكرّرش صف
  * ولا بيفوّت صف زي ما كان بيحصل مع offset.
  */
-export async function listAuditLogs(action: string | null, cursor: string | null): Promise<AuditPageResult> {
-  const query = new URLSearchParams({ limit: String(AUDIT_PAGE_SIZE) })
-  if (action !== null) query.set('action', action)
-  if (cursor !== null) query.set('before', cursor)
-  const page = await apiPage<AuditEntry[], { nextCursor?: string | null } | undefined>(
-    `/admin/audit-logs?${query.toString()}`,
-  )
-  // خادم أقدم ما بيبعتش meta: بنعتبرها آخر صفحة بدل ما نكرر نفس الصفحة.
-  return { items: page.data, nextCursor: page.meta?.nextCursor ?? null }
-}
+export const listAuditLogs = (filters: Partial<AuditFilters>, cursor: string | null) =>
+  listPage<AuditEntry>('/admin/audit-logs', { limit: AUDIT_PAGE_SIZE, ...filters, before: cursor })

@@ -31,6 +31,8 @@ export const users = mysqlTable(
      * and change the password. Cleared by a password change or a password reset.
      */
     mustChangePassword: boolean('must_change_password').notNull().default(false),
+    /** Notifications up to this moment count as read (ADR-0066). Null = never opened the list. */
+    notificationsSeenAt: dateTime('notifications_seen_at'),
     createdAt: createdAt(),
     updatedAt: updatedAt(),
   },

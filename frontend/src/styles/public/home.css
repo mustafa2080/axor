@@ -1,0 +1,610 @@
+/* ============ الرئيسية ============ */
+/* الهيرو: خلفية مشهد بعرض الشريط وفوقها ستارة كحلي، وقدّامها النص (جهة البداية) والروبوت المجسّم 3D (جهة النهاية). */
+/* الهيرو بارتفاع أول شاشة (ناقص شريط التنقل) في حالة التحميل وبعدها: اللي تحته بيتغيّر من غير ما حاجة ظاهرة تتحرك. */
+.web-hero {
+  position: relative;
+  isolation: isolate;
+  overflow: hidden;
+  min-block-size: calc(100dvh - 4rem);
+  border-block-end: var(--hairline) solid var(--rule-soft);
+}
+.web-hero-media {
+  position: absolute;
+  inset: 0;
+  z-index: -2;
+  background-color: var(--bg-deep);
+}
+.web-hero-media::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  background-image: var(--grad-scrim);
+}
+.web-hero-img {
+  display: block;
+  inline-size: 100%;
+  block-size: 100%;
+  object-fit: cover;
+  object-position: 50% 50%;
+  opacity: 0.55;
+}
+.web-hero-img.photo-missing {
+  background-color: var(--surface);
+}
+.web-hero-trace {
+  display: none;
+  position: absolute;
+  inset-block-end: 0;
+  inset-inline-start: 0;
+  z-index: -1;
+  inline-size: 12rem;
+  opacity: 0.6;
+}
+.web-hero-inner {
+  max-inline-size: var(--page-max);
+  margin-inline: auto;
+  padding: var(--space-300) var(--page-pad) var(--space-600);
+}
+/* الروبوت: على الموبايل فوق العنوان بمقاس متواضع؛ من 960px عمود لوحده جهة النهاية. المكان محجوز بنفس
+   المقاس في حالة التحميل، فمفيش حاجة بتتزحزح لما المجسّم يوصل. */
+.web-hero-robot {
+  position: relative;
+  inline-size: min(21rem, 100%);
+  block-size: 22rem;
+  margin-inline: auto;
+  margin-block-end: var(--space-100);
+}
+/* ألواح الهولوجرام اللي الروبوت بيشاور عليها: زينة (aria-hidden). اللوح الرئيسي فيه الأنظمة من الكتالوج، وجنبه
+   لوحين صغيرين بأيقونة خطية وخطين. بتطفو بحركة float. المقاسات ثابتة، فوصول الكتالوج ما بيزحزحش حاجة. */
+.web-hero-holo {
+  position: absolute;
+  z-index: 1;
+  display: grid;
+  justify-items: center;
+  gap: var(--space-75);
+  inline-size: 3.5rem;
+  padding: var(--space-75);
+  border: var(--hairline) solid var(--rule);
+  border-block-start-color: var(--accent);
+  border-radius: var(--radius-sm);
+  background-image: var(--grad-panel);
+  box-shadow: var(--glow-sm);
+  color: var(--accent);
+  pointer-events: none;
+}
+.web-hero-holo > svg {
+  inline-size: 1.5rem;
+  block-size: 1.5rem;
+}
+.web-hero-holo-lines {
+  display: none;
+  inline-size: 100%;
+  block-size: var(--space-75);
+  border-block: var(--hairline) solid var(--field-border);
+  opacity: 0.6;
+}
+.web-hero-holo-main {
+  z-index: 2;
+  inset-block-end: 22%;
+  inset-inline-end: var(--space-0);
+  justify-items: stretch;
+  gap: var(--space-75);
+  inline-size: 8rem;
+  block-size: 6.25rem;
+  padding: var(--space-100);
+  border-radius: var(--radius-md);
+}
+/* الروبوت قدّام اللوح الرئيسي: إيده بتلمس حافة اللوح اللي بيشاور عليه بدل ما اللوح يغطيها. */
+.web-hero-robot > .robot-stage {
+  position: relative;
+  z-index: 1;
+}
+/* على الموبايل اللوح صغير: اسم النظام ونقطة حالته بس. */
+.web-hero-holo-rows .status {
+  overflow: hidden;
+  inline-size: var(--space-100);
+  white-space: nowrap;
+}
+.web-hero-holo-bar {
+  display: flex;
+  align-items: center;
+  gap: var(--space-50);
+}
+.web-hero-holo-bar > span {
+  inline-size: var(--space-50);
+  block-size: var(--space-50);
+  border-radius: var(--radius-pill);
+  background-color: var(--field-border);
+}
+.web-hero-holo-bar > span:first-child {
+  background-color: var(--accent);
+}
+.web-hero-holo-rows {
+  display: grid;
+  gap: var(--space-75);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.web-hero-holo-rows > li {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr) auto;
+  align-items: center;
+  gap: var(--space-75);
+  min-block-size: 2rem;
+  color: var(--accent);
+}
+.web-hero-holo-rows > li > svg {
+  inline-size: 1.25rem;
+  block-size: 1.25rem;
+}
+.web-hero-holo-rows > li[data-open='false'] {
+  color: var(--muted);
+}
+.web-hero-holo-name {
+  color: var(--text);
+  font: var(--body-4);
+}
+.web-hero-holo-rows > li[data-open='false'] .web-hero-holo-name {
+  color: var(--muted);
+}
+.web-hero-holo-rows .status {
+  font: var(--caption-4);
+}
+.web-hero-holo-line {
+  grid-column: 2 / -1;
+  block-size: var(--space-75);
+  border-block: var(--hairline) solid var(--field-border);
+  opacity: 0.6;
+}
+/* هالة ضي ناعمة ورا المساعد: بتفصله عن خلفية الصورة. */
+.web-hero-robot::before {
+  content: '';
+  position: absolute;
+  inset: 0;
+  background-image: var(--grad-halo);
+  pointer-events: none;
+}
+.web-hero-robot > .robot-stage {
+  inline-size: 100%;
+  block-size: 100%;
+  aspect-ratio: auto;
+}
+.web-hero-text {
+  display: grid;
+  justify-items: start;
+  gap: var(--space-200);
+}
+.web-hero h1 {
+  font: var(--display-2);
+  font-size: clamp(var(--text-4xl), 9vw, var(--text-6xl));
+  text-wrap: balance;
+}
+.web-hero h1:focus {
+  outline: none;
+}
+.web-hero-accent {
+  display: block;
+}
+.web-hero-lead {
+  max-inline-size: 34rem;
+  margin: 0;
+  color: var(--muted);
+  font: var(--lead-1);
+}
+.web-hero-actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-200);
+  margin-block-start: var(--space-100);
+}
+.web-hero-login {
+  color: var(--text);
+}
+/* سطر قاعدة التجربة تحت الأزرار. مكانه محجوز بارتفاعه والكتالوج لسه بيحمّل. */
+.web-hero-foot {
+  min-block-size: var(--leading-lg);
+}
+.web-hero-note {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-75);
+  margin: 0;
+  color: var(--muted);
+  font: var(--title-2);
+}
+.web-hero-note > svg {
+  flex: none;
+  color: var(--accent);
+}
+@media (min-width: 960px) {
+  .web-hero {
+    display: grid;
+    align-items: center;
+    min-block-size: min(100dvh - 4rem, 46rem);
+  }
+  .web-hero-holo-lines {
+    display: block;
+  }
+  .web-hero-holo-main {
+    inset-block-end: 4%;
+    inset-inline-end: var(--space-0);
+    gap: var(--space-200);
+    inline-size: 15rem;
+    block-size: 10.5rem;
+    padding: var(--space-200);
+  }
+  .web-hero-holo-rows {
+    gap: var(--space-100);
+  }
+  .web-hero-holo-rows .status {
+    overflow: visible;
+    inline-size: auto;
+  }
+  .web-hero-holo-rows > li {
+    min-block-size: 2.5rem;
+    padding-inline: var(--space-100);
+    border: var(--hairline) solid var(--rule-soft);
+    border-radius: var(--radius-sm);
+  }
+  .web-hero-holo-rows > li[data-open='true'] {
+    border-color: var(--rule);
+    background-color: var(--surface-2);
+  }
+  .web-hero-holo-name {
+    font: var(--body-1);
+  }
+  .web-hero-trace {
+    display: block;
+  }
+  .web-hero-inner {
+    display: grid;
+    grid-template-columns: minmax(0, 34rem) minmax(0, 1fr);
+    align-items: center;
+    column-gap: var(--gutter);
+    inline-size: 100%;
+    padding-block: var(--space-300);
+  }
+  .web-hero-text {
+    grid-column: 1;
+    grid-row: 1;
+  }
+  .web-hero-robot {
+    grid-column: 2;
+    grid-row: 1;
+    justify-self: center;
+    inline-size: min(44rem, 100%, 100dvh - 6rem);
+    block-size: auto;
+    aspect-ratio: 1;
+    margin-block-end: var(--space-0);
+  }
+  .web-hero-loading .web-hero-inner > :not(.web-hero-robot) {
+    grid-column: 1;
+    grid-row: 1;
+  }
+}
+
+/* ---------- الأنظمة: لوح لكل نظام ---------- */
+.web-index {
+  display: grid;
+  gap: var(--gutter);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.web-index-head {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr) auto;
+  align-items: center;
+  gap: var(--space-200);
+}
+.web-index-head > * {
+  margin: 0;
+}
+.web-index-icon,
+.web-why-icon,
+.info-card-icon {
+  display: inline-grid;
+  place-items: center;
+  color: var(--accent);
+}
+.web-index-icon {
+  inline-size: 4rem;
+  block-size: 4rem;
+  border: var(--hairline) solid var(--rule);
+  border-radius: var(--radius-md);
+  background-color: var(--surface-2);
+}
+.web-index-name {
+  font: var(--heading-3);
+}
+.web-index-activities {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-75);
+  padding: 0;
+  list-style: none;
+}
+.web-index-links {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-100) var(--space-300);
+  padding-block-start: var(--space-200);
+  border-block-start: var(--hairline) solid var(--rule-soft);
+}
+/* ---------- «ليه AXOR»: صف أيقونات بينها خطوط شعرية ---------- */
+.web-why {
+  display: grid;
+  gap: var(--space-400);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.web-why > li {
+  position: relative;
+  display: grid;
+  justify-items: start;
+  align-content: start;
+  gap: var(--space-100);
+  padding: var(--space-400) var(--space-300);
+  border: var(--hairline) solid var(--rule);
+  border-radius: var(--radius-md);
+  background-image: var(--grad-panel);
+  transition:
+    transform var(--dur-2) var(--ease-out),
+    border-color var(--dur-2) var(--ease-out),
+    box-shadow var(--dur-2) var(--ease-out);
+}
+/* خط ضي فوق كل كارت، بيبهت ناحية الطرفين. */
+.web-why > li::before {
+  content: '';
+  position: absolute;
+  inset-inline: var(--space-300);
+  inset-block-start: 0;
+  block-size: var(--hairline);
+  background-image: var(--grad-hairline);
+}
+.web-why > li:hover {
+  transform: translateY(calc(-1 * var(--space-50)));
+  border-color: var(--field-border);
+  box-shadow: var(--glow-sm);
+}
+.web-why > li > * {
+  margin: 0;
+}
+.web-why-icon {
+  inline-size: 3.5rem;
+  block-size: 3.5rem;
+  margin-block-end: var(--space-100);
+  border: var(--hairline) solid var(--rule);
+  border-radius: var(--radius-md);
+  background-color: var(--surface-2);
+  box-shadow: var(--glow-sm);
+}
+.web-why-icon > svg {
+  inline-size: 1.75rem;
+  block-size: 1.75rem;
+}
+.web-why h3 {
+  font: var(--heading-6);
+}
+.web-why li > p {
+  max-inline-size: 22rem;
+  color: var(--muted);
+  font: var(--body-5);
+}
+@media (min-width: 720px) {
+  .web-why {
+    grid-template-columns: repeat(auto-fit, minmax(15rem, 1fr));
+    gap: var(--gutter);
+  }
+}
+
+/* ---------- «إزاي تبدأ»: خطوات موصولة بخط ---------- */
+.web-steps {
+  position: relative;
+}
+.web-steps-trace {
+  display: none;
+}
+.web-steps-list {
+  display: grid;
+  gap: var(--space-300);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.web-steps-list > li {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr);
+  align-items: center;
+  gap: var(--space-75) var(--space-200);
+}
+.web-steps-list > li > * {
+  margin: 0;
+}
+.web-steps-list h3 {
+  font: var(--heading-5);
+}
+.web-steps-list p {
+  grid-column: 2;
+  max-inline-size: 26rem;
+  color: var(--muted);
+}
+@media (min-width: 960px) {
+  .web-steps-list {
+    position: relative;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: var(--gutter);
+  }
+  .web-steps-list[data-count='4'] {
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+  }
+  .web-steps-list[data-count='2'] {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+  .web-steps-list > li {
+    grid-template-columns: minmax(0, 1fr);
+    justify-items: center;
+    align-content: start;
+    gap: var(--space-100);
+    text-align: center;
+  }
+  .web-steps-list p {
+    grid-column: auto;
+  }
+  .web-steps-list .web-step-no {
+    margin-block-end: var(--space-200);
+  }
+  /* الخط بيوصل مراكز التلات أرقام (سدس العرض لخمس أسداسه)؛ مع عدد خطوات تاني مفيش خط. */
+  .web-steps:has(> .web-steps-list[data-count='3']) > .web-steps-trace {
+    position: absolute;
+    inset-block-start: var(--space-50);
+    inset-inline: 0;
+    display: block;
+    inline-size: 66.6667%;
+    margin-inline: auto;
+  }
+}
+
+/* ---------- أقسام «صورة ونص» ---------- */
+.web-splits {
+  display: grid;
+  gap: var(--space-700);
+}
+.web-split {
+  display: grid;
+  align-items: center;
+  gap: var(--space-300) var(--space-600);
+}
+.web-split-media {
+  overflow: hidden;
+  border: var(--hairline) solid var(--rule);
+  border-radius: var(--radius-md);
+  background-color: var(--surface);
+}
+.web-split-img {
+  display: block;
+  inline-size: 100%;
+  block-size: auto;
+  aspect-ratio: 3 / 2;
+  object-fit: cover;
+}
+.web-split-text {
+  display: grid;
+  justify-items: start;
+  gap: var(--space-200);
+}
+.web-split-text > * {
+  margin: 0;
+}
+.web-split-text h2 {
+  font: var(--heading-4);
+}
+.web-split-text p {
+  max-inline-size: 30rem;
+  color: var(--muted);
+  font: var(--lead-2);
+}
+@media (min-width: 960px) {
+  .web-split {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+  .web-split[data-flip='true'] > .web-split-media {
+    order: 2;
+  }
+  .web-split-text h2 {
+    font: var(--heading-3);
+  }
+}
+
+/* ---------- الدعوة الأخيرة: شريط كحلي بأسعار الباقات ---------- */
+.web-closing {
+  overflow: hidden;
+  border-block-start: var(--hairline) solid var(--rule-soft);
+  background-image: var(--grad-page);
+}
+.web-closing-inner {
+  display: grid;
+  justify-items: center;
+  gap: var(--space-200);
+  max-inline-size: var(--page-max);
+  margin-inline: auto;
+  padding: var(--space-700) var(--page-pad);
+  text-align: center;
+}
+.web-closing-inner > * {
+  margin: 0;
+}
+.web-closing h2 {
+  font: var(--heading-2);
+}
+.web-closing-rule {
+  color: var(--muted);
+  font: var(--lead-2);
+}
+.web-closing-plans {
+  inline-size: 100%;
+  margin-block: var(--space-300);
+}
+.web-closing-actions {
+  display: grid;
+  justify-items: center;
+  gap: var(--space-200);
+  margin-block-start: var(--space-100);
+}
+.web-prices {
+  display: grid;
+  gap: var(--gutter);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  text-align: start;
+}
+.web-price {
+  display: grid;
+  align-content: start;
+  gap: var(--space-50);
+}
+.web-price > * {
+  margin: 0;
+}
+.web-price-name {
+  font: var(--heading-5);
+}
+.web-price-text {
+  color: var(--muted);
+  font: var(--body-6);
+}
+.web-price-figure {
+  padding-block: var(--space-100);
+  color: var(--muted);
+  font: var(--body-5);
+}
+.web-price-figure .numeral {
+  color: var(--text);
+  font: var(--figure-3);
+}
+.web-price-link {
+  margin-block-start: var(--space-100);
+}
+@media (min-width: 720px) {
+  .web-prices {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+  }
+  .web-prices[data-count='2'] {
+    grid-template-columns: repeat(2, minmax(0, 22rem));
+    justify-content: center;
+  }
+  .web-prices[data-count='1'] {
+    grid-template-columns: minmax(0, 24rem);
+    justify-content: center;
+  }
+}
+@media (min-width: 960px) {
+  .web-closing-inner {
+    padding-block: var(--space-800);
+  }
+}

@@ -37,7 +37,7 @@ import {
   type TenantStatus,
   type UserStatus,
 } from '../schema/index.js';
-import { parseTenantSearch } from '../tenant-search.js';
+import { wordMatch } from '../tenant-search.js';
 import {
   companyContactColumns,
   contactChanges,
@@ -396,10 +396,11 @@ export function createDashboardAdminRepository(
   }
 
   async function renewalsPage(query: RenewalsPageQuery, now: Date, productId: string | undefined): Promise<RenewalsPage> {
-    const page = await db
-      .select({ id: subscriptions.id, at: subscriptions.currentPeriodEnd })
-      .from(subscriptions)
-      .where(and(renewalsWhere(query, now, productId), afterPosition(query.after)))
+    const ids = db.select({ id: subscriptions.id, at: subscriptions.currentPeriodEnd }).from(subscriptions);
+    // The companies table is read only when a company name was typed.
+    const matches = query.search === undefined ? undefined : wordMatch(tenants.name, query.search);
+    const page = await (matches === undefined ? ids : ids.innerJoin(tenants, eq(tenants.id, subscriptions.tenantId)))
+      .where(and(renewalsWhere(query, now, productId), matches, afterPosition(query.after)))
       .orderBy(asc(subscriptions.currentPeriodEnd), asc(subscriptions.id))
       .limit(query.limit + 1);
     const shown = page.slice(0, query.limit);
@@ -876,11 +877,7 @@ export function createDashboardAdminRepository(
 
     /** For the command box: a few companies by name and, when allowed, company users by email prefix. */
     async search(_ctx: PlatformScope, text: string, options: { users: boolean }): Promise<SearchResult> {
-      const search = parseTenantSearch(text);
-      const matches =
-        search.kind === 'words'
-          ? sql`MATCH(${tenants.name}) AGAINST(${search.query} IN BOOLEAN MODE)`
-          : sql`${tenants.name} LIKE ${search.pattern} ESCAPE '!'`;
+      const matches = wordMatch(tenants.name, text);
       const email = text.trim().toLowerCase();
       // An email prefix: an index range on users_email_uq. Shorter than three characters would
       // match too much to be useful, and anything with a space is not an email.
@@ -975,15 +972,22 @@ export function createDashboardAdminRepository(
     async exportRenewals(ctx: PlatformScope, query: RenewalsQuery): Promise<ExportResult<RenewalItem>> {
       const now = clock();
       const productId = await productIdOf(query.productCode);
+      const matches = query.search === undefined ? undefined : wordMatch(tenants.name, query.search);
+      const counted = db.select({ n: countAll }).from(subscriptions);
       const total =
         productId === null
           ? 0
-          : ((await db.select({ n: countAll }).from(subscriptions).where(renewalsWhere(query, now, productId)))[0]?.n ?? 0);
+          : ((
+              await (matches === undefined ? counted : counted.innerJoin(tenants, eq(tenants.id, subscriptions.tenantId))).where(
+                and(renewalsWhere(query, now, productId), matches),
+              )
+            )[0]?.n ?? 0);
       await writeAudit(db, ctx, 'export.renewals', { tenantId: null, type: 'export', id: null }, {
         within: query.within,
         includeOverdue: query.includeOverdue,
         productCode: query.productCode ?? null,
         status: query.status ?? null,
+        search: query.search ?? null,
         rows: Math.min(total, EXPORT_MAX_ROWS),
         truncated: total > EXPORT_MAX_ROWS,
       });

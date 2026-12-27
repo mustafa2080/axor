@@ -19,6 +19,7 @@ import { requirePlatformScope, type PlatformScope } from '../../domain/platform-
 import { createAuthenticate, rateKeyOf } from '../auth/authenticate.js';
 import type { AuthService } from '../auth/auth.service.js';
 import { contactFields, sentFields, staffNoteField } from '../company/contact-schema.js';
+import { searchText } from '../list-filters.js';
 
 // The header row is in Arabic: the files are opened by the platform's staff in a spreadsheet
 // program. The order of the columns is part of the format; the cells stay codes and ISO dates so a
@@ -53,6 +54,8 @@ const renewalFilters = {
     .regex(/^[a-z0-9][a-z0-9_-]{0,49}$/i, 'Invalid product code')
     .optional(),
   status: z.enum(subscriptionStatuses).optional(),
+  /** Company name, by word. */
+  q: searchText,
 };
 const renewalsCursorQuery = z.strictObject({
   ...renewalFilters,
@@ -79,6 +82,7 @@ function filtersOf(query: z.output<typeof renewalsExportQuery>): RenewalsQuery {
     includeOverdue: query.includeOverdue === 'true',
     ...(query.productCode !== undefined && { productCode: query.productCode.toLowerCase() }),
     ...(query.status !== undefined && { status: query.status }),
+    ...(query.q !== undefined && { search: query.q }),
   };
 }
 

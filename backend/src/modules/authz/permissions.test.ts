@@ -36,6 +36,8 @@ const expectedTenant: Record<TenantPrincipal['role'], readonly Permission[]> = {
     'subscription:read',
     'subscription:manage',
     'audit:read',
+    'support:read',
+    'support:write',
   ],
   admin: [
     'tenant:read',
@@ -46,9 +48,11 @@ const expectedTenant: Record<TenantPrincipal['role'], readonly Permission[]> = {
     'users:disable',
     'subscription:read',
     'audit:read',
+    'support:read',
+    'support:write',
   ],
-  member: ['tenant:read', 'users:read', 'subscription:read'],
-  read_only: ['tenant:read', 'subscription:read'],
+  member: ['tenant:read', 'users:read', 'subscription:read', 'support:read', 'support:write'],
+  read_only: ['tenant:read', 'subscription:read', 'support:read'],
 };
 
 const expectedPlatform: Record<PlatformPrincipal['role'], readonly Permission[]> = {
@@ -65,6 +69,8 @@ const expectedPlatform: Record<PlatformPrincipal['role'], readonly Permission[]>
     'platform:users:manage',
     'platform:settings:read',
     'platform:export',
+    'platform:support:manage',
+    'platform:announcements:manage',
   ],
   admin: [
     'platform:tenants:read',
@@ -78,8 +84,10 @@ const expectedPlatform: Record<PlatformPrincipal['role'], readonly Permission[]>
     'platform:tenant-data:access',
     'platform:settings:read',
     'platform:export',
+    'platform:support:manage',
+    'platform:announcements:manage',
   ],
-  support: ['platform:tenants:read', 'platform:subscriptions:read', 'platform:users:read'],
+  support: ['platform:tenants:read', 'platform:subscriptions:read', 'platform:users:read', 'platform:support:manage'],
 };
 
 const allPermissions: readonly Permission[] = [...tenantPermissions, ...platformPermissions];

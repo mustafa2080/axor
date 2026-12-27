@@ -1,0 +1,106 @@
+/*
+ * ============ طبقة العمق 3D (ADR-0067) ============
+ * كل المنظور والدوران بتاع الواجهة هنا بس: ميل الكروت مع الماوس (lib/tilt.ts)، دخول الصفحات والنوافذ من عمق، زرار
+ * بينزل مع الضغط، ونواة الـ AI. الجداول والنماذج والنصوص الطويلة عمرها ما بتميل. كله transform وopacity (كارت
+ * الشاشة بس)، و«تقليل الحركة» بيوقفه كله (index.css).
+ */
+
+/* الكارت بيميل ناحية الماوس، وضي خفيف بيمشي معاه (فكرة Magic Card من Magic UI)، والأيقونة طايرة فوق سطحه. */
+[data-tilt] {
+  /* lib/tilt.ts بيكتب القيم الحقيقية على الكارت نفسه. */
+  --tilt-x: 0deg;
+  --tilt-y: 0deg;
+  --sheen-x: 50%;
+  --sheen-y: 50%;
+  transform-style: preserve-3d;
+  transition:
+    transform var(--dur-2) var(--ease-out),
+    border-color var(--dur-2) var(--ease-out),
+    background-color var(--dur-2) var(--ease-out),
+    box-shadow var(--dur-2) var(--ease-out);
+}
+[data-tilt='on'] {
+  background-image: var(--grad-sheen);
+  background-position: var(--sheen-x) var(--sheen-y);
+  background-size: 200% 200%;
+  box-shadow: var(--elev-1);
+  transform: perspective(var(--persp)) rotateX(var(--tilt-x)) rotateY(var(--tilt-y));
+  transition:
+    transform var(--dur-1) var(--ease-out),
+    border-color var(--dur-2) var(--ease-out),
+    background-color var(--dur-2) var(--ease-out),
+    box-shadow var(--dur-2) var(--ease-out);
+}
+[data-tilt] > :is(.kpi-icon, .info-card-icon, .world-card-icon) {
+  transition: transform var(--dur-2) var(--ease-out);
+}
+[data-tilt='on'] > :is(.kpi-icon, .info-card-icon, .world-card-icon) {
+  transform: translateZ(var(--space-400));
+}
+
+/* الزرار بينزل لجوه مع الضغط. */
+.btn:active:not(:disabled, [aria-disabled='true']),
+.icon-btn:active {
+  transform: scale(0.97);
+}
+
+/* لوحات التحكم: رأس الصفحة والأقسام بتقوم من ميل خفيف أول ما الصفحة تتفتح. 300ms ومن غير تأخير: مفيش داتا بتستنى. */
+.shell-main .page-header,
+.shell-main .section,
+.auth-card,
+.modal[open] {
+  animation: settle var(--dur-2) var(--ease-out);
+}
+@keyframes settle {
+  from {
+    opacity: 0;
+    transform: perspective(var(--persp)) translateY(var(--space-200)) rotateX(var(--rise));
+  }
+}
+
+/*
+ * نواة الـ AI (شريط التنقل وقائمة الموبايل): جيروسكوب بـ CSS بس، تلات حلقات متعامدة حوالين نواة. كانت مشهد WebGL
+ * لوحدها، وكل سياق WebGL زيادة بيقرّب المتصفح من الحد اللي بيقفل عنده المشاهد التانية.
+ */
+.ai-orb {
+  position: relative;
+  display: block;
+  flex: none;
+  inline-size: var(--control);
+  block-size: var(--control);
+  perspective: var(--persp-near);
+}
+.ai-orb-spin {
+  position: absolute;
+  inset: 12%;
+  transform-style: preserve-3d;
+  animation: orbit var(--dur-orbit) linear infinite;
+}
+.ai-orb-spin > i {
+  position: absolute;
+  inset: 0;
+  border: var(--line-glow) solid var(--accent);
+  border-radius: var(--radius-pill);
+}
+.ai-orb-spin > i:nth-child(2) {
+  transform: rotateY(90deg);
+}
+.ai-orb-spin > i:nth-child(3) {
+  transform: rotateX(90deg);
+}
+.ai-orb::after {
+  content: '';
+  position: absolute;
+  inset: 38%;
+  border-radius: var(--radius-pill);
+  background-color: var(--accent);
+  box-shadow: var(--glow-sm);
+}
+@keyframes orbit {
+  from {
+    transform: rotateX(-20deg) rotateY(0deg);
+  }
+  to {
+    transform: rotateX(-20deg) rotateY(360deg);
+  }
+}

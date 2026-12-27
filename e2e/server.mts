@@ -26,6 +26,8 @@ import { createCatalogRepository } from '../backend/src/database/repositories/ca
 import { createCompanyProfileRepository } from '../backend/src/database/repositories/company-profile.repository.js';
 import { createDashboardAdminRepository } from '../backend/src/database/repositories/dashboard-admin.repository.js';
 import { createMembersRepository } from '../backend/src/database/repositories/members.repository.js';
+import { createSupportRepository } from '../backend/src/database/repositories/support.repository.js';
+import { createSupportAdminRepository } from '../backend/src/database/repositories/support-admin.repository.js';
 import { createOverviewAdminRepository } from '../backend/src/database/repositories/overview-admin.repository.js';
 import { createPlatformUsersAdminRepository } from '../backend/src/database/repositories/platform-users-admin.repository.js';
 import { createSiteSettingsRepository } from '../backend/src/database/repositories/site-settings.repository.js';
@@ -237,6 +239,8 @@ const app = buildApp(env, {
   catalogAdmin: createCatalogAdminRepository(db),
   subscriptions: createSubscriptionsRepository(db, { timeZone: env.PLATFORM_TIME_ZONE }),
   auditAdmin: createAuditAdminRepository(db),
+  support: createSupportRepository(db),
+  supportAdmin: createSupportAdminRepository(db),
   members: createMembersRepository(db),
   tenantsAdmin: createTenantsAdminRepository(db),
   overviewAdmin: createOverviewAdminRepository(db),

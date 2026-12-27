@@ -1,26 +1,28 @@
+import type { ReactNode } from 'react'
 import { DateTimeText } from '../components/Value.tsx'
-import { useEffect, useState } from 'react'
 import { listAuditLogs } from '../api/audit.ts'
 import type { AuditEntry } from '../api/audit.ts'
-import { DataTable, EmptyState, ErrorNote, Loading, PageHeader, Pager, Section, Select, Status } from '../components/ui.tsx'
+import { DayRangeFields, FilterBar, NoMatch, SelectField } from '../components/FilterBar.tsx'
+import { DataTable, EmptyState, PageHeader, Pager, Section, Status } from '../components/ui.tsx'
 import type { Column } from '../components/ui.tsx'
+import { LoadGate } from '../dashboard/parts.tsx'
+import { useLoad } from '../dashboard/useLoad.ts'
 import { AUDIT_ACTIONS, auditActionLabel, auditDetails, auditTargetLabel, isWarningAction } from '../lib/audit-labels.ts'
 import { isMissing } from '../lib/format.ts'
-import { errorMessage } from '../lib/labels.ts'
+import { byDay, byId, byOption } from '../lib/list-filters.ts'
+import { useCursorTrail } from '../lib/useCursorTrail.ts'
+import { useFilters } from '../lib/useFilters.ts'
 import '../app-screens.css'
 
-type State =
-  | { status: 'loading' }
-  | { status: 'error'; message: string }
-  | { status: 'ready'; items: AuditEntry[]; nextCursor: string | null }
-
-async function fetchPage(filter: string | null, cursor: string | null): Promise<State> {
-  try {
-    const page = await listAuditLogs(filter, cursor)
-    return { status: 'ready', items: Array.isArray(page.items) ? page.items : [], nextCursor: page.nextCursor }
-  } catch (error) {
-    return { status: 'error', message: errorMessage(error) }
-  }
+/** الهدف، وتحته نوعه، وتحته الشركة لو الحدث على شركة (والهدف نفسه مش هو الشركة). */
+function OnCompany({ item, main, children }: { item: AuditEntry; main: ReactNode; children?: ReactNode }) {
+  return (
+    <span className="cell-wrap cell-stack">
+      {main}
+      {children === undefined || children === null ? null : <span className="cell-sub">{children}</span>}
+      {isMissing(item.tenantName) || item.targetType === 'tenant' ? null : <bdi className="cell-sub">{item.tenantName}</bdi>}
+    </span>
+  )
 }
 
 const columns: readonly Column<AuditEntry>[] = [
@@ -41,13 +43,14 @@ const columns: readonly Column<AuditEntry>[] = [
         <span className="muted">{isMissing(item.actorUserId) ? 'النظام' : 'حساب محذوف'}</span>
       ),
   },
-  { key: 'tenant', header: 'الشركة', cell: (item) => (isMissing(item.tenantName) ? <span className="muted">من غير شركة</span> : item.tenantName) },
   {
     key: 'target',
-    header: 'الهدف',
+    header: 'على',
     cell: (item) => {
       const target = auditTargetLabel(item.targetType)
-      if (target === null) return <span className="muted">من غير هدف</span>
+      if (target === null) return <OnCompany item={item} main={<span className="muted">من غير هدف</span>} />
+      // دخول أو تغيير كلمة سر: المنفّذ هو نفسه الهدف، فمش بنكرّر بريده.
+      if (item.targetType === 'user' && !isMissing(item.actorUserId) && item.targetId === item.actorUserId) return <OnCompany item={item} main={<span className="muted">حسابه</span>} />
       const kind = (
         <>
           {target.text}
@@ -58,16 +61,15 @@ const columns: readonly Column<AuditEntry>[] = [
       // من غيره: النوع، وتحته أول 8 حروف من رقمه.
       const label = typeof item.targetLabel === 'string' && item.targetLabel.trim() !== '' ? item.targetLabel : null
       return (
-        <span className="cell-stack">
-          {label === null ? <span>{kind}</span> : <bdi>{label}</bdi>}
+        <OnCompany item={item} main={label === null ? <span>{kind}</span> : <bdi>{label}</bdi>}>
           {label !== null ? (
-            <span className="cell-sub">{kind}</span>
+            kind
           ) : isMissing(item.targetId) ? null : (
-            <span className="cell-sub">
+            <>
               رقم <span className="code-text">{String(item.targetId).slice(0, 8)}</span>
-            </span>
+            </>
           )}
-        </span>
+        </OnCompany>
       )
     },
   },
@@ -78,10 +80,10 @@ const columns: readonly Column<AuditEntry>[] = [
       const details = auditDetails(item.metadata)
       if (details.length === 0) return <span className="muted">من غير تفاصيل</span>
       return (
-        <span className="audit-text">
+        <span className="cell-wrap audit-text">
           {details.map((detail, index) => (
             <span key={index} className="audit-detail">
-              {detail.raw ? <span className="code-text">{detail.label}</span> : detail.label}: <bdi>{detail.value}</bdi>
+              {detail.raw ? <span className="code-text">{detail.label}</span> : detail.label}: <bdi dir={detail.full === undefined ? undefined : 'rtl'} title={detail.full}>{detail.value}</bdi>
             </span>
           ))}
         </span>
@@ -90,111 +92,59 @@ const columns: readonly Column<AuditEntry>[] = [
   },
 ]
 
-/** جدول سجل التدقيق: الوقت أول عمود (هو اسم الصف)، ثم الحدث والمنفّذ والشركة والهدف والتفاصيل. */
+/** جدول سجل التدقيق: الوقت أول عمود (هو اسم الصف)، ثم الحدث والمنفّذ والهدف بشركته والتفاصيل. */
 export function AuditTable({ items }: { items: readonly AuditEntry[] }) {
   return <DataTable caption="أحداث السجل" columns={columns} rows={items} rowKey={(item) => item.id} />
 }
 
+const FILTERS = { action: byOption(AUDIT_ACTIONS), company: byId, from: byDay, to: byDay }
+const ACTIONS = AUDIT_ACTIONS.map((action) => ({ value: action, label: auditActionLabel(action) }))
+
 /**
- * سجل التدقيق لموظفي المنصة (قراءة فقط): مين عمل إيه، على مين، ومتى. التنقل بمؤشر (keyset، ADR-0042):
- * «التالي» بمؤشر الصفحة، و«السابق» بيرجع لمؤشر الصفحة اللي قبلها من القائمة المحفوظة.
+ * سجل التدقيق (للمالك والمدير، قراءة فقط)، بفلتر نوع الحدث والأيام، وشركة واحدة لما نيجي من ملفها. التنقل بمؤشر
+ * (keyset، ADR-0042) مش بترقيم: «التالي» بمؤشر الصفحة، و«السابق» بيرجع لمؤشر الصفحة اللي قبلها من القائمة المحفوظة.
  */
 export function AuditPage() {
-  const [filter, setFilter] = useState<string | null>(null)
-  // مؤشرات الصفحات اللي فاتت: آخر عنصر هو مؤشر الصفحة المعروضة (null = الصفحة الأولى).
-  const [trail, setTrail] = useState<(string | null)[]>([null])
-  const [state, setState] = useState<State>({ status: 'loading' })
-  const [version, setVersion] = useState(0)
-  const [paging, setPaging] = useState(false)
-  const cursor = trail[trail.length - 1] ?? null
-
-  useEffect(() => {
-    let active = true
-    void fetchPage(filter, cursor).then((next) => {
-      if (!active) return
-      setState(next)
-      setPaging(false)
-    })
-    return () => {
-      active = false
-    }
-  }, [filter, cursor, version])
-
-  const page = trail.length
+  const { values, key, active, set, clear } = useFilters(FILTERS)
+  const trail = useCursorTrail(key)
+  const list = useLoad(`${key}|${trail.cursor ?? ''}`, () => listAuditLogs({ action: values.action, tenantId: values.company, from: values.from, to: values.to }, trail.cursor))
+  const page = list.state.status === 'ready' ? list.state.data : null
+  const company = page?.items.find((item) => !isMissing(item.tenantName))?.tenantName
 
   return (
     <>
       <PageHeader title="سجل التدقيق" text="كل عملية حساسة على المنصة: مين عملها، على مين، وإمتى. السجل للقراءة بس." />
 
       <Section wide>
-      <div className="toolbar">
-        <div className="toolbar-field">
-          <label htmlFor="audit-action">نوع الحدث</label>
-          <Select
-            id="audit-action"
-            value={filter ?? ''}
-            onChange={(event) => {
-              const value = event.target.value
-              setState({ status: 'loading' })
-              setTrail([null])
-              setFilter(value === '' ? null : value)
-            }}
-          >
-            <option value="">الكل</option>
-            {AUDIT_ACTIONS.map((action) => (
-              <option key={action} value={action}>
-                {auditActionLabel(action)}
-              </option>
-            ))}
-          </Select>
-        </div>
-      </div>
+        <FilterBar active={active} shown={page?.items.length ?? null} onClear={clear}>
+          <SelectField id="audit-action" label="نوع الحدث" all="كل الأحداث" value={values.action} options={ACTIONS} onChange={(action) => set({ action })} />
+          <DayRangeFields id="audit" from={values.from} to={values.to} onChange={set} />
+          {values.company === null ? null : (
+            <button type="button" className="btn btn-small toolbar-tag" onClick={() => set({ company: null })}>
+              {company === undefined ? 'شركة واحدة' : <bdi>{company}</bdi>}
+              <span className="toolbar-tag-off"> · كل الشركات</span>
+            </button>
+          )}
+        </FilterBar>
 
-      {state.status === 'loading' ? <Loading shape="table" /> : null}
-      {state.status === 'error' ? (
-        <div className="page-error">
-          <ErrorNote message={state.message} />
-          <button type="button" className="btn" onClick={() => setVersion((v) => v + 1)}>
-            إعادة المحاولة
-          </button>
-        </div>
-      ) : null}
-
-      {state.status === 'ready' && state.items.length === 0 && page === 1 ? (
-        <EmptyState
-          title={filter === null ? 'مفيش أحداث لسه' : 'مفيش أحداث من النوع ده'}
-          text={filter === null ? 'أي عملية حساسة على المنصة هتتسجّل هنا بوقتها ومين عملها.' : 'اختار نوع تاني من الفلتر، أو اعرض كل الأحداث.'}
-        />
-      ) : null}
-
-      {state.status === 'ready' && (state.items.length > 0 || page > 1) ? (
-        <div className="page-table">
-          <AuditTable items={state.items} />
-          {page > 1 || state.nextCursor !== null ? (
-            <Pager
-              label="التنقل بين صفحات السجل"
-              busy={paging}
-              onPrevious={
-                page > 1
-                  ? () => {
-                      setPaging(true)
-                      setTrail((current) => current.slice(0, -1))
-                    }
-                  : undefined
-              }
-              onNext={
-                state.nextCursor !== null
-                  ? () => {
-                      const next = state.nextCursor
-                      setPaging(true)
-                      setTrail((current) => [...current, next])
-                    }
-                  : undefined
-              }
-            />
-          ) : null}
-        </div>
-      ) : null}
+        <LoadGate state={list.state} retry={list.retry}>
+          {({ items, nextCursor }) =>
+            items.length === 0 && trail.isFirst ? (
+              active ? (
+                <NoMatch onClear={clear} />
+              ) : (
+                <EmptyState title="مفيش أحداث لسه" text="أي عملية حساسة على المنصة هتتسجّل هنا بوقتها ومين عملها." />
+              )
+            ) : (
+              <div className="page-table">
+                <AuditTable items={items} />
+                {trail.isFirst && nextCursor === null ? null : (
+                  <Pager label="التنقل بين صفحات السجل" busy={list.refreshing} onPrevious={trail.previous} onNext={trail.next(nextCursor)} />
+                )}
+              </div>
+            )
+          }
+        </LoadGate>
       </Section>
     </>
   )

@@ -4,7 +4,7 @@ export const SEARCH_MAX = 100
 
 /** نص البحث اللي بيتبعت للخادم في `q` (من 1 لـ 100 حرف). null يعني من غير بحث، والباراميتر ما بيتبعتش. */
 export function searchQuery(raw: string): string | null {
-  const text = raw.trim().replace(/\s+/g, ' ')
+  const text = raw.replace(/[\s\p{Cc}]+/gu, ' ').trim()
   if (text === '') return null
   return text.slice(0, SEARCH_MAX)
 }

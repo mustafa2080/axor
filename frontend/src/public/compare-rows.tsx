@@ -8,7 +8,7 @@ import { FEATURE_STATE, featureLabel, formatCount, limitTitle } from '../lib/pla
 import type { CodeLabel } from '../lib/plan-labels.ts'
 import { planActivityName } from '../lib/public-catalog.ts'
 import { priceView } from '../lib/public-plans.ts'
-import { PlanAction } from './parts.tsx'
+import { PlanAction } from './plan-parts.tsx'
 
 export interface CompareRow {
   key: string

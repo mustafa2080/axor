@@ -595,6 +595,104 @@ export interface AdminProduct {
   plans: AdminPlan[];
 }
 
+// ---------------------------------------------------------------------------------------------
+// Invitations, requests, notices and notifications (ADR-0066)
+// ---------------------------------------------------------------------------------------------
+
+/** The link is in this answer only: the server keeps its digest. */
+export interface InvitationLink {
+  link: string;
+  expiresAt: string;
+}
+/** POST /members/invitations, POST /members/:id/invitation */
+export interface MemberInvitation extends InvitationLink {
+  member: Member;
+}
+/** POST /admin/tenants */
+export interface CreatedCompany extends InvitationLink {
+  tenant: AdminTenant;
+}
+/** POST /auth/invitation/preview */
+export interface InvitationPreview {
+  companyName: string;
+  email: string;
+  role: TenantRole;
+}
+
+export type TicketKind = 'question' | 'technical' | 'renewal' | 'upgrade';
+/** open = waiting for the platform, answered = waiting for the company. */
+export type TicketStatus = 'open' | 'answered' | 'closed';
+export type TicketSide = 'company' | 'platform';
+export type AnnouncementLevel = 'info' | 'important';
+
+/** One row of GET /company/tickets */
+export interface Ticket {
+  id: string;
+  kind: TicketKind;
+  subject: string;
+  status: TicketStatus;
+  lastMessageAt: string;
+  lastMessageSide: TicketSide;
+  messageCount: number;
+  createdAt: string;
+}
+export interface TicketMessage {
+  id: string;
+  side: TicketSide;
+  /** null for the platform side: staff are not named to companies. */
+  authorName: string | null;
+  body: string;
+  createdAt: string;
+}
+/** GET /company/tickets/:id, and the answer of every change to it */
+export interface TicketDetail extends Ticket {
+  messages: TicketMessage[];
+}
+
+/** One row of GET /admin/tickets */
+export interface AdminTicket extends Ticket {
+  tenantId: string;
+  tenantName: string;
+}
+export interface AdminTicketMessage {
+  id: string;
+  side: TicketSide;
+  authorEmail: string;
+  authorName: string | null;
+  body: string;
+  createdAt: string;
+}
+export interface AdminTicketDetail extends AdminTicket {
+  messages: AdminTicketMessage[];
+}
+
+/** One row of GET /admin/announcements */
+export interface Announcement {
+  id: string;
+  /** null = every company. */
+  tenantId: string | null;
+  tenantName: string | null;
+  level: AnnouncementLevel;
+  title: string;
+  body: string;
+  createdAt: string;
+  /** null = until staff end it. */
+  endsAt: string | null;
+}
+
+/** One row of GET /company/notifications; `meta.unread` counts the unread ones. */
+export interface CompanyNotification {
+  kind: 'announcement' | 'ticket_reply';
+  /** The notice, or the request that was answered. */
+  id: string;
+  level: AnnouncementLevel;
+  title: string;
+  /** null for a reply: it is read on the request. */
+  body: string | null;
+  at: string;
+  unread: boolean;
+}
+
 /** The error body of every failed request. */
 export interface ApiErrorBody {
   error: { code: string; message: string; details?: unknown };

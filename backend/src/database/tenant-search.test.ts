@@ -10,8 +10,27 @@ describe('parseTenantSearch', () => {
   });
 
   it('keeps Arabic words, digits and underscores whole', () => {
-    expect(parseTenantSearch('شركة النور')).toEqual({ kind: 'words', query: '+شركة* +النور*' });
     expect(parseTenantSearch('store_24 2026')).toEqual({ kind: 'words', query: '+store_24* +2026*' });
+  });
+
+  it('asks for an Arabic word in its common spellings, with and without the article', () => {
+    const forms = (text: string) => {
+      const search = parseTenantSearch(text);
+      return search.kind === 'words' ? search.query.replace(/[+()*]/g, '').split(' ') : [];
+    };
+    expect(parseTenantSearch('نور')).toEqual({ kind: 'words', query: '+(نور* النور* للنور*)' });
+    expect(forms('احمد')).toEqual(expect.arrayContaining(['احمد', 'أحمد', 'الأحمد']));
+    expect(forms('شركه')).toEqual(expect.arrayContaining(['شركه', 'شركة', 'الشركة']));
+    expect(forms('الكترونيات')).toEqual(expect.arrayContaining(['الكترونيات', 'إلكترونيات']));
+    expect(forms('مصطفي')).toEqual(expect.arrayContaining(['مصطفي', 'مصطفى']));
+    // Typing the article asks for it: «النور» is not «نور».
+    expect(forms('النور')).toContain('للنور');
+    expect(forms('النور')).not.toContain('نور');
+  });
+
+  it('asks for the first eight words only, whatever is pasted', () => {
+    const search = parseTenantSearch(Array.from({ length: 25 }, (_, i) => `اي${String.fromCharCode(0x628 + i)}ه`).join(' '));
+    expect(search.kind === 'words' && search.query.match(/\+/g)?.length).toBe(8);
   });
 
   it('drops words the index does not hold: under 3 letters and stopwords', () => {

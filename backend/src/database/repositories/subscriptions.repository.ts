@@ -16,6 +16,7 @@ import { renewalOf, type Renewal } from '../../domain/renewal.js';
 import { assertTenantActive } from './tenant-guard.js';
 import type { Database } from '../client.js';
 import { isDuplicateEntry } from '../errors.js';
+import { wordMatch } from '../tenant-search.js';
 import type {
   BillingPeriod,
   PlanFeatures,
@@ -98,10 +99,13 @@ export interface AdminListQuery {
    * `offset` makes the database walk past every skipped row.
    */
   before?: { at: Date; id: string };
+  productCode?: string;
+  /** Company name, by word. */
+  search?: string;
 }
 
 interface Change {
-  sub: SubscriptionRow;
+  sub: Pick<SubscriptionRow, 'id' | 'tenantId'>;
   productCode: string;
   planCode: string;
   type: string;
@@ -597,11 +601,17 @@ export function createSubscriptionsRepository(
       // Page the ids on the (status, created_at, id) index first. Joined in one statement, the
       // optimizer starts from the tiny products/plans tables and sorts every subscription in a
       // temporary table before applying LIMIT (ADR-0018). The ids then load their details.
-      const page = await db
-        .select({ id: subscriptions.id })
-        .from(subscriptions)
+      const product =
+        query.productCode === undefined
+          ? undefined
+          : (await db.select({ id: products.id }).from(products).where(eq(products.code, query.productCode)).limit(1))[0];
+      if (query.productCode !== undefined && product === undefined) return [];
+      const ids = db.select({ id: subscriptions.id }).from(subscriptions);
+      const page = await (query.search === undefined ? ids : ids.innerJoin(tenants, eq(tenants.id, subscriptions.tenantId)))
         .where(
           and(
+            query.search === undefined ? undefined : wordMatch(tenants.name, query.search),
+            product === undefined ? undefined : eq(subscriptions.productId, product.id),
             query.status === undefined ? undefined : eq(subscriptions.status, query.status),
             query.before === undefined
               ? undefined
@@ -625,6 +635,70 @@ export function createSubscriptionsRepository(
       return page.flatMap(({ id }) => {
         const row = byId.get(id);
         return row === undefined ? [] : [toAdminView(row, now)];
+      });
+    },
+
+    /**
+     * Staff give a company a system it does not have yet: a trial or a paid period of `days` from
+     * now. One subscription per company and system, so a repeat is a conflict, never a second row.
+     * A company that had this system before is renewed instead.
+     */
+    async adminCreate(
+      ctx: AdminContext,
+      tenantId: string,
+      input: { productCode: string; planCode: string; kind: 'trial' | 'paid'; days: number },
+    ): Promise<AdminSubscriptionView> {
+      const now = clock();
+      return db.transaction(async (tx) => {
+        const [company] = await tx.select({ status: tenants.status }).from(tenants).where(eq(tenants.id, tenantId)).limit(1).for('update');
+        if (company === undefined) throw notFound('Company not found');
+        if (company.status !== 'active') throw conflict('The company is not active');
+        const [plan] = await tx
+          .select({ id: plans.id, code: plans.code, productId: products.id, productCode: products.code })
+          .from(plans)
+          .innerJoin(products, eq(products.id, plans.productId))
+          .innerJoin(planVersions, and(eq(planVersions.id, plans.currentVersionId), eq(planVersions.planId, plans.id)))
+          .where(
+            and(
+              eq(products.code, input.productCode),
+              eq(products.status, 'available'),
+              eq(plans.code, input.planCode),
+              eq(plans.status, 'active'),
+            ),
+          )
+          .limit(1);
+        if (plan === undefined) throw notFound('Plan not found');
+        const status: SubscriptionStatus = input.kind === 'trial' ? 'trialing' : 'active';
+        const end = addDays(now, input.days);
+        const row = {
+          id: uuidv7(),
+          tenantId,
+          productId: plan.productId,
+          planId: plan.id,
+          status,
+          trialEndsAt: input.kind === 'trial' ? end : null,
+          currentPeriodEnd: end,
+        };
+        try {
+          await tx.insert(subscriptions).values(row);
+        } catch (error) {
+          if (isDuplicateEntry(error)) throw conflict('The company already has this system');
+          throw error;
+        }
+        const type = input.kind === 'trial' ? 'subscription.trial_started' : 'subscription.activated';
+        await recordChange(tx, {
+          sub: row,
+          productCode: plan.productCode,
+          planCode: plan.code,
+          type,
+          from: null,
+          to: status,
+          actorUserId: ctx.actorUserId,
+          ...(ctx.requestId !== undefined && { requestId: ctx.requestId }),
+          auditAction: type,
+          extra: { days: input.days, periodEnd: end.toISOString() },
+        });
+        return adminView(tx, row.id, now);
       });
     },
 
@@ -843,5 +917,5 @@ export type TenantSubscriptionsPort = Pick<
 >;
 export type AdminSubscriptionsPort = Pick<
   SubscriptionsRepository,
-  'adminList' | 'adminActivate' | 'adminCancel' | 'adminExtendTrial' | 'adminRenew' | 'adminChangePlan'
+  'adminList' | 'adminCreate' | 'adminActivate' | 'adminCancel' | 'adminExtendTrial' | 'adminRenew' | 'adminChangePlan'
 >;

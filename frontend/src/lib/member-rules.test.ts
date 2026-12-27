@@ -47,18 +47,22 @@ describe('memberActions', () => {
   const owner = { id: 'u1', role: 'owner' }
 
   it('offers role change and disable for an active member, enable for a disabled one', () => {
-    expect(memberActions(owner, member({}))).toEqual({ canChangeRole: true, canDisable: true, canEnable: false })
+    expect(memberActions(owner, member({}))).toEqual({ canChangeRole: true, canDisable: true, canEnable: false, canRenewInvitation: false })
     expect(memberActions(owner, member({ status: 'disabled' }))).toEqual({
       canChangeRole: true,
       canDisable: false,
       canEnable: true,
+      canRenewInvitation: false,
     })
   })
 
-  it('offers neither disable nor enable for an invited user (the invitation has to be finished)', () => {
+  it('offers a new link, and neither disable nor enable, for an invited user (ADR-0066)', () => {
     const actions = memberActions(owner, member({ status: 'invited' }))
     expect(actions.canDisable).toBe(false)
     expect(actions.canEnable).toBe(false)
+    expect(actions.canRenewInvitation).toBe(true)
+    // An admin does not manage an invited owner any more than a joined one.
+    expect(memberActions({ id: 'u3', role: 'admin' }, member({ status: 'invited', tenantRole: 'owner' })).canRenewInvitation).toBe(false)
   })
 
   it('hides every action on your own row', () => {
@@ -66,6 +70,7 @@ describe('memberActions', () => {
       canChangeRole: false,
       canDisable: false,
       canEnable: false,
+      canRenewInvitation: false,
     })
   })
 

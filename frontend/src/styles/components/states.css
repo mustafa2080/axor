@@ -1,0 +1,134 @@
+/* ============ الحالة الفاضية (5.7): خط شعري، جملة واحدة، إجراء واحد. من غير رسمة ولا أيقونة ============ */
+.empty {
+  display: grid;
+  justify-items: start;
+  gap: var(--space-75);
+  margin: 0;
+  padding-block: var(--space-200) var(--space-400);
+  border-block-start: var(--hairline) solid var(--rule-soft);
+}
+.empty-title {
+  margin: 0;
+  font: var(--body-2);
+}
+.empty-text {
+  margin: 0;
+  max-inline-size: var(--prose-max);
+  color: var(--muted);
+  font: var(--body-6);
+}
+.empty-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-75);
+  margin-block-start: var(--space-75);
+}
+
+/* ============ التحميل (5.7): بلوكات مسطّحة بشكل المحتوى، من غير لمعان ============ */
+.loading {
+  display: grid;
+  gap: var(--space-300);
+}
+.loading-grid {
+  grid-template-columns: repeat(auto-fill, minmax(min(100%, 280px), 1fr));
+}
+.skeleton-card {
+  display: grid;
+  gap: var(--space-100);
+  padding-block: var(--space-200);
+  border-block-start: var(--hairline) solid var(--rule-soft);
+}
+.skeleton-row {
+  display: grid;
+  grid-template-columns: 2fr 1fr 1fr;
+  align-items: center;
+  gap: var(--space-200);
+  min-block-size: var(--row);
+  border-block-end: var(--hairline) solid var(--rule-soft);
+}
+.skeleton-page {
+  display: grid;
+  gap: var(--space-300);
+}
+.skeleton-figures {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(7rem, 1fr));
+  gap: var(--space-300);
+}
+.skeleton-figure {
+  inline-size: 7rem;
+  block-size: 4.5rem;
+}
+.skeleton-strip {
+  inline-size: 100%;
+  block-size: 5rem;
+}
+/* مكان مجسّم غرفة التحكم قبل ما الأرقام توصل: نفس نسب `.owner-stage` (three/three.css). */
+.skeleton.skeleton-stage {
+  inline-size: 100%;
+  block-size: auto;
+  aspect-ratio: 4 / 3;
+  margin-block-end: var(--space-300);
+}
+@media (min-width: 640px) {
+  .skeleton.skeleton-stage {
+    aspect-ratio: 16 / 9;
+  }
+}
+@media (min-width: 960px) {
+  .skeleton.skeleton-stage {
+    aspect-ratio: 16 / 6;
+  }
+}
+.skeleton-calendar {
+  display: grid;
+  grid-template-columns: repeat(7, minmax(0, 1fr));
+  border-block-start: var(--hairline) solid var(--rule);
+}
+.skeleton-cell {
+  min-block-size: 5.5rem;
+  padding: var(--space-75);
+  border-block-end: var(--hairline) solid var(--rule-soft);
+}
+.skeleton-dot {
+  inline-size: 1.5rem;
+}
+.skeleton-pair {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 3fr);
+  gap: var(--gutter);
+  padding-block: var(--space-200);
+  border-block-start: var(--hairline) solid var(--rule-soft);
+}
+.skeleton-lines {
+  display: grid;
+  gap: var(--space-100);
+}
+.skeleton {
+  display: block;
+  block-size: 0.875rem;
+  border-radius: var(--radius-sm);
+  background-color: var(--surface-2);
+}
+.skeleton-title {
+  inline-size: 35%;
+  block-size: 1.5rem;
+}
+.skeleton-line {
+  inline-size: 80%;
+}
+.skeleton-line.short {
+  inline-size: 55%;
+}
+.skeleton-button {
+  inline-size: 7rem;
+  block-size: var(--control);
+}
+.boot {
+  display: flex;
+  align-items: center;
+  gap: var(--space-100);
+  min-block-size: 60vh;
+  padding: var(--space-400) var(--page-pad);
+  color: var(--muted);
+}

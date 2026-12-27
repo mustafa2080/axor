@@ -1,11 +1,12 @@
 import '../dashboard/dashboard.css'
-import { useState } from 'react'
+import { useCallback, useEffect, useState } from 'react'
 import type { ReactNode } from 'react'
 import { useAuth } from '../auth/auth-context.ts'
+import { countWaitingTickets } from '../api/support.ts'
 import { AuditPage } from '../audit/AuditPage.tsx'
 import type { SessionUser } from '../api/client.ts'
 import { ErrorPage, NotFoundPage } from '../components/ErrorPage.tsx'
-import { IconBarChart, IconBox, IconBuilding, IconCalendar, IconDashboard, IconGlobe, IconHistory, IconLayers, IconReceipt, IconRepeat, IconSettings, IconShieldCheck } from '../components/icons.tsx'
+import { IconBarChart, IconBox, IconBuilding, IconCalendar, IconDashboard, IconGlobe, IconHistory, IconLayers, IconLifeBuoy, IconBell, IconReceipt, IconRepeat, IconSettings, IconShieldCheck } from '../components/icons.tsx'
 import { ErrorNote, Loading } from '../components/ui.tsx'
 import { AppShell } from '../components/AppShell.tsx'
 import type { NavItem } from '../components/AppShell.tsx'
@@ -17,7 +18,7 @@ import { ForecastPage } from '../dashboard/ForecastPage.tsx'
 import { RenewalsPage } from '../dashboard/RenewalsPage.tsx'
 import { SettingsPage } from '../dashboard/SettingsPage.tsx'
 import { StaffPage } from '../dashboard/StaffPage.tsx'
-import { adminNavFor, canOpen, companyIdOf, isPlatformRole, mustChangePassword } from '../lib/dashboard.ts'
+import { adminNavFor, can, canOpen, companyIdOf, isPlatformRole, mustChangePassword } from '../lib/dashboard.ts'
 import type { AdminRoute } from '../lib/dashboard.ts'
 import { platformRoleLabel } from '../lib/labels.ts'
 import { mfaSetupRequired } from '../lib/mfa.ts'
@@ -26,6 +27,8 @@ import { useHash, useRoute } from '../lib/useRoute.ts'
 import { OverviewPage } from '../overview/OverviewPage.tsx'
 import { SitePage } from '../site/SitePage.tsx'
 import { SubscriptionsPage } from '../subscriptions/SubscriptionsPage.tsx'
+import { AdminTicketsPage } from '../support/AdminTicketsPage.tsx'
+import { AnnouncementsPage } from '../support/AnnouncementsPage.tsx'
 import { CompanyProfilePage } from '../tenants/CompanyProfilePage.tsx'
 import { TenantsPage } from '../tenants/TenantsPage.tsx'
 import { ProductsPage } from './ProductsPage.tsx'
@@ -46,6 +49,8 @@ const NAV_ICONS: Readonly<Record<Exclude<AdminRoute, 'company'>, ReactNode>> = {
   audit: <IconHistory size={20} />,
   staff: <IconShieldCheck size={20} />,
   settings: <IconSettings size={20} />,
+  tickets: <IconLifeBuoy size={20} />,
+  announcements: <IconBell size={20} />,
 }
 
 function AccessDenied({ onSignOut }: { onSignOut: () => void }) {
@@ -79,7 +84,18 @@ function CatalogPages({ route }: { route: 'products' | 'plans' }) {
   return route === 'products' ? <ProductsPage products={state.products} reload={reload} /> : <PlansPage products={state.products} reload={reload} />
 }
 
-function Page({ route, hash, user }: { route: AdminRoute; hash: string; user: SessionUser }) {
+/** عدد الطلبات المستنية رد: بيتقري عند كل تنقل وبعد كل رد، من غير مؤقّت. null = لسه ما اتعرفش أو الدور ما يشوفوش. */
+function useWaitingTickets(role: string, trigger: string): { waiting: number | null; refresh: () => void } {
+  const [waiting, setWaiting] = useState<number | null>(null)
+  const allowed = can(role, 'support:manage')
+  const refresh = useCallback(() => {
+    if (allowed) countWaitingTickets().then(setWaiting, () => undefined)
+  }, [allowed])
+  useEffect(refresh, [refresh, trigger])
+  return { waiting, refresh }
+}
+
+function Page({ route, hash, user, waiting, onTickets }: { route: AdminRoute; hash: string; user: SessionUser; waiting: number | null; onTickets: () => void }) {
   const role = user.role
   switch (route) {
     case 'overview':
@@ -106,6 +122,10 @@ function Page({ route, hash, user }: { route: AdminRoute; hash: string; user: Se
       return <StaffPage role={role} selfId={user.id} />
     case 'settings':
       return <SettingsPage />
+    case 'tickets':
+      return <AdminTicketsPage id={companyIdOf(hash)} waiting={waiting} onChanged={onTickets} />
+    case 'announcements':
+      return <AnnouncementsPage />
     case 'products':
     case 'plans':
       return <CatalogPages route={route} />
@@ -118,13 +138,14 @@ function Dashboard({ user, onSignOut }: { user: SessionUser; onSignOut: () => vo
   const known = isKnownPlatformHash(hash)
   const [commandOpen, setCommandOpen] = useState(false)
   const nav = adminNavFor(user.role)
+  const { waiting, refresh } = useWaitingTickets(user.role, hash)
   // الرابط الفاضي والروابط العامة بتفتح «الأنظمة والأنشطة» (useRoute). الدور اللي مالوش الصفحة دي (الدعم)
   // بيتفتح له النظرة العامة بدل صفحة رفض ما طلبهاش.
   const shown: AdminRoute = route === 'products' && hashPath(hash) !== '#/products' && !canOpen(user.role, 'products') ? 'overview' : route
   // ملف الشركة بيعلّم «الشركات» في القائمة.
   const marked = shown === 'company' ? 'tenants' : shown
 
-  const items: NavItem[] = nav.map((entry) => ({ href: entry.href, label: entry.label, group: entry.group, ...(entry.route === 'company' ? {} : { icon: NAV_ICONS[entry.route] }), current: known && marked === entry.route }))
+  const items: NavItem[] = nav.map((entry) => ({ href: entry.href, label: entry.label, group: entry.group, ...(entry.route === 'company' ? {} : { icon: NAV_ICONS[entry.route] }), ...(entry.route === 'tickets' && waiting !== null && { badge: waiting }), current: known && marked === entry.route }))
 
   return (
     <AppShell
@@ -138,7 +159,7 @@ function Dashboard({ user, onSignOut }: { user: SessionUser; onSignOut: () => vo
       {!known ? (
         <NotFoundPage />
       ) : canOpen(user.role, shown) ? (
-        <Page route={shown} hash={hash} user={user} />
+        <Page route={shown} hash={hash} user={user} waiting={waiting} onTickets={refresh} />
       ) : (
         <ErrorPage kind="forbidden" message={`الصفحة دي مش ضمن صلاحيات دور «${platformRoleLabel[user.role] ?? user.role}». لو محتاجها كلّم مالك المنصة.`}>
           <a className="btn btn-primary" href="#/overview">

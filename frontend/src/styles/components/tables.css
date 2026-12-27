@@ -1,0 +1,348 @@
+/* ============ الجداول (القسم 3): جوه لوح. صف الرأس --surface-2، والصفوف بخط --rule-soft. من غير توهّج ولا حركة ============ */
+.table-wrap {
+  /* relative: نص قارئ الشاشة جوه الجدول (.sr-only) يفضل جوه منطقة التمرير. */
+  position: relative;
+  overflow-x: auto;
+  max-inline-size: var(--page-table);
+  border: var(--hairline) solid var(--rule);
+  border-radius: var(--radius-sm);
+  background-color: var(--surface);
+}
+.table-wrap:has(> .table-medium) {
+  max-inline-size: var(--page-table-medium);
+}
+.table-wrap:has(> .table-narrow) {
+  max-inline-size: var(--page-table-narrow);
+}
+/* سطر فوق الجدول بيقول إيه اللي معروض والعدد: «الشركات: 20,014». */
+.table-caption {
+  margin: 0;
+  padding: var(--space-100) var(--space-200);
+  font: var(--body-2);
+  text-align: start;
+  caption-side: top;
+}
+.table-caption .numeral {
+  font: var(--numeral-1);
+  font-weight: var(--weight-semibold);
+}
+/*
+ * الشبكة (المرجع 10.1): الجدول مفروش على عرض عموده كله. أعمدة النص مرنة وبتاخد العرض الفاضل بنسبة محتواها،
+ * أعمدة الأرقام وعمود الإجراءات بعرض محتواهم بس (1%)، وعمود الإجراءات آخر عمود فبيقف على حافة النهاية.
+ * الجدول ليه سقف عرض (--page-table، وأضيق للجداول القليلة الأعمدة) وخطوط الصفوف بتنتهي مع حافة الجدول نفسه،
+ * فمفيش خط بيكمّل فوق شريط فاضي.
+ */
+.table {
+  inline-size: 100%;
+  max-inline-size: var(--page-table);
+  border-collapse: collapse;
+  font: var(--body-6);
+}
+.table-medium {
+  max-inline-size: var(--page-table-medium);
+}
+.table-narrow {
+  max-inline-size: var(--page-table-narrow);
+}
+.table th,
+.table td {
+  block-size: var(--row);
+  padding: var(--space-75) var(--space-200);
+  text-align: start;
+  vertical-align: middle;
+  border-block-end: var(--hairline) solid var(--rule-soft);
+}
+/* آخر صف من غير خط: حد اللوح هو الخط. */
+.table tbody tr:last-child > * {
+  border-block-end-color: transparent;
+}
+@media (min-width: 720px) {
+  .table th,
+  .table td {
+    white-space: nowrap;
+  }
+  /* خانة نص طويل، واسم الشركة اللي بيفتح ملفها: بيتكسروا على سطور بدل ما يمدّوا الجدول. */
+  .table .cell-wrap:not(.cell-stack) {
+    display: block;
+  }
+  .table .row-link {
+    display: inline-block;
+  }
+  .table :is(.cell-wrap, .row-link) {
+    min-inline-size: 9rem;
+    max-inline-size: 24rem;
+    white-space: normal;
+    overflow-wrap: anywhere;
+  }
+}
+/* لابتوب صغير: القايمة الجانبية واخدة مكانها، فالمسافة بين الأعمدة هي اللي بتضيق بدل ما آخر عمود يستخبى. */
+@media (min-width: 720px) and (max-width: 1399.98px) {
+  .table th,
+  .table td {
+    padding-inline: var(--space-75);
+  }
+}
+.table thead th {
+  color: var(--muted);
+  background-color: var(--surface-2);
+  font: var(--body-5);
+  white-space: nowrap;
+  border-block-end: var(--hairline) solid var(--rule-soft);
+}
+.table tbody tr {
+  transition: background-color var(--dur-1) var(--ease-out);
+}
+.table tbody tr:hover {
+  background-color: var(--surface-2);
+}
+/* أول عمود هو اسم الصف. */
+.table tbody td:first-child,
+.table tbody th {
+  color: var(--text);
+  font: var(--body-4);
+}
+/*
+ * عمود أرقام: بخط الأرقام، مكتوب من الشمال لليمين ومحاذي للحافة اليمين الفعلية للخلية (حافة البداية في RTL)،
+ * لأن خانة الآحاد بتتراص هناك. ده الاستثناء الوحيد للـ logical properties، وموثّق في الاختبار.
+ */
+.table .num {
+  font: var(--numeral-2);
+  font-variant-numeric: tabular-nums lining-nums;
+  direction: ltr;
+  text-align: right;
+  white-space: nowrap;
+  /* عمود ضيق بعرض محتواه: الرقم تحت عنوانه على طول، والعرض الفاضل بيروح لأعمدة النص. */
+  inline-size: 1%;
+  /* الاتجاه هنا LTR، فحافة البداية هي الشمال: الفراغ بين الأعمدة على الشمال والأرقام على حشو الخلية اليمين. */
+  padding-inline: var(--space-300) var(--space-200);
+}
+/* عنوان عمود الأرقام: نفس حافة الأرقام بالظبط (اليمين الفعلي)، فالفراغ كله على الشمال. */
+.table thead .num {
+  font: var(--body-5);
+  direction: inherit;
+  padding-inline: var(--space-200) var(--space-300);
+}
+.table tbody td.num:first-child {
+  font: var(--numeral-2);
+}
+/* إجراءات الصف: أزرار نصية بعد آخر خانة بيانات على طول. */
+.cell-actions {
+  white-space: nowrap;
+}
+/* عمود الإجراءات: بعرض محتواه وعلى حافة النهاية (آخر عمود). */
+.table .cell-actions {
+  inline-size: 1%;
+}
+.cell-actions > * + * {
+  margin-inline-start: var(--space-200);
+}
+/* قائمة «المزيد» في الصف: details أصلي، والقائمة بتفتح تحت الزرار بحد شعري. */
+.row-menu {
+  position: relative;
+  display: inline-block;
+}
+.row-menu > summary {
+  list-style: none;
+  cursor: pointer;
+}
+.row-menu > summary::-webkit-details-marker {
+  display: none;
+}
+.row-menu-list {
+  position: absolute;
+  inset-block-start: 100%;
+  inset-inline-end: 0;
+  z-index: 5;
+  display: grid;
+  justify-items: start;
+  gap: var(--space-75);
+  min-inline-size: 10rem;
+  padding: var(--space-100) var(--space-200);
+  background-color: var(--surface-2);
+  border: var(--hairline) solid var(--rule);
+  border-radius: var(--radius-sm);
+  box-shadow: var(--elev-1);
+}
+/* الصفوف المضغوطة (تحت 720px): سطرين لكل صف، والصف كله رابط للتفصيل. */
+.rows,
+.rows-caption {
+  display: none;
+}
+.rows {
+  margin: 0;
+  padding: var(--space-0) var(--space-200);
+  list-style: none;
+}
+.rows-caption {
+  margin: 0;
+  padding: var(--space-100) var(--space-200);
+  font: var(--body-2);
+  border-block-end: var(--hairline) solid var(--rule-soft);
+}
+.row-item:last-child {
+  border-block-end-color: transparent;
+}
+.row-item {
+  border-block-end: var(--hairline) solid var(--rule-soft);
+}
+.row-body {
+  display: grid;
+  gap: var(--space-25);
+  padding-block: var(--space-100);
+  color: var(--text);
+  text-decoration: none;
+}
+.row-line {
+  display: flex;
+  align-items: baseline;
+  gap: var(--space-100);
+  min-inline-size: 0;
+}
+.row-title {
+  min-inline-size: 0;
+  overflow: hidden;
+  font: var(--body-1);
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.row-status {
+  flex: none;
+  font: var(--body-6);
+}
+.row-aside {
+  flex: none;
+  margin-inline-start: auto;
+  font: var(--body-5);
+  white-space: nowrap;
+}
+.row-meta {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-0) var(--space-75);
+  color: var(--muted);
+  font: var(--body-6);
+}
+.row-meta > span + span::before {
+  content: '·';
+  margin-inline-end: var(--space-75);
+}
+.row-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-200);
+  padding-block-end: var(--space-100);
+}
+@media (max-width: 719.98px) {
+  .table-swap > .table {
+    display: none;
+  }
+  .table-swap > .rows {
+    display: block;
+  }
+  .table-swap > .rows-caption {
+    display: block;
+  }
+}
+/* خلية من سطرين: الأساسي فوق والتفصيل تحته. */
+.cell-stack {
+  display: grid;
+  justify-items: start;
+  gap: var(--space-0);
+}
+.cell-main {
+  font-weight: var(--weight-semibold);
+}
+.cell-sub {
+  font: var(--body-6);
+  color: var(--muted);
+}
+/* القائمة جوه خانة: بعرض أطول اختيار (الخانة ما بتضغطهاش لحرف واحد). */
+.table td .select {
+  min-inline-size: max-content;
+}
+.table td select {
+  min-block-size: var(--control-sm);
+  padding-block: var(--space-25);
+  font: var(--body-5);
+}
+/* التنقل بين الصفحات: «السابق / التالي» والمدى. من غير أرقام في كبسولات. */
+.pager {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: var(--space-100) var(--space-300);
+  padding-block-start: var(--space-200);
+}
+.pager-range {
+  margin: 0;
+  color: var(--muted);
+  font: var(--body-6);
+}
+.pager-range .numeral {
+  font: var(--numeral-2);
+  color: var(--text);
+}
+/* تحت 720px الجدول بيبقى قايمة بخطوط: كل صف بلوك، وكل خلية «عنوان: قيمة» (العنوان من data-label). */
+@media (max-width: 719.98px) {
+  .table-stack thead {
+    position: absolute;
+    inline-size: 1px;
+    block-size: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+  }
+  .table-stack,
+  .table-stack tbody,
+  .table-stack tr,
+  .table-stack td,
+  .table-stack tbody th {
+    display: block;
+  }
+  .table-stack {
+    inline-size: 100%;
+  }
+  .table-stack > caption {
+    display: block;
+    border-block-end: var(--hairline) solid var(--rule-soft);
+  }
+  .table-stack tr {
+    padding: var(--space-100) var(--space-200);
+    border-block-end: var(--hairline) solid var(--rule-soft);
+  }
+  .table-stack tbody tr:last-child {
+    border-block-end-color: transparent;
+  }
+  .table-stack td,
+  .table-stack tbody th {
+    display: flex;
+    align-items: baseline;
+    justify-content: space-between;
+    gap: var(--space-200);
+    block-size: auto;
+    min-block-size: var(--control-sm);
+    padding: var(--space-50) var(--space-0);
+    border: 0;
+    text-align: start;
+  }
+  .table-stack td::before {
+    content: attr(data-label);
+    flex: none;
+    color: var(--muted);
+    font: var(--body-6);
+    direction: rtl;
+  }
+  .table-stack tbody td:first-child,
+  .table-stack tbody th {
+    font: var(--body-1);
+  }
+  .table-stack tbody td:first-child::before {
+    content: none;
+  }
+  .table-stack .cell-actions {
+    justify-content: flex-start;
+    text-align: start !important;
+  }
+  .table-stack .cell-actions::before {
+    content: none;
+  }
+}

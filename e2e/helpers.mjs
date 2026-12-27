@@ -239,16 +239,31 @@ export async function lastLinkHash(to, template, after = 0) {
 
 const axeSource = readFileSync(require.resolve('axe-core/axe.min.js'), 'utf8')
 
+/** The colours axe compared, so a contrast failure can be understood from the log alone. */
+function contrastOf(node) {
+  const data = node.any?.[0]?.data
+  return data?.contrastRatio === undefined ? '' : ` [${data.fgColor} on ${data.bgColor}, ${data.contrastRatio}]`
+}
+
 /**
  * Runs axe-core in the page (WCAG 2.0/2.1/2.2 A and AA rules) and returns the serious and
  * critical violations as short lines. Injected through the debugger, so the page's CSP is untouched.
  */
 export async function seriousA11yViolations(page) {
+  // Sections fade in over 300ms (`settle` in depth.css): measured part-way, their text is half transparent.
+  await page.evaluate(() =>
+    Promise.all(
+      document
+        .getAnimations()
+        .filter((animation) => animation.effect?.getComputedTiming().iterations !== Infinity)
+        .map((animation) => animation.finished.catch(() => undefined)),
+    ).then(() => undefined),
+  )
   await page.evaluate(axeSource)
   const result = await page.evaluate(() =>
     window.axe.run(document, { runOnly: { type: 'tag', values: ['wcag2a', 'wcag2aa', 'wcag21a', 'wcag21aa', 'wcag22aa'] } }),
   )
   return result.violations
     .filter((violation) => violation.impact === 'serious' || violation.impact === 'critical')
-    .map((violation) => `${violation.id} (${violation.impact}): ${violation.nodes.map((node) => node.target.join(' ')).slice(0, 3).join(' | ')}`)
+    .map((violation) => `${violation.id} (${violation.impact}): ${violation.nodes.map((node) => `${node.target.join(' ')}${contrastOf(node)}`).slice(0, 3).join(' | ')}`)
 }

@@ -88,6 +88,13 @@
 | `GET /admin/settings` | 1 | - |
 | `GET /admin/exports/companies.csv` | 5 | 3 ← 63 |
 | `GET /admin/exports/renewals.csv` | 5 | 3 ← 71 |
+| `GET /company/tickets` | 2 | 1 ← 9 |
+| `GET /company/tickets/:id` | 3 | 1 ← 13 |
+| `GET /company/notifications` | 5 | 3 ← 20 |
+| `GET /admin/tickets` | 2 | 2 ← 18 |
+| `GET /admin/tickets/waiting` | 2 | - |
+| `GET /admin/tickets/:id` | 3 | 1 ← 13 |
+| `GET /admin/announcements` | 2 | 2 ← 18 |
 | `GET /admin/platform-users` | 2 | 2 ← 22 |
 | `GET /company/systems` | 2 | - |
 | `GET /integrations/:code/tenants/:tenantId` | 1 | - |
@@ -121,6 +128,24 @@
 | `POST /admin/catalog/products/:id/plans` | 10 | - |
 | `POST /admin/catalog/plans/:id/versions` | 10 | - |
 | `PATCH /admin/catalog/plans/:id` | 8 | - |
+| `POST /members/invitations` | 14 | - |
+| `POST /members/:id/invitation` | 9 | - |
+| `DELETE /members/:id/invitation` | 9 | - |
+| `POST /admin/tenants` | 9 | - |
+| `POST /admin/tenants/:id/owner-invitation` | 8 | - |
+| `POST /auth/invitation/preview` | 2 | - |
+| `POST /auth/invitation/accept` | 11 | - |
+| `POST /company/tickets` | 10 | - |
+| `POST /company/tickets/:id/messages` | 9 | - |
+| `POST /admin/tickets/:id/messages` | 9 | - |
+| `POST /company/tickets/:id/close` | 9 | - |
+| `POST /admin/tickets/:id/close` | 8 | - |
+| `POST /company/notifications/seen` | 2 | - |
+| `POST /admin/announcements` | 6 | - |
+| `PATCH /admin/announcements/:id` | 7 | - |
+| `POST /admin/announcements/:id/end` | 6 | - |
+| `DELETE /admin/announcements/:id` | 6 | - |
+| `POST /admin/tenants/:id/subscriptions` | 9 | - |
 | `PATCH /members/:id/role` | 8 | - |
 | `POST /members/:id/disable` | 9 | - |
 | `POST /members/:id/enable` | 11 | - |

@@ -78,6 +78,11 @@ describe('company search by word', () => {
     expect(await search('النور')).toEqual(['مؤسسة النور للمقاولات', 'شركة النور للتجارة']);
     expect(await search('النور للتجارة')).toEqual(['شركة النور للتجارة']);
     expect(await search('للمقا')).toEqual(['مؤسسة النور للمقاولات']);
+    // As people type them: no article, no hamza, ه for ة.
+    expect(await search('نور')).toEqual(['مؤسسة النور للمقاولات', 'شركة النور للتجارة']);
+    expect(await search('شركه تجاره')).toEqual(['شركة النور للتجارة']);
+    expect(await search('مقاولات')).toEqual(['مؤسسة النور للمقاولات']);
+    expect(await search('نور تجارة عقارات')).toEqual([]);
   });
 
   it('combines with the status filter', async () => {

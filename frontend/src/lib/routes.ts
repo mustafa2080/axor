@@ -20,8 +20,9 @@ const PUBLIC = new Set([
   '#/forgot-password',
   '#/reset-password',
   '#/verify-email',
+  '#/invitation',
 ])
-const COMPANY = new Set(['#/start', '#/members', '#/profile', '#/activity'])
+const COMPANY = new Set(['#/start', '#/members', '#/profile', '#/activity', '#/tickets'])
 const PLATFORM = new Set([
   '#/products',
   '#/plans',
@@ -37,6 +38,9 @@ const PLATFORM = new Set([
   '#/forecast',
   '#/staff',
   '#/settings',
+  // طلبات الشركات والإعلانات (ADR-0066).
+  '#/tickets',
+  '#/announcements',
 ])
 
 /** المسار من غير الـ query: '#/register?plan=x' ← '#/register'. */
@@ -64,6 +68,7 @@ export type PublicRoute =
   | 'forgot-password'
   | 'reset-password'
   | 'verify-email'
+  | 'invitation'
 
 // مسار الـ hash ← الصفحة. `#/system` بياخد الكود من الـ query (`?code=`) لأن الراوتر مطابقة تامة على مسارات ثابتة.
 // الأسئلة الشائعة والتواصل والشروط والخصوصية نصوصها بتتكتب من لوحة الإدارة (ADR-0028): الصفحة موجودة،
@@ -82,6 +87,7 @@ const PUBLIC_ROUTES: Readonly<Record<string, PublicRoute>> = {
   '#/forgot-password': 'forgot-password',
   '#/reset-password': 'reset-password',
   '#/verify-email': 'verify-email',
+  '#/invitation': 'invitation',
 }
 
 /**
@@ -115,7 +121,7 @@ export function needsSignIn(hash: string): boolean {
 
 // روابط بتوصل بالبريد (تعيين كلمة سر جديدة، وتأكيد البريد). بتتفتح حتى لو الشخص مسجّل الدخول: اللي بيأكد
 // بريده غالباً داخل حسابه، ولو اتحوّل للوحة الرابط كان هيضيع من غير ما يعمل حاجة (ADR-0031).
-const EMAIL_LINKS = new Set(['#/reset-password', '#/verify-email'])
+const EMAIL_LINKS = new Set(['#/reset-password', '#/verify-email', '#/invitation'])
 
 export function isEmailLinkHash(hash: string): boolean {
   return EMAIL_LINKS.has(hashPath(hash))
@@ -135,7 +141,7 @@ export function signedInRedirect(hash: string, kind: 'platform' | 'tenant'): str
 }
 
 /** صفحات الحساب اللي التطبيق بيعرضها للزائر (والباقي صفحات تسويقية بمسارات حقيقية). */
-export type AccountRoute = 'login' | 'register' | 'forgot-password' | 'reset-password' | 'verify-email'
+export type AccountRoute = 'login' | 'register' | 'forgot-password' | 'reset-password' | 'verify-email' | 'invitation'
 
 const ACCOUNT_ROUTES: Readonly<Record<string, AccountRoute>> = {
   '#/login': 'login',
@@ -143,6 +149,7 @@ const ACCOUNT_ROUTES: Readonly<Record<string, AccountRoute>> = {
   '#/forgot-password': 'forgot-password',
   '#/reset-password': 'reset-password',
   '#/verify-email': 'verify-email',
+  '#/invitation': 'invitation',
 }
 
 /** صفحة الحساب للـ hash ده، أو null لو مش صفحة حساب. */

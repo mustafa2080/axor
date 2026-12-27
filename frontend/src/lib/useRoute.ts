@@ -17,6 +17,8 @@ export type Route =
   | 'forecast'
   | 'staff'
   | 'settings'
+  | 'tickets'
+  | 'announcements'
 
 // صفحات لوحة التحكم (الجولة 5) بمساراتها.
 const DASHBOARD_ROUTES: Readonly<Record<string, Route>> = {
@@ -26,6 +28,8 @@ const DASHBOARD_ROUTES: Readonly<Record<string, Route>> = {
   '#/forecast': 'forecast',
   '#/staff': 'staff',
   '#/settings': 'settings',
+  '#/tickets': 'tickets',
+  '#/announcements': 'announcements',
 }
 
 function subscribe(callback: () => void): () => void {
@@ -59,7 +63,7 @@ export function useHash(): string {
   return useSyncExternalStore(subscribe, currentHash, serverHash)
 }
 
-export type CompanyRoute = 'subscriptions' | 'start' | 'members' | 'profile' | 'activity'
+export type CompanyRoute = 'subscriptions' | 'start' | 'members' | 'profile' | 'activity' | 'tickets'
 
 /** الرابط اللي بنوصّل عليه الزائر لو التسجيل نجح وبدء التجربة اللي اختارها فشل. */
 export const TRIAL_FAILED_HASH = '#/start?trial=failed'
@@ -69,7 +73,7 @@ export function isTrialFailedHash(hash: string): boolean {
   return hash === TRIAL_FAILED_HASH
 }
 
-/** مسارات لوحة الشركة: #/ (اشتراكاتي) و#/start (ابدأ تجربة، ممكن معاه ?trial=failed) و#/members (الأعضاء) و#/profile (ملف الشركة) و#/activity (سجل الشركة). */
+/** مسارات لوحة الشركة: #/ (اشتراكاتي) و#/start (ابدأ تجربة، ممكن معاه ?trial=failed) و#/members (الأعضاء) و#/profile (ملف الشركة) و#/activity (سجل الشركة) و#/tickets (الطلبات). */
 export function useCompanyRoute(): CompanyRoute {
   const hash = useSyncExternalStore(subscribe, currentHash, serverHash)
   const path = hash.split('?')[0]
@@ -77,6 +81,7 @@ export function useCompanyRoute(): CompanyRoute {
   if (path === '#/members') return 'members'
   if (path === '#/profile') return 'profile'
   if (path === '#/activity') return 'activity'
+  if (path === '#/tickets') return 'tickets'
   return 'subscriptions'
 }
 

@@ -134,6 +134,11 @@ export async function registerCompany(input: {
   return keep(unwrap<Session>(await rawRequest('POST', '/auth/register', input)))
 }
 
+/** الانضمام لشركة برابط دعوة: الخادم بيفتح جلسة جاهزة (ADR-0066). */
+export async function acceptInvitation(input: { token: string; password: string; fullName: string | null }): Promise<Session> {
+  return keep(unwrap<Session>(await rawRequest('POST', '/auth/invitation/accept', input)))
+}
+
 /** اسم القفل المشترك بين كل تبويبات الموقع (Web Locks API) لتجديد الجلسة. */
 export const REFRESH_LOCK_NAME = 'axor-auth-refresh'
 
@@ -364,4 +369,9 @@ export async function changePassword(currentPassword: string, newPassword: strin
  */
 export async function publicVoid(method: string, path: string, body?: unknown): Promise<void> {
   await rawRequest(method, path, body)
+}
+
+/** زي `publicVoid` بس بيرجّع `data` من الرد. */
+export async function publicData<T>(method: string, path: string, body?: unknown): Promise<T> {
+  return unwrap<T>(await rawRequest(method, path, body))
 }

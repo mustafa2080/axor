@@ -51,8 +51,8 @@ const HOME_DESCRIPTION = `${BRAND} منصة واحدة لحساب شركتك و�
 export const SEO_TEXT: Readonly<Record<'home', { title: string; description: string }>> &
   Readonly<Record<'systems' | 'plans' | 'trial' | PageKey, { label: string; description: string }>> = {
   home: { title: HOME_TITLE, description: HOME_DESCRIPTION },
-  systems: { label: 'الأنظمة', description: `أنظمة ${BRAND} المتاحة واللي جاية قريب. كل نظام ليه باقاته وتجربته المجانية، وكلهم تحت حساب شركتك.` },
-  plans: { label: 'الباقات', description: `باقات أنظمة ${BRAND}: السعر والحدود والميزات في جدول مقارنة واحد قبل ما تسجّل. اختار باقة وابدأ تجربتها المجانية من غير بيانات دفع.` },
+  systems: { label: 'أنظمة إدارة الشركات', description: `أنظمة ${BRAND} المتاحة واللي جاية قريب. كل نظام ليه باقاته وتجربته المجانية، وكلهم تحت حساب شركتك.` },
+  plans: { label: 'الباقات والأسعار', description: `باقات أنظمة ${BRAND}: السعر والحدود والميزات في جدول مقارنة واحد قبل ما تسجّل. اختار باقة وابدأ تجربتها المجانية من غير بيانات دفع.` },
   trial: { label: 'التجربة المجانية', description: `شروط التجربة المجانية على ${BRAND}: إزاي تبدأ، مدة التجربة لكل باقة، وإيه اللي بيحصل لما المدة تخلص.` },
   faq: { label: PAGE_LABELS.faq, description: `الأسئلة الشائعة عن منصة ${BRAND} وإجاباتها.` },
   contact: { label: PAGE_LABELS.contact, description: `طرق التواصل مع فريق ${BRAND}.` },

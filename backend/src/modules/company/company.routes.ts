@@ -12,6 +12,7 @@ import type { AuthService } from '../auth/auth.service.js';
 import type { Permission } from '../authz/permissions.js';
 import { authorize } from '../authz/permissions.js';
 import { requireTenantScope } from '../authz/tenant-scope.js';
+import { dayRange, instantsOf, sent } from '../list-filters.js';
 import { contactFields, sentFields } from './contact-schema.js';
 
 // The route takes no input: an unknown query parameter is a 400, like everywhere else.
@@ -19,7 +20,16 @@ const noQuery = z.strictObject({});
 // Only contact details. Strict: name, status, staffNote... are rejected, not ignored.
 const contactBody = z.strictObject(contactFields);
 const cursor = z.string().min(1).max(200).optional();
-const auditCursorQuery = z.strictObject({ limit: intParam({ min: 1, max: 100, default: 50 }), cursor });
+const auditCursorQuery = z.strictObject({
+  action: z
+    .string()
+    .max(100)
+    .regex(/^[a-z][a-z0-9_]*(\.[a-z][a-z0-9_]*)*$/, 'Invalid action')
+    .optional(),
+  ...dayRange,
+  limit: intParam({ min: 1, max: 100, default: 50 }),
+  cursor,
+});
 
 /**
  * /company/profile: the signed-in user's own company (ADR-0049).
@@ -28,7 +38,7 @@ const auditCursorQuery = z.strictObject({ limit: intParam({ min: 1, max: 100, de
  * the one in the session, so another company's profile cannot even be asked for. The staff note
  * is not part of the answer.
  */
-export function companyRoutes(auth: AuthService, company: CompanyProfileRepository) {
+export function companyRoutes(auth: AuthService, company: CompanyProfileRepository, timeZone: string) {
   const authenticate = createAuthenticate(auth);
 
   function actorOf(request: FastifyRequest, permission: Permission) {
@@ -75,6 +85,8 @@ export function companyRoutes(auth: AuthService, company: CompanyProfileReposito
       const before = query.cursor === undefined ? undefined : decodeTimeCursor(query.cursor);
       const items = await company.listOwnAudit(scope, {
         limit: query.limit,
+        ...sent({ action: query.action }),
+        ...instantsOf(query, timeZone),
         ...(before !== undefined && { before: { createdAt: before.at, id: before.id } }),
       });
       // A full page may have more after it; a short page is the end.

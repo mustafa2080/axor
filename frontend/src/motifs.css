@@ -112,7 +112,7 @@ html.reveal-on [data-reveal-state='shown'] {
 @keyframes reveal {
   from {
     opacity: 0;
-    transform: translateY(var(--space-300));
+    transform: perspective(var(--persp)) translateY(var(--space-400)) rotateX(var(--rise));
   }
 }
 /* تقليل الحركة: مفيش حاجة بتستخبى أبداً (والسكربت أصلاً ما بيشتغلش). */

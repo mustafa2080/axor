@@ -1,0 +1,288 @@
+/* ============ النماذج (القسم 3): سطح، حد 1px، زوايا 8px؛ التركيز outline 2px + توهّج ============ */
+.form {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-300);
+}
+.field {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-75);
+  max-inline-size: var(--field-max);
+}
+.field-label {
+  font: var(--body-2);
+}
+.field-hint {
+  color: var(--muted);
+  font: var(--body-6);
+}
+/* خطأ الحقل: تحت الحقل نفسه، بنص بيبدأ بـ«خطأ:» (مش باللون بس). */
+.field-error {
+  color: var(--danger);
+  font: var(--body-5);
+}
+input:not([type='checkbox'], [type='radio']),
+select,
+textarea {
+  min-block-size: var(--control);
+  min-inline-size: 0;
+  padding: var(--space-75) var(--space-100);
+  font: var(--body-3);
+  color: var(--text);
+  background: var(--surface);
+  border: var(--hairline) solid var(--field-border);
+  border-radius: var(--radius-sm);
+  transition:
+    border-color var(--dur-1) var(--ease-out),
+    box-shadow var(--dur-2) var(--ease-out);
+}
+input:not([type='checkbox'], [type='radio']):focus-visible,
+select:focus-visible,
+textarea:focus-visible {
+  box-shadow: var(--glow-sm);
+}
+textarea {
+  resize: vertical;
+}
+select {
+  cursor: pointer;
+  border-radius: var(--radius-sm);
+}
+input:not([type='checkbox'], [type='radio']):hover:not(:disabled),
+select:hover:not(:disabled),
+textarea:hover:not(:disabled) {
+  border-color: var(--accent);
+}
+input:not([type='checkbox'], [type='radio']):user-invalid,
+input:not([type='checkbox'], [type='radio'])[aria-invalid='true'],
+select:user-invalid,
+select[aria-invalid='true'],
+textarea:user-invalid,
+textarea[aria-invalid='true'] {
+  border-color: var(--danger);
+  outline: 1px solid var(--danger);
+  outline-offset: -2px;
+}
+::placeholder {
+  color: var(--muted);
+  opacity: 1;
+}
+input:disabled,
+select:disabled,
+textarea:disabled,
+input:read-only:not([type='checkbox'], [type='radio']) {
+  background: var(--surface-2);
+  color: var(--muted);
+}
+input:disabled,
+select:disabled,
+textarea:disabled {
+  cursor: not-allowed;
+}
+/* كلمة السر من الشمال لليمين دايماً، فزرار «إظهار» على اليمين في آخر النص، مش فوق أوله. */
+.password {
+  position: relative;
+  display: block;
+  direction: ltr;
+}
+.password > input {
+  inline-size: 100%;
+  padding-inline-end: var(--space-600);
+}
+.password > .icon-btn {
+  position: absolute;
+  inset-block: 0;
+  inset-inline-end: 0;
+  margin-block: auto;
+  color: var(--muted);
+}
+/* قائمة الاختيار: العنصر الأصلي من غير شكل المتصفح، والسهم خطين شعريين على حافة النهاية. */
+.select {
+  position: relative;
+  display: inline-grid;
+  min-inline-size: 0;
+  max-inline-size: 100%;
+}
+.select > select {
+  appearance: none;
+  inline-size: 100%;
+  padding-inline-end: var(--space-500);
+}
+.select::after {
+  content: '';
+  position: absolute;
+  inset-block-start: calc(50% - 0.1875rem);
+  inset-inline-end: var(--space-200);
+  inline-size: 0.6875rem;
+  block-size: 0.375rem;
+  background-color: var(--text);
+  clip-path: polygon(0 0, 9% 0, 50% 82%, 91% 0, 100% 0, 50% 100%);
+  pointer-events: none;
+}
+.select:has(> select:disabled)::after {
+  background-color: var(--muted);
+}
+/*
+ * مربع الاختيار والراديو: العنصر الأصلي نفسه (appearance: none)، بحد 1px زي الحقول (الراديو دايرة).
+ * المربع المختار مليان بلون التعبئة وجواه علامة صح؛ الراديو المختار جواه دايرة أصغر مليانة.
+ */
+input[type='checkbox'],
+input[type='radio'] {
+  appearance: none;
+  position: relative;
+  display: inline-grid;
+  inline-size: 1.25rem;
+  block-size: 1.25rem;
+  flex: none;
+  margin: 0;
+  padding: var(--space-50);
+  border: var(--hairline) solid var(--field-border);
+  border-radius: var(--radius-sm);
+  background-color: var(--surface);
+  background-clip: content-box;
+  cursor: pointer;
+  transition: border-color var(--dur-1) var(--ease-out), background-color var(--dur-1) var(--ease-out);
+}
+input[type='checkbox']:hover:not(:disabled),
+input[type='radio']:hover:not(:disabled) {
+  border-color: var(--accent);
+}
+input[type='radio'] {
+  border-radius: var(--radius-pill);
+}
+input[type='radio']:checked {
+  border-color: var(--accent);
+  background-color: var(--accent);
+}
+input[type='checkbox']:checked {
+  padding: var(--space-0);
+  border-color: var(--accent-fill);
+  background-color: var(--accent-fill);
+}
+input[type='checkbox']:checked::before {
+  content: '';
+  background-color: var(--accent-text);
+  clip-path: polygon(16% 52%, 28% 40%, 42% 54%, 72% 22%, 84% 34%, 42% 78%);
+}
+input[type='checkbox']:disabled,
+input[type='radio']:disabled {
+  border-color: var(--rule-soft);
+  cursor: not-allowed;
+}
+input[type='checkbox']:checked:disabled,
+input[type='radio']:checked:disabled {
+  background-color: var(--muted);
+}
+.check {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-75);
+  min-block-size: var(--control);
+  max-inline-size: 100%;
+  font: var(--body-3);
+  cursor: pointer;
+}
+.check select {
+  flex: 0 1 auto;
+  min-inline-size: 0;
+  max-inline-size: 100%;
+}
+.narrow {
+  inline-size: 7rem;
+}
+.grid-2 {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: var(--space-200);
+  max-inline-size: var(--field-max);
+}
+/* مجموعة حقول: خط شعري فوقها وعنوانها (legend) كعنوان عادي. من غير صندوق. */
+.rows,
+.fieldset {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: var(--space-100);
+  min-inline-size: 0;
+  margin: 0;
+  padding: var(--space-200) var(--space-0) var(--space-0);
+  border: 0;
+  border-block-start: var(--hairline) solid var(--rule-soft);
+}
+.rows legend,
+.fieldset legend {
+  float: inline-start;
+  inline-size: 100%;
+  padding: 0;
+  font: var(--body-2);
+}
+.row {
+  display: flex;
+  align-items: center;
+  gap: var(--space-75);
+  inline-size: 100%;
+}
+.row > input:first-child {
+  flex: 1;
+}
+/* أزرار النموذج: على حافة البداية، والرئيسي أول واحد في ترتيب القراءة. */
+.form-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-75);
+}
+/* النماذج الطويلة على الشاشات الكبيرة: عنوان المجموعة في الشريط والحقول في المحتوى (استخدم Section). */
+.form-group + .form-group {
+  margin-block-start: var(--space-300);
+  padding-block-start: var(--space-300);
+  border-block-start: var(--hairline) solid var(--rule-soft);
+}
+
+/*
+ * ============ الملاحظات (5.7، تعديل 8.5): ملاحظة بخط شعري فوقها وكلمة صغيرة بتقول نوعها («ملاحظة»، «تنبيه»،
+ * «خطأ»، «تم»)، ثم النص. من غير شريط ملوّن على الجنب ومن غير صندوق.
+ */
+.error-note,
+.notice {
+  display: block;
+  max-inline-size: var(--prose-max);
+  margin: 0;
+  padding-block-start: var(--space-100);
+  border-block-start: var(--hairline) solid var(--field-border);
+  font: var(--body-5);
+}
+.error-note::before,
+.notice::before {
+  display: block;
+  margin-block-end: var(--space-25);
+  color: var(--muted);
+  font: var(--body-6);
+  content: 'ملاحظة';
+}
+.notice-warn::before {
+  content: 'تنبيه';
+}
+.notice-good::before {
+  content: 'تم';
+}
+.error-note {
+  color: var(--danger);
+  border-block-start-color: var(--danger);
+}
+.error-note::before {
+  color: var(--danger);
+  content: 'خطأ';
+}
+.notice-warn {
+  border-block-start-color: var(--warn);
+}
+.notice-good {
+  border-block-start-color: var(--ok);
+}
+.notice a {
+  font-weight: var(--weight-semibold);
+}
+.notice strong {
+  font-weight: var(--weight-semibold);
+}

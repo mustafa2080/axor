@@ -1,7 +1,8 @@
 // أمان الحساب: استرجاع كلمة السر، تأكيد البريد، والجلسات النشطة (ADR-0031). تغيير كلمة السر في client.ts
 // لأنه بيبدّل الـ access token.
 // الأربع نقاط بتاعة البريد بترجع 404 لما الخدمة مقفولة على الخادم؛ الشاشات بتتعامل مع ده (`isFeatureOff`).
-import { api, apiVoid, publicVoid } from './client.ts'
+import type { InvitationPreview } from '@axor/contracts'
+import { api, apiVoid, publicData, publicVoid } from './client.ts'
 
 export interface ActiveSession {
   id: string
@@ -19,6 +20,9 @@ export function requestPasswordReset(email: string): Promise<void> {
 export function confirmPasswordReset(token: string, newPassword: string): Promise<void> {
   return publicVoid('POST', '/auth/password-reset/confirm', { token, newPassword })
 }
+
+/** مين بيدعوني وبأي دور. ما بيستهلكش الرابط (ADR-0066). */
+export const previewInvitation = (token: string) => publicData<InvitationPreview>('POST', '/auth/invitation/preview', { token })
 
 export function confirmEmailVerification(token: string): Promise<void> {
   return publicVoid('POST', '/auth/email-verification/confirm', { token })

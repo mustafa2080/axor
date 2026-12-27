@@ -16,6 +16,8 @@ import {
 } from './database/repositories/shared-counters.repository.js';
 import { createIdempotencyKeysRepository } from './database/repositories/idempotency-keys.repository.js';
 import { createMembersRepository } from './database/repositories/members.repository.js';
+import { createSupportRepository } from './database/repositories/support.repository.js';
+import { createSupportAdminRepository } from './database/repositories/support-admin.repository.js';
 import { createOverviewAdminRepository } from './database/repositories/overview-admin.repository.js';
 import { createRefreshSessionsRepository } from './database/repositories/refresh-sessions.repository.js';
 import { createSiteSettingsRepository } from './database/repositories/site-settings.repository.js';
@@ -113,6 +115,8 @@ const app = buildApp(env, {
   idempotency: createIdempotency(idempotencyKeys),
   auditAdmin: createAuditAdminRepository(database.db),
   members: createMembersRepository(database.db),
+  support: createSupportRepository(database.db),
+  supportAdmin: createSupportAdminRepository(database.db),
   tenantsAdmin: createTenantsAdminRepository(database.db, { timeZone }),
   overviewAdmin: createOverviewAdminRepository(database.db),
   site: createSiteSettingsRepository(database.db),

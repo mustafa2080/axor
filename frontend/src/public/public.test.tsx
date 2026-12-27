@@ -8,7 +8,9 @@ import { PageView } from './InfoPages.tsx'
 import { PlanCompare } from './PlanCompare.tsx'
 import { compareRows } from './compare-rows.tsx'
 import { isPlaceholderEmail } from '../lib/site-info.ts'
-import { PlanColumns, PlanList, SiteClosing, SystemsIndex } from './parts.tsx'
+import { PlanColumns, PlanList } from './plan-parts.tsx'
+import { SiteClosing } from './site-links.tsx'
+import { SystemsIndex } from './system-parts.tsx'
 import type { CatalogState } from './usePublicCatalog.ts'
 
 const html = renderToStaticMarkup

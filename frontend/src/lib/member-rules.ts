@@ -24,13 +24,14 @@ export function assignableRoles(actorRole: string, targetRole: TenantRole): Tena
 export function memberActions(
   actor: { id: string; role: string },
   member: Member,
-): { canChangeRole: boolean; canDisable: boolean; canEnable: boolean } {
-  const none = { canChangeRole: false, canDisable: false, canEnable: false }
+): { canChangeRole: boolean; canDisable: boolean; canEnable: boolean; canRenewInvitation: boolean } {
+  const none = { canChangeRole: false, canDisable: false, canEnable: false, canRenewInvitation: false }
   if (member.id === actor.id || !canManageMember(actor.role, member.tenantRole)) return none
   return {
     canChangeRole: true,
     canDisable: member.status === 'active',
     canEnable: member.status === 'disabled',
+    canRenewInvitation: member.status === 'invited',
   }
 }
 

@@ -1,21 +1,23 @@
 import { DateText } from '../components/Value.tsx'
 import { NOUNS, countPhrase } from '../lib/plural.ts'
-import { useEffect, useState } from 'react'
+import { useState } from 'react'
 import { exportCompaniesCsv, getDashboard } from '../api/dashboard.ts'
 import { TENANTS_PAGE_SIZE, listTenants } from '../api/tenants.ts'
 import type { AdminTenantsSort } from '@axor/contracts'
 import type { AdminTenant, TenantRow, TenantStatus } from '../api/tenants.ts'
-import { DataTable, EmptyState, Numeral, PageHeader, Pager, PlanName, Section, Select, Status } from '../components/ui.tsx'
+import { FilterBar, NoMatch, SearchField, SelectField } from '../components/FilterBar.tsx'
+import { DataTable, EmptyState, Numeral, PageHeader, Pager, PlanName, Section, Status } from '../components/ui.tsx'
 import type { Column } from '../components/ui.tsx'
 import { ExportButton, LoadGate } from '../dashboard/parts.tsx'
 import { useLoad } from '../dashboard/useLoad.ts'
 import { bandStatus, can, companyHref, remainingWords, tenantKind } from '../lib/dashboard.ts'
 import { tenantStatusLabel } from '../lib/labels.ts'
-import { SEARCH_MAX, searchQuery } from '../lib/list-tools.ts'
+import { byOption, byText } from '../lib/list-filters.ts'
+import { useCursorTrail } from '../lib/useCursorTrail.ts'
+import { useFilters } from '../lib/useFilters.ts'
+import { NewTenantModal } from './NewTenantModal.tsx'
 import { TenantActionModal } from './TenantActionModal.tsx'
 import type { TenantAction } from './TenantActionModal.tsx'
-
-const SEARCH_DELAY_MS = 350
 
 function Absent({ text }: { text?: string }) {
   if (text !== undefined) return <span className="fact-missing">{text}</span>
@@ -74,6 +76,7 @@ const SORTS: { value: AdminTenantsSort; label: string }[] = [
   { value: 'renewal', label: 'الأقرب تجديداً' },
   { value: 'created', label: 'الأحدث تسجيلاً' },
 ]
+const FILTERS = { q: byText, status: byOption(STATUSES), sort: byOption<AdminTenantsSort>(['renewal', 'created']) }
 
 /**
  * الشركات لموظفي المنصة: بحث بالاسم، فلتر الحالة، وكل صف بيفتح ملف الشركة. التعليق وإعادة التفعيل والتصدير
@@ -81,32 +84,17 @@ const SORTS: { value: AdminTenantsSort; label: string }[] = [
  * بتاع الخادم (ADR-0054)، والترتيب بتاريخ التسجيل أو بأقرب تجديد. العدد الكلي من `meta.total`.
  */
 export function TenantsPage({ role }: { role: string }) {
-  const [filter, setFilter] = useState<TenantStatus | null>(null)
-  // `search` هو اللي في الحقل؛ `query` هو اللي اتبعت للخادم (بعد مهلة قصيرة أو Enter). الفاضي = من غير q.
-  const [search, setSearch] = useState('')
-  const [query, setQuery] = useState<string | null>(null)
-  const [sort, setSort] = useState<AdminTenantsSort>('renewal')
-  // كومة الـ cursors: آخر عنصر هو الصفحة المعروضة (null = أول صفحة). «السابق» بيشيل آخر عنصر.
-  const [cursors, setCursors] = useState<(string | null)[]>([null])
-  const cursor = cursors.at(-1) ?? null
-  const offset = (cursors.length - 1) * TENANTS_PAGE_SIZE
-  const first = () => setCursors([null])
+  const { values, key, set } = useFilters(FILTERS)
+  const { q: query, status: filter } = values
+  const sort: AdminTenantsSort = values.sort ?? 'renewal'
+  const trail = useCursorTrail(key)
+  const offset = trail.before * TENANTS_PAGE_SIZE
   const [dialog, setDialog] = useState<{ action: TenantAction; tenant: AdminTenant } | null>(null)
+  const [creating, setCreating] = useState(false)
   const manage = can(role, 'tenants:manage')
 
-  const list = useLoad(`${filter ?? ''}|${query ?? ''}|${sort}|${cursor ?? ''}`, () => listTenants(filter, cursor, query, sort))
+  const list = useLoad(`${key}|${trail.cursor ?? ''}`, () => listTenants(filter, trail.cursor, query, sort))
   const totals = useLoad('totals', getDashboard)
-
-  useEffect(() => {
-    const timer = window.setTimeout(() => {
-      const next = searchQuery(search)
-      setQuery((current) => {
-        if (current !== next) setCursors([null])
-        return next
-      })
-    }, SEARCH_DELAY_MS)
-    return () => window.clearTimeout(timer)
-  }, [search])
 
   const columns: Column<TenantRow>[] = [
     {
@@ -145,6 +133,7 @@ export function TenantsPage({ role }: { role: string }) {
   const all = totals.state.status === 'ready' ? totals.state.data.companies?.total : undefined
   const matching = list.state.status === 'ready' ? list.state.data.total : null
   const filtered = query !== null || filter !== null
+  const clear = () => set({ q: null, status: null })
   // الرقم في الرأس: كل الشركات. عدد الجدول والمدى: المطابق للفلاتر من الخادم.
   const total = filtered ? undefined : (matching ?? all)
 
@@ -155,45 +144,25 @@ export function TenantsPage({ role }: { role: string }) {
         text="التجديد والتعليق من ملف الشركة."
         figure={(all ?? total) === undefined ? undefined : { value: all ?? total, label: 'شركة مسجّلة' }}
       >
+        {manage ? (
+          <button type="button" className="btn btn-primary" onClick={() => setCreating(true)}>
+            شركة جديدة
+          </button>
+        ) : null}
         {can(role, 'export') ? <ExportButton filename="companies.csv" run={() => exportCompaniesCsv(filter)} /> : null}
       </PageHeader>
 
       <Section wide>
-        <div className="toolbar">
-          <div className="toolbar-field toolbar-grow">
-            <label htmlFor="tenant-search">بحث باسم الشركة</label>
-            <input
-              id="tenant-search"
-              type="search"
-              value={search}
-              maxLength={SEARCH_MAX}
-              onChange={(event) => setSearch(event.target.value)}
-              onKeyDown={(event) => {
-                if (event.key === 'Enter') {
-                  first()
-                  setQuery(searchQuery(search))
-                }
-              }}
-            />
-          </div>
-          <div className="toolbar-field">
-            <label htmlFor="tenant-status">الحالة</label>
-            <Select
-              id="tenant-status"
-              value={filter ?? ''}
-              onChange={(event) => {
-                first()
-                setFilter(STATUSES.find((status) => status === event.target.value) ?? null)
-              }}
-            >
-              <option value="">كل الحالات</option>
-              {STATUSES.map((status) => (
-                <option key={status} value={status}>
-                  {tenantStatusLabel[status]}
-                </option>
-              ))}
-            </Select>
-          </div>
+        <FilterBar active={filtered} shown={matching} onClear={clear}>
+          <SearchField id="tenant-search" label="بحث باسم الشركة" value={query} onSearch={(q) => set({ q })} />
+          <SelectField
+            id="tenant-status"
+            label="الحالة"
+            all="كل الحالات"
+            value={filter}
+            options={STATUSES.map((status) => ({ value: status, label: tenantStatusLabel[status] }))}
+            onChange={(status) => set({ status })}
+          />
           <div className="toolbar-field">
             <span className="toolbar-label" id="tenant-sort-label">
               الترتيب
@@ -205,22 +174,19 @@ export function TenantsPage({ role }: { role: string }) {
                   type="button"
                   className="seg-item"
                   aria-pressed={sort === option.value}
-                  onClick={() => {
-                    first()
-                    setSort(option.value)
-                  }}
+                  onClick={() => set({ sort: option.value === 'renewal' ? null : option.value })}
                 >
                   {option.label}
                 </button>
               ))}
             </div>
           </div>
-        </div>
+        </FilterBar>
 
         <LoadGate state={list.state} retry={list.retry}>
           {({ items, nextCursor }) =>
             items.length === 0 && offset === 0 ? (
-              <EmptyState title={query !== null || filter !== null ? 'مفيش شركة مطابقة للبحث أو الفلتر ده.' : 'مفيش شركات مسجّلة لسه.'} />
+              filtered ? <NoMatch onClear={clear} /> : <EmptyState title="مفيش شركات مسجّلة لسه." />
             ) : (
               <>
                 <DataTable caption={filtered ? 'الشركات المطابقة' : 'الشركات'} count={filtered ? (matching ?? undefined) : undefined} columns={columns} rows={items} rowKey={(tenant) => tenant.id}
@@ -267,8 +233,8 @@ export function TenantsPage({ role }: { role: string }) {
                   from={items.length === 0 ? null : offset + 1}
                   to={items.length === 0 ? null : offset + items.length}
                   total={matching ?? total}
-                  onPrevious={cursors.length > 1 ? () => setCursors((stack) => stack.slice(0, -1)) : undefined}
-                  onNext={nextCursor !== null ? () => setCursors((stack) => [...stack, nextCursor]) : undefined}
+                  onPrevious={trail.previous}
+                  onNext={trail.next(nextCursor)}
                   busy={list.refreshing}
                 />
               </>
@@ -277,6 +243,15 @@ export function TenantsPage({ role }: { role: string }) {
         </LoadGate>
       </Section>
 
+      {creating ? (
+        <NewTenantModal
+          onDone={() => {
+            void list.reload()
+            void totals.reload()
+          }}
+          onClose={() => setCreating(false)}
+        />
+      ) : null}
       {dialog === null ? null : (
         <TenantActionModal
           action={dialog.action}

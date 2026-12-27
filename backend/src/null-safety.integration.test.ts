@@ -10,6 +10,8 @@ import { createCatalogAdminRepository } from './database/repositories/catalog-ad
 import { createCompanyProfileRepository } from './database/repositories/company-profile.repository.js';
 import { createDashboardAdminRepository } from './database/repositories/dashboard-admin.repository.js';
 import { createMembersRepository } from './database/repositories/members.repository.js';
+import { createSupportRepository } from './database/repositories/support.repository.js';
+import { createSupportAdminRepository } from './database/repositories/support-admin.repository.js';
 import { createSiteSettingsRepository } from './database/repositories/site-settings.repository.js';
 import { createSubscriptionsRepository } from './database/repositories/subscriptions.repository.js';
 import { createTenantsAdminRepository } from './database/repositories/tenants-admin.repository.js';
@@ -52,6 +54,8 @@ function newApp() {
     checkDatabase: () => database.ping(),
     auth,
     members: createMembersRepository(db),
+    support: createSupportRepository(db),
+    supportAdmin: createSupportAdminRepository(db),
     subscriptions: createSubscriptionsRepository(db),
     catalogAdmin: createCatalogAdminRepository(db),
     tenantsAdmin: createTenantsAdminRepository(db),

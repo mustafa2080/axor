@@ -17,6 +17,8 @@ const database = createDatabase(env.DATABASE_URL);
 const { db } = database;
 
 const NULLABLE: Record<string, string> = {
+  'announcements.tenant_id': 'the notice is for every company (ADR-0066)',
+  'announcements.ends_at': 'shown until staff end it',
   'audit_logs.actor_user_id': 'the system acts too (the expiry job)',
   'audit_logs.tenant_id': 'platform-level events belong to no company',
   'audit_logs.target_type': 'an event may have no target',
@@ -54,6 +56,7 @@ const NULLABLE: Record<string, string> = {
   'users.platform_role': 'company user (users_scope_chk)',
   'users.email_verified_at': 'not verified yet',
   'users.password_changed_at': 'never changed',
+  'users.notifications_seen_at': 'never opened the notifications list (ADR-0066)',
   'user_mfa.confirmed_at': 'set-up started, first code not entered yet (ADR-0064)',
   'user_mfa.last_used_step': 'no code accepted yet',
   'user_recovery_codes.used_at': 'recovery code not used yet',

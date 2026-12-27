@@ -2,12 +2,15 @@ import { and, asc, desc, eq, gt, inArray, lt, or, sql } from 'drizzle-orm';
 import { alias } from 'drizzle-orm/mysql-core';
 import { conflict, notFound } from '../../common/errors.js';
 import { uuidv7 } from '../../common/id.js';
+import type { ShortCache } from '../../common/short-cache.js';
 import { DEFAULT_PLATFORM_TIME_ZONE } from '../../domain/calendar.js';
 import type { PlatformScope } from '../../domain/platform-scope.js';
 import { renewalOf, type Renewal } from '../../domain/renewal.js';
 import { isEntitled } from '../../domain/subscription-state.js';
 import type { Database } from '../client.js';
-import { parseTenantSearch } from '../tenant-search.js';
+import { isDuplicateEntry } from '../errors.js';
+import { retryOnDeadlock } from '../retry.js';
+import { wordMatch } from '../tenant-search.js';
 import {
   auditLogs,
   plans,
@@ -19,6 +22,8 @@ import {
   type TenantStatus,
 } from '../schema/index.js';
 import type { AdminContext } from './catalog-admin.repository.js';
+import { issueToken } from './auth-tokens.repository.js';
+import { INVITE_TAKEN_MESSAGE, type InvitationToken } from './members.repository.js';
 import { ALL_WAITING, createRenewalWindow } from './renewal-window.js';
 import { assertSafeMetadata } from './tenant-audit-logs.repository.js';
 
@@ -160,6 +165,60 @@ export function createTenantsAdminRepository(
 
   return {
     /**
+     * A company staff set up for a customer (ADR-0066): the company, its owner as an invited person
+     * without a password, and the token that lets the owner choose one. All or nothing.
+     */
+    async create(
+      ctx: PlatformScope,
+      input: { name: string; ownerEmail: string },
+      token: InvitationToken,
+    ): Promise<{ tenant: AdminTenantView; ownerId: string }> {
+      const tenantId = uuidv7();
+      const ownerId = uuidv7();
+      try {
+        return await db.transaction(async (tx) => {
+          await tx.insert(tenants).values({ id: tenantId, name: input.name });
+          await tx.insert(users).values({
+            id: ownerId,
+            email: input.ownerEmail,
+            status: 'invited',
+            tenantId,
+            tenantRole: 'owner',
+          });
+          await issueToken(tx, { userId: ownerId, purpose: 'invitation', email: input.ownerEmail, ...token }, clock());
+          await audit(tx, ctx, 'tenant.created_by_staff', tenantId, { ownerId });
+          return { tenant: await viewOf(tx, tenantId), ownerId };
+        });
+      } catch (error) {
+        if (isDuplicateEntry(error)) throw conflict(INVITE_TAKEN_MESSAGE);
+        throw error;
+      }
+    },
+
+    /**
+     * A fresh link for a company owner who has not joined yet. Only for an owner, and only while
+     * invited: staff can never make a link into an account somebody already uses.
+     */
+    async renewOwnerInvitation(ctx: PlatformScope, tenantId: string, token: InvitationToken): Promise<{ ownerId: string }> {
+      return retryOnDeadlock(() =>
+        db.transaction(async (tx) => {
+          if ((await lockStatus(tx, tenantId)) !== 'active') throw conflict('The company is not active');
+          const [owner] = await tx
+            .select({ id: users.id, email: users.email })
+            .from(users)
+            .where(and(eq(users.tenantId, tenantId), eq(users.tenantRole, 'owner'), eq(users.status, 'invited')))
+            .orderBy(asc(users.id))
+            .limit(1)
+            .for('update');
+          if (owner === undefined) throw conflict('This company has no owner waiting to join');
+          await issueToken(tx, { userId: owner.id, purpose: 'invitation', email: owner.email, ...token }, clock());
+          await audit(tx, ctx, 'tenant.owner_invitation_renewed', tenantId, { ownerId: owner.id });
+          return { ownerId: owner.id };
+        }),
+      );
+    },
+
+    /**
      * The staff companies list (ADR-0054). Each company carries its member count, its plans and
      * its nearest renewal: the first of its subscriptions in the renewals list (`within=all` with
      * overdue), decided by the same window rule and the same `renewalOf` as that list.
@@ -171,19 +230,13 @@ export function createTenantsAdminRepository(
      * of the renewals list with the companies that have no renewal last; `offset` is still honored
      * under the default sort for callers that have not moved to the cursor.
      */
-    async list(_ctx: PlatformScope, query: AdminTenantsQuery): Promise<AdminTenantsPage> {
+    async list(_ctx: PlatformScope, query: AdminTenantsQuery, totals?: ShortCache): Promise<AdminTenantsPage> {
       const now = clock();
       const sort = query.sort ?? 'created';
       // Search by word through the FULLTEXT index, or "name starts with" on the name index when
       // the text has no searchable word (ADR-0035). Both are index reads; the old `LIKE '%text%'`
       // read every company. The text is always a bound value, never part of the SQL.
-      const search = query.search === undefined ? undefined : parseTenantSearch(query.search);
-      const matches =
-        search === undefined
-          ? undefined
-          : search.kind === 'words'
-            ? sql`MATCH(${tenants.name}) AGAINST(${search.query} IN BOOLEAN MODE)`
-            : sql`${tenants.name} LIKE ${search.pattern} ESCAPE '!'`;
+      const matches = query.search === undefined ? undefined : wordMatch(tenants.name, query.search);
       const filter = and(query.status === undefined ? undefined : eq(tenants.status, query.status), matches);
       const waiting = window.where(ALL_WAITING, now, undefined);
       const after = query.after;
@@ -253,8 +306,16 @@ export function createTenantsAdminRepository(
           .offset(query.offset ?? 0);
         page = rows.map((row) => ({ ...row, key: row.id }));
       }
-      const [counted] = await db.select({ n: sql<number>`count(*)`.mapWith(Number) }).from(tenants).where(filter);
-      const total = counted?.n ?? 0;
+      const countRows = async (): Promise<number> => {
+        const [counted] = await db.select({ n: sql<number>`count(*)`.mapWith(Number) }).from(tenants).where(filter);
+        return counted?.n ?? 0;
+      };
+      // Counting every company costs the same on each page and grows with the platform. Without a
+      // search there are only a few different totals, so they are remembered for a few seconds.
+      const total =
+        totals === undefined || matches !== undefined
+          ? await countRows()
+          : await totals.get(`companies-total:${query.status ?? 'all'}`, countRows);
       const shown = page.slice(0, query.limit);
       const last = shown.at(-1);
       const next = page.length > query.limit && last !== undefined ? { at: last.at, id: last.key } : null;

@@ -12,9 +12,12 @@ import { drizzle } from 'drizzle-orm/mysql2';
 import mysql, { type RowDataPacket } from 'mysql2/promise';
 import { performance } from 'node:perf_hooks';
 import { runMigrations } from '../../database/migrate.js';
+import { createAuditAdminRepository } from '../../database/repositories/audit-admin.repository.js';
 import { createCompanyProfileRepository } from '../../database/repositories/company-profile.repository.js';
 import { createDashboardAdminRepository } from '../../database/repositories/dashboard-admin.repository.js';
+import { createMembersRepository } from '../../database/repositories/members.repository.js';
 import { createRenewalRemindersRepository } from '../../database/repositories/renewal-reminders.repository.js';
+import { createSubscriptionsRepository } from '../../database/repositories/subscriptions.repository.js';
 import { createTenantsAdminRepository } from '../../database/repositories/tenants-admin.repository.js';
 import { yearMonthOf } from '../../domain/calendar.js';
 import { requirePlatformScope } from '../../domain/platform-scope.js';
@@ -110,6 +113,17 @@ async function main(): Promise<void> {
     const deepPages = Math.max(2, Math.min(60, Math.floor((total * 0.6) / 100)));
     const deepCreated = await deepCursor('created', deepPages);
     const deepRenewal = await deepCursor('renewal', deepPages);
+    const subscriptions = createSubscriptionsRepository(db, clock);
+    const companyMembers = createMembersRepository(db);
+    const audit = createAuditAdminRepository(db);
+    const busiest = await one<RowDataPacket>('SELECT action, COUNT(*) AS n FROM audit_logs GROUP BY action ORDER BY n DESC LIMIT 1');
+    const names = await pool.query<RowDataPacket[]>('SELECT name FROM tenants LIMIT 2000');
+    const words = new Map<string, number>();
+    for (const row of names[0]) for (const word of String(row['name']).split(/[^\p{L}\p{N}]+/u)) if (word.length >= 3) words.set(word, (words.get(word) ?? 0) + 1);
+    const commonWord = [...words].sort((a, b) => b[1] - a[1])[0]?.[0] ?? 'company';
+    const busy = await one<RowDataPacket>('SELECT tenant_id AS id, COUNT(*) AS n, MAX(created_at) AS last FROM audit_logs WHERE tenant_id IS NOT NULL GROUP BY tenant_id ORDER BY n DESC LIMIT 1');
+    const day = new Date(new Date(busy['last'] as Date).getTime() - 86_400_000);
+    const busyScope = requireTenantScope({ kind: 'tenant', userId: String(staffUser['id']), tenantId: String(busy['id']), role: 'owner' });
     const members = await dashboard.companyMembers(staff, String(big['id']), { limit: 100 });
 
     const drain = async (rows: AsyncIterable<unknown>): Promise<number> => {
@@ -151,6 +165,20 @@ async function main(): Promise<void> {
       ['GET /admin/search (company word)', RUNS, () => dashboard.search(staff, 'co', { users: true })],
       ['GET /admin/search (email prefix)', RUNS, () => dashboard.search(staff, 'owner1', { users: true })],
       ['GET /company/profile (largest company)', RUNS, () => profile.getOwn(bigScope)],
+      // Search and filters (ADR-0068). The word most seeded company names share: the worst case of a search.
+      ['filters: /admin/subscriptions (search in every name)', RUNS, () => subscriptions.adminList({ limit: 20, offset: 0, search: commonWord })],
+      // Eight words with every spelling each: the longest query the search builds.
+      ['filters: /admin/subscriptions (eight Arabic words, every spelling)', RUNS, () => subscriptions.adminList({ limit: 20, offset: 0, search: 'احمده اسلامه امله اسعده اشرفه اكرمه انوره ايمنه' })],
+      ['filters: /admin/subscriptions (one system)', RUNS, () => subscriptions.adminList({ limit: 20, offset: 0, productCode: 'stark' })],
+      ['filters: /admin/subscriptions (one system, one status)', RUNS, () => subscriptions.adminList({ limit: 20, offset: 0, productCode: 'stark', status: 'expired' })],
+      ['filters: /admin/renewals (search in every name)', RUNS, () => dashboard.renewals(staff, { within: 30, includeOverdue: true, search: commonWord, limit: 50 })],
+      ['filters: /members (part of an email, largest company)', RUNS, () => companyMembers.list(bigScope, { limit: 50, offset: 0, search: 'zz-none' })],
+      ['filters: /members (one role, largest company)', RUNS, () => companyMembers.list(bigScope, { limit: 50, offset: 0, role: 'owner' })],
+      ['filters: /admin/audit-logs (one action)', RUNS, () => audit.list({ limit: 50, offset: 0, action: String(busiest['action']) })],
+      ['filters: /admin/audit-logs (action that never happened)', RUNS, () => audit.list({ limit: 50, offset: 0, action: 'nothing.like_it' })],
+      ['filters: /admin/audit-logs (days)', RUNS, () => audit.list({ limit: 50, offset: 0, since: day, until: new Date(day.getTime() + 86_400_000) })],
+      ['filters: /company/audit-logs (action that never happened, busiest company)', RUNS, () => profile.listOwnAudit(busyScope, { limit: 50, action: 'nothing.like_it' })],
+      ['filters: /company/audit-logs (days, busiest company)', RUNS, () => profile.listOwnAudit(busyScope, { limit: 50, since: day, until: new Date(day.getTime() + 86_400_000) })],
       ['reminder job: one batch of 200 candidates + owners', RUNS, async () => {
         const page = await reminders.candidates({ from: now, before: new Date(now.getTime() + 15 * 86_400_000), limit: 200 });
         await reminders.ownerEmails(page.items.map((item) => item.tenantId));
@@ -168,10 +196,10 @@ async function main(): Promise<void> {
     const [sizes] = await pool.query<RowDataPacket[]>(
       "SELECT 'tenants' AS t, COUNT(*) AS n FROM tenants UNION ALL SELECT 'users', COUNT(*) FROM users " +
         "UNION ALL SELECT 'subscriptions', COUNT(*) FROM subscriptions UNION ALL SELECT 'subscription_events', COUNT(*) FROM subscription_events " +
-        "UNION ALL SELECT 'refresh_sessions', COUNT(*) FROM refresh_sessions",
+        "UNION ALL SELECT 'refresh_sessions', COUNT(*) FROM refresh_sessions UNION ALL SELECT 'audit_logs', COUNT(*) FROM audit_logs",
     );
     print(`rows: ${sizes.map((row) => `${row['t']}=${row['n']}`).join(', ')}`);
-    print(`clock: ${now.toISOString()} (${ZONE}); largest company: ${big['n']} users; runs per query: ${RUNS}`);
+    print(`clock: ${now.toISOString()} (${ZONE}); largest company: ${big['n']} users; busiest trail: ${busy['n']} rows; common word in ${words.get(commonWord) ?? 0} of ${names[0].length} names; runs per query: ${RUNS}`);
     print('');
     print('| query | statements | median ms | p95 ms | max ms | plan (driving table: access, index) |');
     print('|---|---|---|---|---|---|');

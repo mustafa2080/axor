@@ -181,8 +181,14 @@
   --dur-3: 600ms; /* ظهور، ونبضة «شغّال» */
   --dur-4: 1200ms; /* رسم خط الدايرة الكهربية */
   --dur-loop: 6s; /* الطفو وتنفّس التوهّج (حلقة هادية) */
+  --dur-orbit: 12s; /* لفّة نواة الـ AI */
   --ease-out: cubic-bezier(0.2, 0, 0, 1);
   --ease-in-out: cubic-bezier(0.65, 0, 0.35, 1);
+
+  /* ---------- العمق 3D (depth.css، ADR-0067) ---------- */
+  --persp: 60rem; /* منظور الكروت والصفحات: ميل هادي من غير تشويه */
+  --persp-near: 10rem; /* منظور النواة الصغيرة */
+  --rise: 8deg; /* الميل اللي الأقسام والنوافذ بتقوم منه */
 }
 
 /*
@@ -228,6 +234,7 @@
   --grad-mask: radial-gradient(ellipse 80% 90% at 50% 0%, rgb(0 0 0 / 1), rgb(0 0 0 / 0) 75%);
   --grad-fade: radial-gradient(ellipse 50% 50% at 50% 50%, rgb(0 0 0 / 1) 25%, rgb(0 0 0 / 0) 100%);
   --grad-halo: radial-gradient(ellipse 50% 50% at 50% 50%, rgb(32 177 250 / 0.12), rgb(32 177 250 / 0) 100%);
+  --grad-sheen: radial-gradient(circle at 50% 50%, rgb(32 177 250 / 0.2), rgb(32 177 250 / 0) 45%);
 }
 /* الوضع الفاتح: مصمم لوحده (مش عكس الداكن). ورق مثلّج، حبر كحلي، والتوهّج بيبقى ظل أزرق خفيف. */
 :root[data-theme='light'] {
@@ -262,6 +269,7 @@
   --grad-hairline: linear-gradient(90deg, rgb(11 99 184 / 0), rgb(11 99 184 / 0.5), rgb(11 99 184 / 0));
   --grad-grid: linear-gradient(rgb(91 122 158 / 0.2) 1px, rgb(91 122 158 / 0) 1px), linear-gradient(90deg, rgb(91 122 158 / 0.2) 1px, rgb(91 122 158 / 0) 1px);
   --grad-halo: radial-gradient(ellipse 50% 50% at 50% 50%, rgb(11 99 184 / 0.08), rgb(11 99 184 / 0) 100%);
+  --grad-sheen: radial-gradient(circle at 50% 50%, rgb(11 99 184 / 0.12), rgb(11 99 184 / 0) 45%);
 }
 /* الشريط الداكن: سطحه ونصه من أدوار الداكن اللي رجّعها فوق. */
 .band-dark {

@@ -181,12 +181,14 @@ const SYSTEMS: ReadonlyArray<[RegExp, string]> = [
   [/Linux/, 'Linux'],
 ]
 
+export const UNKNOWN_DEVICE = 'جهاز غير معروف'
+
 /** اسم مقروء للجهاز من الـ User-Agent: «Chrome على Windows». لو مش معروف بنقول كده بدل ما نعرض النص الخام. */
 export function deviceLabel(userAgent: string | null): string {
-  if (userAgent === null || userAgent.trim() === '') return 'جهاز غير معروف'
+  if (userAgent === null || userAgent.trim() === '') return UNKNOWN_DEVICE
   const browser = BROWSERS.find(([pattern]) => pattern.test(userAgent))?.[1]
   const system = SYSTEMS.find(([pattern]) => pattern.test(userAgent))?.[1]
   if (browser !== undefined && system !== undefined) return `${browser} على ${system}`
-  return browser ?? system ?? 'جهاز غير معروف'
+  return browser ?? system ?? UNKNOWN_DEVICE
 }
 

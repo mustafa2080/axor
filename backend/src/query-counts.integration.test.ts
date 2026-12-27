@@ -1,6 +1,7 @@
 import { mkdtempSync, readFileSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import path from 'node:path';
+import { eq } from 'drizzle-orm';
 import sharp from 'sharp';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import { buildApp } from './app.js';
@@ -14,6 +15,8 @@ import { createCatalogRepository } from './database/repositories/catalog.reposit
 import { createCompanyProfileRepository } from './database/repositories/company-profile.repository.js';
 import { createDashboardAdminRepository } from './database/repositories/dashboard-admin.repository.js';
 import { createMembersRepository } from './database/repositories/members.repository.js';
+import { createSupportRepository } from './database/repositories/support.repository.js';
+import { createSupportAdminRepository } from './database/repositories/support-admin.repository.js';
 import { createOverviewAdminRepository } from './database/repositories/overview-admin.repository.js';
 import { createPlatformUsersAdminRepository } from './database/repositories/platform-users-admin.repository.js';
 import { createSystemLinksRepository } from './database/repositories/system-links.repository.js';
@@ -128,8 +131,44 @@ const ids = {
   trialingSub: '',
   activeSub: '',
   cancelSub: '',
+  ticket: '',
+  otherTicket: '',
 };
-const created = { productId: '', activityId: '', planId: '', staffId: '' };
+const created = { productId: '', activityId: '', planId: '', staffId: '', tenantId: '', invitation: '', announcementId: '' };
+const invitedId = async (): Promise<string> => {
+  const [row] = await db.select({ id: schema.users.id }).from(schema.users).where(eq(schema.users.email, 'invited@query-counts.test'));
+  return row?.id ?? '';
+};
+/** Requests with messages, and notices, for the lists that show them. */
+async function addTickets(tenantId: string, howMany: number, status: 'open' | 'answered'): Promise<string[]> {
+  const [author] = await db.select({ id: schema.users.id }).from(schema.users).where(eq(schema.users.tenantId, tenantId)).limit(1);
+  const rows = Array.from({ length: howMany }, (_, index) => ({
+    id: uuidv7(),
+    tenantId,
+    openedBy: author?.id ?? '',
+    kind: 'question' as const,
+    subject: `Request ${index}`,
+    status,
+    lastMessageAt: new Date(Date.now() - index * 1000),
+    lastMessageSide: 'company' as const,
+  }));
+  await db.insert(schema.supportTickets).values(rows);
+  await db.insert(schema.supportMessages).values(
+    rows.map((row) => ({ id: uuidv7(), ticketId: row.id, tenantId, authorId: row.openedBy, side: 'company' as const, body: 'Hello', createdAt: new Date() })),
+  );
+  await db.insert(schema.announcements).values(
+    Array.from({ length: howMany }, (_, index) => ({
+      id: uuidv7(),
+      tenantId: index % 2 === 0 ? null : tenantId,
+      level: 'info' as const,
+      title: `Notice ${index}`,
+      body: 'Text',
+      createdBy: author?.id ?? '',
+      createdAt: new Date(),
+    })),
+  );
+  return rows.map((row) => row.id);
+}
 const outbox: MailMessage[] = [];
 const tokenOf = (message: MailMessage | undefined) =>
   new URL((message?.link ?? '').replace('#/', '/')).searchParams.get('token') ?? '';
@@ -224,6 +263,19 @@ const SPECS: Record<string, Spec> = {
     request: () => ({ as: 'platformOwner', url: '/admin/exports/renewals.csv?within=all&includeOverdue=true' }),
     rows: csvRows,
   },
+  'GET /api/v1/company/tickets': { request: () => ({ as: 'tenantOwner', url: '/company/tickets?limit=100' }), rows: listLength },
+  'GET /api/v1/company/tickets/:id': {
+    request: () => ({ as: 'tenantOwner', url: `/company/tickets/${ids.ticket}` }),
+    rows: (body) => (data(body) as { messages: unknown[] }).messages.length,
+  },
+  'GET /api/v1/company/notifications': { request: () => ({ as: 'tenantOwner', url: '/company/notifications' }), rows: listLength },
+  'GET /api/v1/admin/tickets': { request: () => ({ as: 'platformOwner', url: '/admin/tickets?limit=100' }), rows: listLength },
+  'GET /api/v1/admin/tickets/waiting': { request: () => ({ as: 'platformOwner', url: '/admin/tickets/waiting' }) },
+  'GET /api/v1/admin/tickets/:id': {
+    request: () => ({ as: 'platformOwner', url: `/admin/tickets/${ids.ticket}` }),
+    rows: (body) => (data(body) as { messages: unknown[] }).messages.length,
+  },
+  'GET /api/v1/admin/announcements': { request: () => ({ as: 'platformOwner', url: '/admin/announcements?limit=100' }), rows: listLength },
   'GET /api/v1/admin/platform-users': { request: () => ({ as: 'platformOwner', url: '/admin/platform-users' }), rows: listLength },
 
   // Writes, in running order.
@@ -289,6 +341,50 @@ const SPECS: Record<string, Spec> = {
   },
   'PATCH /api/v1/admin/catalog/plans/:id': {
     request: () => ({ as: 'platformOwner', url: `/admin/catalog/plans/${created.planId}`, payload: { status: 'archived' } }),
+  },
+  'POST /api/v1/members/invitations': {
+    request: () => ({ as: 'tenantOwner', url: '/members/invitations', payload: { email: 'invited@query-counts.test', role: 'member' } }),
+  },
+  'POST /api/v1/members/:id/invitation': { request: async () => ({ as: 'tenantOwner', url: `/members/${await invitedId()}/invitation`, payload: {} }) },
+  'DELETE /api/v1/members/:id/invitation': { request: async () => ({ as: 'tenantOwner', url: `/members/${await invitedId()}/invitation` }) },
+  'POST /api/v1/admin/tenants': {
+    request: () => ({ as: 'platformOwner', url: '/admin/tenants', payload: { companyName: 'Set up by staff', ownerEmail: 'invited-owner@query-counts.test' } }),
+  },
+  'POST /api/v1/admin/tenants/:id/owner-invitation': {
+    request: () => ({ as: 'platformOwner', url: `/admin/tenants/${created.tenantId}/owner-invitation`, payload: {} }),
+  },
+  'POST /api/v1/auth/invitation/preview': { request: () => ({ as: null, url: '/auth/invitation/preview', payload: { token: created.invitation } }) },
+  'POST /api/v1/auth/invitation/accept': {
+    request: () => ({ as: null, url: '/auth/invitation/accept', payload: { token: created.invitation, password: PASSWORD, fullName: 'Invited Owner' } }),
+  },
+  'POST /api/v1/company/tickets': {
+    request: () => ({ as: 'tenantOwner', url: '/company/tickets', payload: { kind: 'question', subject: 'A question', message: 'How do I add a branch?' } }),
+  },
+  'POST /api/v1/company/tickets/:id/messages': {
+    request: () => ({ as: 'tenantOwner', url: `/company/tickets/${ids.ticket}/messages`, payload: { message: 'One more thing.' } }),
+  },
+  'POST /api/v1/admin/tickets/:id/messages': {
+    request: () => ({ as: 'platformOwner', url: `/admin/tickets/${ids.ticket}/messages`, payload: { message: 'Here is how.' } }),
+  },
+  'POST /api/v1/company/tickets/:id/close': { request: () => ({ as: 'tenantOwner', url: `/company/tickets/${ids.ticket}/close`, payload: {} }) },
+  'POST /api/v1/admin/tickets/:id/close': { request: () => ({ as: 'platformOwner', url: `/admin/tickets/${ids.otherTicket}/close`, payload: {} }) },
+  'POST /api/v1/company/notifications/seen': { request: () => ({ as: 'tenantOwner', url: '/company/notifications/seen', payload: {} }) },
+  'POST /api/v1/admin/announcements': {
+    request: () => ({ as: 'platformOwner', url: '/admin/announcements', payload: { level: 'info', title: 'Maintenance', body: 'Tonight at ten.', days: 2 } }),
+  },
+  'PATCH /api/v1/admin/announcements/:id': {
+    request: () => ({ as: 'platformOwner', url: `/admin/announcements/${created.announcementId}`, payload: { title: 'Maintenance tonight' } }),
+  },
+  'POST /api/v1/admin/announcements/:id/end': {
+    request: () => ({ as: 'platformOwner', url: `/admin/announcements/${created.announcementId}/end`, payload: {} }),
+  },
+  'DELETE /api/v1/admin/announcements/:id': { request: () => ({ as: 'platformOwner', url: `/admin/announcements/${created.announcementId}` }) },
+  'POST /api/v1/admin/tenants/:id/subscriptions': {
+    request: () => ({
+      as: 'platformOwner',
+      url: `/admin/tenants/${created.tenantId}/subscriptions`,
+      payload: { productCode: 'stark', planCode: 'basic', kind: 'paid', days: 30 },
+    }),
   },
   'PATCH /api/v1/members/:id/role': { request: () => ({ as: 'tenantOwner', url: `/members/${ids.member}/role`, payload: { role: 'read_only' } }) },
   'POST /api/v1/members/:id/disable': { request: () => ({ as: 'tenantOwner', url: `/members/${ids.member}/disable`, payload: {} }) },
@@ -409,6 +505,8 @@ function newApp() {
     subscriptions: createSubscriptionsRepository(db),
     auditAdmin: createAuditAdminRepository(db),
     members: createMembersRepository(db),
+    support: createSupportRepository(db),
+    supportAdmin: createSupportAdminRepository(db),
     tenantsAdmin: createTenantsAdminRepository(db),
     overviewAdmin: createOverviewAdminRepository(db),
     site: createSiteSettingsRepository(db),
@@ -549,6 +647,8 @@ async function seedSmall(): Promise<void> {
     sub(ids.activeSub, ids.otherTenant, 'active'),
     sub(ids.cancelSub, ids.suspendTenant, 'active'),
   ]);
+  ids.ticket = (await addTickets(ids.tenant, 1, 'answered'))[0] ?? '';
+  ids.otherTicket = (await addTickets(ids.otherTenant, 1, 'open'))[0] ?? '';
   await db.insert(schema.subscriptionEvents).values({
     id: uuidv7(),
     subscriptionId: ids.trialingSub,
@@ -651,6 +751,20 @@ async function grow(): Promise<void> {
       metadata: {},
     })),
   );
+  await addTickets(ids.tenant, 8, 'answered');
+  await addTickets(ids.otherTenant, 8, 'open');
+  const [author] = await db.select({ id: schema.users.id }).from(schema.users).where(eq(schema.users.email, emailOf('tenantOwner')));
+  await db.insert(schema.supportMessages).values(
+    Array.from({ length: 12 }, () => ({
+      id: uuidv7(),
+      ticketId: ids.ticket,
+      tenantId: ids.tenant,
+      authorId: author?.id ?? '',
+      side: 'company' as const,
+      body: 'More',
+      createdAt: new Date(),
+    })),
+  );
   // A session per grown member of the main company ("last seen" is read per member).
   await db.insert(schema.refreshSessions).values(
     users
@@ -708,6 +822,14 @@ beforeAll(async () => {
     writes.set(key, measured);
     const body = measured.body === '' ? undefined : (JSON.parse(measured.body) as { data?: { id?: string } });
     const id = body?.data?.id ?? '';
+    if (key === 'POST /api/v1/admin/announcements') created.announcementId = id;
+    if (key === 'POST /api/v1/admin/tenants') {
+      created.tenantId = (body?.data as { tenant?: { id?: string } } | undefined)?.tenant?.id ?? '';
+    }
+    if (key === 'POST /api/v1/admin/tenants/:id/owner-invitation') {
+      const link = (body?.data as { link?: string } | undefined)?.link ?? '';
+      created.invitation = new URL(link.replace('#/', '/')).searchParams.get('token') ?? '';
+    }
     if (key === 'POST /api/v1/admin/catalog/products') created.productId = id;
     if (key === 'POST /api/v1/admin/catalog/products/:id/activities') created.activityId = id;
     if (key === 'POST /api/v1/admin/catalog/products/:id/plans') created.planId = id;

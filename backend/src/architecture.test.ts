@@ -119,7 +119,16 @@ describe('layering (ADR-0045)', () => {
 // ---------------------------------------------------------------------------------------------
 
 // Tables whose rows belong to one company (they carry tenant_id).
-const TENANT_TABLES = ['users', 'subscriptions', 'subscriptionEvents', 'trialClaims', 'auditLogs'];
+const TENANT_TABLES = [
+  'users',
+  'subscriptions',
+  'subscriptionEvents',
+  'trialClaims',
+  'auditLogs',
+  'supportTickets',
+  'supportMessages',
+  'announcements',
+];
 
 interface Statement {
   file: string;
@@ -218,9 +227,18 @@ const UNSCOPED_REVIEWED: Record<string, { count: number; why: string }> = {
     count: 0,
     why: 'company repository: every statement must carry the scope',
   },
+  'database/repositories/support.repository.ts': {
+    count: 1,
+    why: 'notices addressed to every company (tenant_id IS NULL), pinned below',
+  },
+  'database/repositories/support-admin.repository.ts': {
+    count: 16,
+    why: 'requests of every company and platform notices, for staff (ADR-0066): PlatformScope first on every method, pinned below',
+  },
   'database/repositories/tenants-admin.repository.ts': {
-    count: 3,
+    count: 5,
     why:
+      'a new company\'s owner, and the read that renews the link of an owner still invited (ADR-0066); the ' +
       'audit row of a suspension/reactivation by staff (tenant id is the target company), and the ' +
       'two subscription reads of the staff companies list (ADR-0054): the nearest end date per ' +
       'company and the subscriptions of the page. `list` takes a PlatformScope (pinned below)',
@@ -230,18 +248,19 @@ const UNSCOPED_REVIEWED: Record<string, { count: number; why: string }> = {
     why: 'company repository: every statement must carry the scope',
   },
   'database/repositories/subscriptions.repository.ts': {
-    count: 16,
+    count: 17,
     why:
       'shared select helpers that take the filter from the caller (company callers pass ' +
       'eq(subscriptions.tenantId, scope.tenantId), pinned by the next test), the event and audit ' +
       'writers that take the tenant id of the locked row, the expiry job and the admin* methods ' +
-      '(PlatformScope only)',
+      '(PlatformScope only), one of which gives a company a new subscription (ADR-0068)',
   },
   'modules/auth/auth.service.ts': {
-    count: 8,
+    count: 10,
     why:
       'the account itself: looked up by email at sign-in/registration, then keyed by the ' +
-      "caller's own user id or by a consumed one-time token; never by a request-supplied id",
+      "caller's own user id or by a one-time token (an invited person joining is read and activated " +
+      'by the user id of a live invitation, ADR-0066); never by a request-supplied id',
   },
 };
 
@@ -307,8 +326,21 @@ describe('tenant filter (ADR-0045)', () => {
     for (const statement of onUsers) expect(statement[1]).toMatch(/\bisStaff\b/);
     // The staff companies list reads subscriptions across companies: PlatformScope first.
     expect(code('database/repositories/tenants-admin.repository.ts')).toMatch(
-      /async list\(_?ctx: PlatformScope, query: AdminTenantsQuery\)/,
+      /async list\(_?ctx: PlatformScope, query: AdminTenantsQuery,/,
     );
+    // Requests and notices (ADR-0066): PlatformScope first on every staff method, and the company
+    // half reads without its own id only the notices addressed to every company.
+    const support = code('database/repositories/support-admin.repository.ts');
+    const supportMethods = [...support.matchAll(/^ {4}(?:async )?(\w+)\(\s*(\w+: [^,)]*)/gm)];
+    expect(supportMethods.length).toBe(10);
+    for (const method of supportMethods) {
+      expect(method[2], `supportAdmin.${method[1]} must take a PlatformScope first`).toMatch(/^_?ctx: PlatformScope\b/);
+    }
+    expect(code('database/repositories/support.repository.ts')).toMatch(
+      /const forEveryone = db\s*\.select\(notice\)\s*\.from\(announcements\)\s*\.where\(and\(isNull\(announcements\.tenantId\), live\)\)/,
+    );
+    expect(code('database/repositories/tenants-admin.repository.ts')).toMatch(/async create\(\s*ctx: PlatformScope,/);
+    expect(code('database/repositories/tenants-admin.repository.ts')).toMatch(/async renewOwnerInvitation\(ctx: PlatformScope,/);
     // The reminder job's repository is imported by the server (the job) and nothing else.
     for (const file of productionFiles()) {
       if (file === 'server.ts' || file === 'modules/subscriptions/renewal-reminders.ts') continue;
@@ -326,8 +358,9 @@ describe('tenant filter (ADR-0045)', () => {
       const hits = code(file).match(fromInput)?.length ?? 0;
       // The reviewed exceptions: the staff audit filter (platform:audit:read), one schema field
       // and its use; and the signed state read of a linked system (ADR-0063), which answers only
-      // for companies subscribed to that system's own product (two routes' fields and the hook's bound).
-      const allowed = { 'modules/admin/audit-admin.routes.ts': 3, 'modules/systems/integration.routes.ts': 3 }[file] ?? 0;
+      // for companies subscribed to that system's own product (two routes' fields and the hook's bound);
+      // and the one company a staff notice is addressed to (platform:announcements:manage, ADR-0066).
+      const allowed = { 'modules/admin/support-admin.routes.ts': 2, 'modules/admin/audit-admin.routes.ts': 2, 'modules/systems/integration.routes.ts': 3 }[file] ?? 0;
       expect(hits, `${file}: the company comes from the scope, never from the request`).toBe(allowed);
     }
   });
@@ -342,6 +375,7 @@ describe('staff and company surfaces stay apart (ADR-0045)', () => {
     'modules/subscriptions/subscriptions.routes.ts',
     'modules/members/members.routes.ts',
     'modules/company/company.routes.ts',
+    'modules/support/support.routes.ts',
   ];
 
   it('company routes cannot name a staff method or a platform scope', () => {
@@ -362,7 +396,7 @@ describe('staff and company surfaces stay apart (ADR-0045)', () => {
 
   it('staff routes build their context only through requirePlatformScope', () => {
     const staff = productionFiles().filter((f) => f.startsWith('modules/admin/') && f.endsWith('.routes.ts'));
-    expect(staff.length).toBe(9);
+    expect(staff.length).toBe(10);
     for (const file of staff) {
       const text = code(file);
       expect(text, file).toMatch(/requirePlatformScope\(request\.auth\?\.principal, /);
@@ -396,6 +430,8 @@ describe('staff and company surfaces stay apart (ADR-0045)', () => {
       'database/repositories/platform-users-admin.repository.ts',
       'database/repositories/site-settings.repository.ts',
       'database/repositories/subscriptions.repository.ts',
+      'database/repositories/support-admin.repository.ts',
+      'database/repositories/support.repository.ts',
       'database/repositories/system-links.repository.ts',
       'database/repositories/tenant-audit-logs.repository.ts',
       'database/repositories/tenants-admin.repository.ts',

@@ -56,3 +56,19 @@ export function isBlank(text: string): boolean {
 export function nullIfBlank(text: string | null | undefined): string | null {
   return text === null || text === undefined || isBlank(text) ? null : text;
 }
+
+// Control characters have no place in one line of text; a message may contain line breaks.
+const CONTROL = /\p{Cc}/u;
+const CONTROL_EXCEPT_NEWLINE = /[^\P{Cc}\n\r]/u;
+
+/** Required text a person wrote: trimmed, `min` to `max` characters, visible, no control characters. */
+export function requiredText(options: { min: number; max: number; multiline?: boolean }) {
+  return z
+    .string()
+    .trim()
+    .min(options.min)
+    .max(options.max)
+    .refine((value) => !(options.multiline === true ? CONTROL_EXCEPT_NEWLINE : CONTROL).test(value), 'Must not contain control characters')
+    // Zero-width characters pass `min` and would store something that shows nothing.
+    .refine((value) => !isBlank(value), 'Required');
+}

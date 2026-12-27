@@ -1,4 +1,4 @@
-// خلفية الرئيسية 3D (AiField) ونواة النافبار (AiOrb). نفس نمط RobotStage: الكود التقيل بيتحمّل بعد أول رسم،
+// خلفية الصفحات 3D: الرئيسية (AiField) وباقي الصفحات (PageField). نفس نمط RobotStage: الكود التقيل بيتحمّل بعد أول رسم،
 // ومن غير WebGL أو مع `?3d=off` أو توفير البيانات مفيش كانفاس خالص (الصفحة بخلفيتها العادية). الحالة على
 // العنصر: `data-3d`، والـ CSS بيخلّي الأقسام شفافة فوق المشهد بس لما يبقى `live` أو `static`.
 
@@ -63,10 +63,6 @@ const loadField: Load = async () => {
   const scenes = await import('./ai-field.ts')
   return (host, canvas, options) => scenes.mountAiField(host, canvas, { ...options, root: document.body })
 }
-const loadOrb: Load = async () => {
-  const scenes = await import('./ai-field.ts')
-  return (host, canvas, options) => scenes.mountAiOrb(host, canvas, options)
-}
 /** لكل صفحة دالة تحميل ثابتة (من غير إعادة إنشاء)، عشان المشهد ما يتركّبش من جديد مع كل render. */
 const loadPageFields = new Map<PageVariant, Load>()
 function loaderOfPage(variant: PageVariant): Load {
@@ -96,16 +92,6 @@ export function PageField({ variant }: { variant: PageVariant }) {
   const { host, canvas, status } = useScene(loaderOfPage(variant))
   return (
     <div ref={host} className="scene-3d ai-field page-field" data-3d={status} data-variant={variant} aria-hidden="true">
-      <canvas ref={canvas} className="scene-3d-canvas" />
-    </div>
-  )
-}
-
-/** نواة AI صغيرة بتلف في شريط التنقل (زينة: aria-hidden). */
-export function AiOrb({ className }: { className?: string }) {
-  const { host, canvas, status } = useScene(loadOrb)
-  return (
-    <div ref={host} className={className === undefined ? 'scene-3d ai-orb' : `scene-3d ai-orb ${className}`} data-3d={status} aria-hidden="true">
       <canvas ref={canvas} className="scene-3d-canvas" />
     </div>
   )

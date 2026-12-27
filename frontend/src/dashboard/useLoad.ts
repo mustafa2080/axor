@@ -8,13 +8,20 @@ interface Slot<T> {
   state: LoadState<T>
 }
 
+/** كام قراءة سابقة بتفضل في الذاكرة لكل شاشة. الأقدم بيتشال. */
+const REMEMBERED = 20
+
 /**
  * قراءة واحدة بحالاتها (تحميل، خطأ، جاهز). `key` بيعرّف الطلب: لما يتغيّر بنحمّل من جديد، ورد طلب قديم
  * ما بيكتبش فوق الجديد. `reload` بيعيد القراءة من غير ما يمسح المعروض (بعد عملية كتابة)، و`retry` بيرجّع
  * لحالة التحميل (زرار «إعادة المحاولة»).
+ *
+ * الرجوع لمفتاح اتقرا قبل كده (صفحة سابقة، فلتر اتشال) بيعرض نسخته فوراً ويحدّثها من الخادم في الخلفية
+ * (`refreshing`). النسخ دي عايشة مع الشاشة المفتوحة بس، وبتتنسي كلها مع `reload`: الكتابة ممكن تكون غيّرت أي صفحة.
  */
 export function useLoad<T>(key: string, load: () => Promise<T>): { state: LoadState<T>; reload: () => Promise<void>; retry: () => void; refreshing: boolean } {
   const [slot, setSlot] = useState<Slot<T>>({ key, state: { status: 'loading' } })
+  const [seen, setSeen] = useState<ReadonlyMap<string, T>>(new Map())
   const [refreshing, setRefreshing] = useState(false)
   const latest = useRef(0)
   const loader = useRef(load)
@@ -22,40 +29,41 @@ export function useLoad<T>(key: string, load: () => Promise<T>): { state: LoadSt
     loader.current = load
   })
 
-  const fetchState = useCallback(async (): Promise<LoadState<T>> => {
+  const read = useCallback(async (forget: boolean) => {
+    const ticket = (latest.current += 1)
+    let state: LoadState<T>
     try {
-      return { status: 'ready', data: await loader.current() }
+      state = { status: 'ready', data: await loader.current() }
     } catch (error) {
-      return { status: 'error', message: errorMessage(error) }
+      state = { status: 'error', message: errorMessage(error) }
     }
-  }, [])
+    if (latest.current !== ticket) return
+    setSlot({ key, state })
+    setRefreshing(false)
+    setSeen((current) => {
+      const kept = [...(forget ? [] : current)].filter(([name]) => name !== key)
+      return new Map(state.status === 'ready' ? [...kept, [key, state.data] as const].slice(-REMEMBERED) : kept)
+    })
+  }, [key])
 
   useEffect(() => {
-    const ticket = (latest.current += 1)
-    void fetchState().then((next) => {
-      if (latest.current === ticket) setSlot({ key, state: next })
-    })
+    void read(false)
     return () => {
       latest.current += 1
     }
-  }, [key, fetchState])
+  }, [read])
 
-  const again = useCallback(
-    async (quiet: boolean) => {
-      const ticket = (latest.current += 1)
-      if (quiet) setRefreshing(true)
-      else setSlot({ key, state: { status: 'loading' } })
-      const next = await fetchState()
-      if (latest.current !== ticket) return
-      setSlot({ key, state: next })
-      setRefreshing(false)
-    },
-    [key, fetchState],
-  )
+  const reload = useCallback(() => {
+    setRefreshing(true)
+    return read(true)
+  }, [read])
+  const retry = useCallback(() => {
+    setSlot({ key, state: { status: 'loading' } })
+    void read(true)
+  }, [key, read])
 
-  // مفتاح جديد = تحميل من أول، من غير ما نعرض بيانات المفتاح القديم لحظة.
-  const state: LoadState<T> = slot.key === key ? slot.state : { status: 'loading' }
-  const reload = useCallback(() => again(true), [again])
-  const retry = useCallback(() => void again(false), [again])
-  return { state, reload, retry, refreshing }
+  // مفتاح جديد = تحميل من أول، من غير ما نعرض بيانات مفتاح تاني لحظة.
+  const remembered = slot.key === key ? undefined : seen.get(key)
+  const state: LoadState<T> = slot.key === key ? slot.state : remembered === undefined ? { status: 'loading' } : { status: 'ready', data: remembered }
+  return { state, reload, retry, refreshing: refreshing || remembered !== undefined }
 }

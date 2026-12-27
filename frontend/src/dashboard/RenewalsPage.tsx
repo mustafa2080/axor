@@ -1,9 +1,9 @@
-import { useEffect, useState } from 'react'
-import { loadPublicCatalog } from '../api/company.ts'
+import { useState } from 'react'
 import { exportRenewalsCsv, getDashboard, listRenewals } from '../api/dashboard.ts'
 import type { RenewalItem } from '../api/dashboard.ts'
 import { sharedMoneyUnit } from '../lib/money.ts'
-import { DayRulerMark, DayRulerStrip, EmptyState, PageHeader, Pager, PlanName, Section, Select, Status, TableCaption } from '../components/ui.tsx'
+import { FilterBar, NoMatch, SearchField, SelectField } from '../components/FilterBar.tsx'
+import { DayRulerMark, DayRulerStrip, EmptyState, PageHeader, Pager, PlanName, Section, Status, TableCaption } from '../components/ui.tsx'
 import {
   DEFAULT_RENEWAL_FILTERS,
   MISSING,
@@ -22,19 +22,24 @@ import type { RenewalFilters } from '../lib/dashboard.ts'
 import { formatDate } from '../lib/format.ts'
 import { subscriptionStatusLabel } from '../lib/labels.ts'
 import { DateText, Money } from '../components/Value.tsx'
+import { useCursorTrail } from '../lib/useCursorTrail.ts'
+import { useProductOptions } from '../lib/useProductOptions.ts'
 import { useHash } from '../lib/useRoute.ts'
 import { ExportButton, LoadGate } from './parts.tsx'
 import { RenewModal } from './SubscriptionModals.tsx'
 import { useLoad } from './useLoad.ts'
 
-function go(filters: RenewalFilters): void {
-  window.location.hash = renewalsHref(filters)
+// بيستبدل الرابط الحالي: زر الرجوع بيخرج من الصفحة، مش بيعدّي على كل فلتر اتجرّب.
+function go(filters: Partial<RenewalFilters>): void {
+  window.location.replace(renewalsHref(filters))
 }
+const clear = () => go({})
 
 /** فلاتر الجدول. الاختيار بيتكتب في رابط الصفحة، فالرابط نفسه بيرجّع نفس القائمة. */
-function Filters({ filters, products }: { filters: RenewalFilters; products: ReadonlyArray<{ code: string; name: string }> }) {
+function Filters({ filters, active, shown, products }: { filters: RenewalFilters; active: boolean; shown: number | null; products: ReadonlyArray<{ value: string; label: string }> }) {
   return (
-    <div className="toolbar" data-renewal-filters>
+    <FilterBar active={active} shown={shown} onClear={clear}>
+      <SearchField id="renewals-search" label="بحث باسم الشركة" value={filters.search} onSearch={(search) => go({ ...filters, search })} />
       <div className="toolbar-field">
         <span className="toolbar-label" id="renewals-window-label">
           ينتهي خلال
@@ -52,34 +57,17 @@ function Filters({ filters, products }: { filters: RenewalFilters; products: Rea
         مع المتأخر
       </label>
       {products.length === 0 ? null : (
-        <div className="toolbar-field">
-          <label htmlFor="renewals-product">النظام</label>
-          <Select id="renewals-product" value={filters.productCode ?? ''} onChange={(event) => go({ ...filters, productCode: event.target.value === '' ? null : event.target.value })}>
-            <option value="">كل الأنظمة</option>
-            {products.map((product) => (
-              <option key={product.code} value={product.code}>
-                {product.name}
-              </option>
-            ))}
-          </Select>
-        </div>
+        <SelectField id="renewals-product" label="النظام" all="كل الأنظمة" value={filters.productCode} options={products} onChange={(productCode) => go({ ...filters, productCode })} />
       )}
-      <div className="toolbar-field">
-        <label htmlFor="renewals-status">حالة الاشتراك</label>
-        <Select
-          id="renewals-status"
-          value={filters.status ?? ''}
-          onChange={(event) => go({ ...filters, status: RENEWAL_STATUS_FILTERS.find((status) => status === event.target.value) ?? null })}
-        >
-          <option value="">كل الحالات</option>
-          {RENEWAL_STATUS_FILTERS.map((status) => (
-            <option key={status} value={status}>
-              {subscriptionStatusLabel[status]}
-            </option>
-          ))}
-        </Select>
-      </div>
-    </div>
+      <SelectField
+        id="renewals-status"
+        label="حالة الاشتراك"
+        all="كل الحالات"
+        value={filters.status}
+        options={RENEWAL_STATUS_FILTERS.map((status) => ({ value: status, label: subscriptionStatusLabel[status] }))}
+        onChange={(status) => go({ ...filters, status })}
+      />
+    </FilterBar>
   )
 }
 
@@ -212,30 +200,13 @@ export function RenewalsPage({ role }: { role: string }) {
   const hash = useHash()
   const filters = parseRenewalFilters(hash)
   const filterKey = renewalsHref(filters)
-  const [trail, setTrail] = useState<{ key: string; cursors: Array<string | null> }>({ key: filterKey, cursors: [null] })
-  // فلاتر جديدة = أول صفحة.
-  const cursors = trail.key === filterKey ? trail.cursors : [null]
-  const cursor = cursors.at(-1) ?? null
+  const trail = useCursorTrail(filterKey)
   const [renewing, setRenewing] = useState<RenewalItem | null>(null)
-  const [products, setProducts] = useState<Array<{ code: string; name: string }>>([])
+  const products = useProductOptions()
   const manage = can(role, 'subscriptions:manage')
 
-  const list = useLoad(`${filterKey}|${cursor ?? ''}`, () => listRenewals(filters, cursor))
+  const list = useLoad(`${filterKey}|${trail.cursor ?? ''}`, () => listRenewals(filters, trail.cursor))
   const totals = useLoad('totals', getDashboard)
-
-  useEffect(() => {
-    let active = true
-    // قائمة الأنظمة للفلتر من الكتالوج العام (متاح لكل الأدوار). لو فشلت، الفلتر ما بيظهرش والباقي شغّال.
-    loadPublicCatalog().then(
-      (catalog) => {
-        if (active) setProducts(catalog.products.map((product) => ({ code: product.code, name: product.name })))
-      },
-      () => undefined,
-    )
-    return () => {
-      active = false
-    }
-  }, [])
 
   const dashboard = totals.state.status === 'ready' ? totals.state.data : null
   const filtered = filterKey !== renewalsHref(DEFAULT_RENEWAL_FILTERS)
@@ -260,28 +231,26 @@ export function RenewalsPage({ role }: { role: string }) {
       </PageHeader>
 
       <Section wide>
-        <Filters filters={filters} products={products} />
+        <Filters filters={filters} active={filtered} shown={list.state.status === 'ready' ? list.state.data.items.length : null} products={products} />
         <LoadGate state={list.state} retry={list.retry}>
           {(page) =>
-            page.items.length === 0 && cursors.length === 1 ? (
-              <EmptyState title={filtered ? 'مفيش اشتراك مطابق للفلاتر دي.' : 'مفيش اشتراك ينتهي خلال 30 يوم ولا متأخر.'}>
-                {filtered ? (
-                  <a className="btn" href="#/renewals">
-                    رجّع الفلاتر الافتراضية
-                  </a>
-                ) : (
+            page.items.length === 0 && trail.isFirst ? (
+              filtered ? (
+                <NoMatch onClear={clear} />
+              ) : (
+                <EmptyState title="مفيش اشتراك ينتهي خلال 30 يوم ولا متأخر.">
                   <a className="btn" href={renewalsHref({ within: 'all' })}>
                     اعرض كل الاشتراكات
                   </a>
-                )}
-              </EmptyState>
+                </EmptyState>
+              )
             ) : (
               <>
                 <Timetable items={page.items} manage={manage} onRenew={setRenewing} days={filters.within === 7 || filters.within === 14 ? filters.within : 30} />
-                {cursors.length === 1 && page.nextCursor === null ? null : (
+                {trail.isFirst && page.nextCursor === null ? null : (
                   <Pager
-                    onPrevious={cursors.length > 1 ? () => setTrail({ key: filterKey, cursors: cursors.slice(0, -1) }) : undefined}
-                    onNext={page.nextCursor === null ? undefined : () => setTrail({ key: filterKey, cursors: [...cursors, page.nextCursor] })}
+                    onPrevious={trail.previous}
+                    onNext={trail.next(page.nextCursor)}
                     busy={list.refreshing}
                   />
                 )}

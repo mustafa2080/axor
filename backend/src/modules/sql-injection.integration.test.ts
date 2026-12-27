@@ -8,6 +8,8 @@ import { runMigrations } from '../database/migrate.js';
 import { createAuditAdminRepository } from '../database/repositories/audit-admin.repository.js';
 import { createCatalogRepository } from '../database/repositories/catalog.repository.js';
 import { createMembersRepository } from '../database/repositories/members.repository.js';
+import { createSupportRepository } from '../database/repositories/support.repository.js';
+import { createSupportAdminRepository } from '../database/repositories/support-admin.repository.js';
 import { createTenantsAdminRepository } from '../database/repositories/tenants-admin.repository.js';
 import * as schema from '../database/schema/index.js';
 import { truncateDomainTables } from '../test/db-helpers.js';
@@ -57,6 +59,8 @@ function newApp() {
     catalog: createCatalogRepository(db),
     auditAdmin: createAuditAdminRepository(db),
     members: createMembersRepository(db),
+    support: createSupportRepository(db),
+    supportAdmin: createSupportAdminRepository(db),
     tenantsAdmin: createTenantsAdminRepository(db),
   });
 }

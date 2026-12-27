@@ -1,0 +1,143 @@
+/* ============ النافذة (القسم 3): لوح على --overlay بعمق --elev-1، والإجراء الرئيسي أول واحد ============ */
+.modal {
+  inline-size: min(32rem, calc(100vw - 2rem));
+  /* --modal-fit: ارتفاع بتحسبه `fitModal` (lib/modal-fit.ts) للنافذة الطويلة، عشان شريط الأزرار ما يقطعش سطر في النص. */
+  --modal-fit: 100vh;
+  max-block-size: min(calc(100vh - 2rem), var(--modal-fit));
+  padding: 0;
+  border: var(--hairline) solid var(--rule);
+  border-radius: var(--radius-md);
+  background-color: var(--surface);
+  color: var(--text);
+  box-shadow: var(--elev-1);
+}
+.modal-wide {
+  inline-size: min(44rem, calc(100vw - 2rem));
+}
+.modal::backdrop {
+  background-color: var(--overlay);
+  backdrop-filter: blur(var(--blur));
+}
+.modal-body {
+  padding: var(--space-300);
+}
+.modal-header {
+  display: flex;
+  justify-content: space-between;
+  align-items: flex-start;
+  gap: var(--space-200);
+  margin-block-end: var(--space-300);
+  padding-block-end: var(--space-100);
+  border-block-end: var(--hairline) solid var(--rule-soft);
+}
+.modal-header h2 {
+  padding-block-start: var(--space-75);
+  font: var(--heading-5);
+}
+.modal-header .icon-btn {
+  margin-inline-end: calc(-1 * var(--space-100));
+}
+.modal-subject {
+  margin: 0;
+  font: var(--body-1);
+}
+.modal-text {
+  margin: 0;
+  color: var(--muted);
+}
+/*
+ * أزرار النافذة (5.7): الرئيسي أول واحد في ترتيب القراءة (حافة البداية) والثانوي «إلغاء» بعده. الشريط لازق
+ * في آخر النافذة: في النوافذ الطويلة المحتوى بيتمرّر تحته والأزرار بتفضل ظاهرة.
+ */
+.modal-actions {
+  position: sticky;
+  inset-block-end: 0;
+  z-index: 1;
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: flex-start;
+  gap: var(--space-75);
+  margin-block-end: calc(-1 * var(--space-300));
+  padding-block: var(--space-200) var(--space-300);
+  background-color: var(--surface);
+  /* حافة منطقة تمرير واضحة: المحتوى بيتمرّر تحت الشريط. */
+  border-block-start: var(--hairline) solid var(--rule);
+}
+.modal-section {
+  display: grid;
+  gap: var(--space-100);
+  margin-block-start: var(--space-400);
+  padding-block-start: var(--space-200);
+  border-block-start: var(--hairline) solid var(--rule);
+}
+.modal-section > h3 {
+  font: var(--heading-6);
+}
+.modal-section > h4 {
+  margin-block-start: var(--space-200);
+  padding-block-start: var(--space-200);
+  border-block-start: var(--hairline) solid var(--rule-soft);
+  font: var(--body-2);
+}
+.modal-section > h3 + h4 {
+  margin-block-start: var(--space-0);
+  padding-block-start: var(--space-0);
+  border-block-start: 0;
+}
+
+/* ============ صفحات الخطأ والشرايط (5.7) ============ */
+.error-page {
+  display: grid;
+  justify-items: start;
+  gap: var(--space-100);
+  max-inline-size: var(--page-max);
+  margin-inline: auto;
+  padding: var(--space-300) var(--page-pad) var(--space-700);
+  border-block-start: var(--hairline) solid var(--rule);
+}
+.error-page-code {
+  margin: 0;
+  font: var(--figure-2);
+  font-variant-numeric: tabular-nums lining-nums;
+}
+@media (min-width: 960px) {
+  .error-page-code {
+    font: var(--figure-1);
+  }
+}
+/* تحت شريط الموقع العام خط الشريط كفاية: خط تاني بعده بـ 33px بيبان غلطة. */
+.site-nav ~ .error-page,
+.site-nav ~ * .error-page {
+  border-block-start: 0;
+}
+.error-page h1 {
+  font: var(--heading-3);
+}
+.error-page h1:focus {
+  outline: none;
+}
+.error-page .muted {
+  max-inline-size: var(--prose-max);
+}
+.error-page-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-75);
+  margin-block-start: var(--space-200);
+}
+.crash {
+  min-block-size: 100vh;
+}
+/* شريط بعرض الصفحة (انقطاع الاتصال، الخادم مشغول): خط فوقه ونص عادي. */
+.banner,
+.offline-banner {
+  position: sticky;
+  inset-block-start: 0;
+  z-index: 60;
+  margin: 0;
+  padding: var(--space-100) var(--page-pad);
+  font: var(--body-5);
+  color: var(--text);
+  background-color: var(--surface-2);
+  border-block: var(--hairline) solid var(--rule);
+}

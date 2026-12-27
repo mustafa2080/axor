@@ -26,6 +26,10 @@ import type { AuditAdminRepository } from './database/repositories/audit-admin.r
 import { auditAdminRoutes } from './modules/admin/audit-admin.routes.js';
 import type { MembersRepository } from './database/repositories/members.repository.js';
 import { membersRoutes } from './modules/members/members.routes.js';
+import type { SupportRepository } from './database/repositories/support.repository.js';
+import { supportRoutes } from './modules/support/support.routes.js';
+import type { SupportAdminRepository } from './database/repositories/support-admin.repository.js';
+import { supportAdminRoutes } from './modules/admin/support-admin.routes.js';
 import type { TenantsAdminRepository } from './database/repositories/tenants-admin.repository.js';
 import { tenantsAdminRoutes } from './modules/admin/tenants-admin.routes.js';
 import type { OverviewAdminRepository } from './database/repositories/overview-admin.repository.js';
@@ -64,7 +68,11 @@ export type AppDeps = HealthDeps & {
   auditAdmin?: AuditAdminRepository;
   /** A company's own members (list, role, disable/enable). Needs `auth` too. */
   members?: MembersRepository;
-  /** Companies for platform staff (list, suspend, reactivate). Needs `auth` too. */
+  /** A company's requests to the platform and its notifications (ADR-0066). Needs `auth` too. */
+  support?: SupportRepository;
+  /** Those requests, and platform notices, for staff (ADR-0066). Needs `auth` too. */
+  supportAdmin?: SupportAdminRepository;
+  /** Companies for platform staff (list, create, suspend, reactivate). Needs `auth` too. */
   tenantsAdmin?: TenantsAdminRepository;
   /** Platform-wide counts for the admin home (companies, subscriptions, trials). Needs `auth` too. */
   overviewAdmin?: OverviewAdminRepository;
@@ -133,6 +141,12 @@ export const ACCOUNT_ONLY_WRITES: ReadonlySet<string> = new Set([
   'POST /api/v1/auth/email-verification/request',
   'POST /api/v1/auth/email-verification/confirm',
   'PATCH /api/v1/auth/me',
+  // One timestamp on the caller's own row (ADR-0066).
+  'POST /api/v1/company/notifications/seen',
+  // Requests are in none of the cached figures, and companies write them all day.
+  'POST /api/v1/company/tickets',
+  'POST /api/v1/company/tickets/:id/messages',
+  'POST /api/v1/company/tickets/:id/close',
 ]);
 
 /** Fields that must never reach the logs. */
@@ -487,19 +501,25 @@ export function buildApp(env: Env, deps: AppDeps, options: AppOptions = {}) {
     });
   }
   if (deps.auth !== undefined && deps.auditAdmin !== undefined) {
-    void app.register(auditAdminRoutes(deps.auth, deps.auditAdmin), { prefix: '/api/v1' });
+    void app.register(auditAdminRoutes(deps.auth, deps.auditAdmin, env.PLATFORM_TIME_ZONE), { prefix: '/api/v1' });
   }
   if (deps.auth !== undefined && deps.members !== undefined) {
-    void app.register(membersRoutes(deps.auth, deps.members), { prefix: '/api/v1' });
+    void app.register(membersRoutes(deps.auth, deps.members, new URL(env.WEB_ORIGIN).origin), { prefix: '/api/v1' });
+  }
+  if (deps.auth !== undefined && deps.support !== undefined) {
+    void app.register(supportRoutes(deps.auth, deps.support, deps.idempotency), { prefix: '/api/v1' });
+  }
+  if (deps.auth !== undefined && deps.supportAdmin !== undefined) {
+    void app.register(supportAdminRoutes(deps.auth, deps.supportAdmin, deps.idempotency, dashboardCache), { prefix: '/api/v1' });
   }
   if (deps.auth !== undefined && deps.tenantsAdmin !== undefined) {
-    void app.register(tenantsAdminRoutes(deps.auth, deps.tenantsAdmin), { prefix: '/api/v1' });
+    void app.register(tenantsAdminRoutes(deps.auth, deps.tenantsAdmin, new URL(env.WEB_ORIGIN).origin, dashboardCache), { prefix: '/api/v1' });
   }
   if (deps.auth !== undefined && deps.overviewAdmin !== undefined) {
     void app.register(overviewAdminRoutes(deps.auth, deps.overviewAdmin), { prefix: '/api/v1' });
   }
   if (deps.auth !== undefined && deps.companyProfile !== undefined) {
-    void app.register(companyRoutes(deps.auth, deps.companyProfile), { prefix: '/api/v1' });
+    void app.register(companyRoutes(deps.auth, deps.companyProfile, env.PLATFORM_TIME_ZONE), { prefix: '/api/v1' });
   }
   if (deps.auth !== undefined && deps.dashboardAdmin !== undefined) {
     void app.register(dashboardAdminRoutes(deps.auth, deps.dashboardAdmin, platformSettingsOf(env), dashboardCache), {

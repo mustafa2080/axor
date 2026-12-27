@@ -17,7 +17,7 @@ import { PlansPage } from './PlansPage.tsx'
 import { SystemPage } from './SystemPage.tsx'
 import { SystemsPage } from './SystemsPage.tsx'
 import { TrialPage } from './TrialPage.tsx'
-import { SiteClosing } from './parts.tsx'
+import { SiteClosing } from './site-links.tsx'
 import { getPreload, subscribePreload } from './preload.ts'
 import { WorldRoute } from './world/WorldRoute.tsx'
 
@@ -95,7 +95,7 @@ export function SiteApp() {
   return (
     <ErrorBoundary>
       <OfflineBanner />
-      <PublicLayout address={currentSiteAddress(path, '')}>
+      <PublicLayout address={currentSiteAddress(path, '')} scene={match?.route === 'system' ? 'system' : undefined}>
         {/* key: صفحة جديدة = حالة جديدة (صفحة معلومات لصفحة معلومات تانية ما تورّثش حالة اللي قبلها). */}
         {match === null || CLOSING_ROUTES.has(match.route) ? (
           <>

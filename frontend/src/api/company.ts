@@ -1,5 +1,6 @@
 import type { CompanyAuditEntry, CompanyContactPatch, CompanyProfile, CompanySubscription, PublicPlan, PublicProduct } from '@axor/contracts'
-import { api, apiPage } from './client.ts'
+import { api } from './client.ts'
+import { listPage } from './list.ts'
 
 // شكل اشتراك الشركة متعرّف في packages/contracts ومشترك مع الخادم (ADR-0045).
 export type { CompanyAuditEntry, CompanyContact, CompanyContactPatch, CompanyPlanTerms, CompanyProfile, CompanySubscription, Renewal, RenewalBand, RenewalState } from '@axor/contracts'
@@ -27,12 +28,8 @@ export const updateCompanyProfile = (patch: CompanyContactPatch) => api<CompanyP
  * صفحة من سجل شركتي (مالك الشركة ومديرها بس). الأحدث أولاً، والصفحة اللي بعدها بـ `nextCursor`
  * بتاع اللي قبلها (keyset، ADR-0042). من غير تفاصيل ولا بريد موظفي المنصة.
  */
-export async function listCompanyAuditLogs(cursor: string | null): Promise<{ items: CompanyAuditEntry[]; nextCursor: string | null }> {
-  const query = new URLSearchParams({ limit: '50' })
-  if (cursor !== null) query.set('cursor', cursor)
-  const page = await apiPage<CompanyAuditEntry[], { nextCursor?: string | null } | undefined>(`/company/audit-logs?${query.toString()}`)
-  return { items: page.data, nextCursor: page.meta?.nextCursor ?? null }
-}
+export const listCompanyAuditLogs = (filters: { action: string | null; from: string | null; to: string | null }, cursor: string | null) =>
+  listPage<CompanyAuditEntry>('/company/audit-logs', { limit: 50, ...filters, cursor })
 
 // الأنظمة المربوطة (ADR-0063). الشركة هي اللي في الجلسة.
 export interface LinkedSystem {

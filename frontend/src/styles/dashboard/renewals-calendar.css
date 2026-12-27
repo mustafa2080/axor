@@ -1,0 +1,257 @@
+/* ============ جدول التجديدات: عمود المسطرة بيتقري زي جدول مواعيد ============ */
+/* عمود المسطرة هو اللي بياخد العرض الباقي (مش عمود الإجراءات)، فالجدول مليان لحد حافة النهاية. */
+.timetable th:last-child,
+.timetable td:last-child {
+  inline-size: auto;
+}
+.timetable .timetable-scale,
+.timetable .timetable-mark {
+  inline-size: 100%;
+  min-inline-size: 20rem;
+  padding-block: var(--space-0);
+  vertical-align: bottom;
+}
+.timetable .timetable-mark {
+  vertical-align: middle;
+}
+@media (max-width: 1199px) {
+  /* تحت 1200 عمود المسطرة بيختفي من الجدول العريض: الكلمة والتاريخ كفاية. تحت 720 بيرجع جوه الصف المضغوط. */
+  .timetable .timetable-scale,
+  .timetable .timetable-mark {
+    display: none;
+  }
+}
+.row-ruler {
+  display: block;
+  max-inline-size: 20rem;
+}
+
+/* ============ التقويم: شبكة شهر بخطوط شعرية ============ */
+.cal-nav {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: var(--space-100) var(--space-300);
+  padding-block-end: var(--space-200);
+}
+.cal-month {
+  margin: 0;
+  margin-inline-end: auto;
+  font: var(--heading-4);
+}
+/* زرارين الشهر السابق والتالي: كل واحد سطر واحد، وعلى الشاشة الضيقة اسم الشهر بياخد سطر لوحده فوقهم. */
+.cal-nav > a {
+  white-space: nowrap;
+}
+@media (max-width: 479px) {
+  .cal-month {
+    flex: 1 1 100%;
+  }
+}
+.cal-layout {
+  display: grid;
+  gap: var(--space-400) var(--gutter);
+  align-items: start;
+  --cal-day-row: 4.5rem;
+}
+@media (min-width: 1200px) {
+  .cal-layout {
+    grid-template-columns: minmax(0, 8fr) minmax(0, 4fr);
+    align-items: stretch;
+  }
+  /* اللوحة بارتفاع التقويم بالظبط (ما بتزوّدش ارتفاع الصف): آخرها على آخر التقويم، والقائمة بتتمرّر جواها. */
+  .cal-layout > .cal-day {
+    display: flex;
+    flex-direction: column;
+    block-size: 0;
+    min-block-size: 100%;
+  }
+  .cal-day-scroll {
+    display: flex;
+    flex-direction: column;
+    flex: 1 1 0;
+    min-block-size: 0;
+    container-type: size;
+  }
+  .cal-day-scroll > .cal-day-more {
+    margin-block-start: auto;
+  }
+  /* ارتفاع القائمة عدد صحيح من الصفوف: مفيش صف مقطوع في النص. */
+  .cal-day-scroll > .cal-day-list {
+    max-block-size: 100%;
+    max-block-size: round(down, calc(100cqb - var(--control-sm)), var(--cal-day-row));
+  }
+}
+.cal {
+  inline-size: 100%;
+  table-layout: fixed;
+  border-collapse: collapse;
+}
+.cal th {
+  padding: var(--space-75) var(--space-50);
+  color: var(--muted);
+  background-color: var(--surface-2);
+  font: var(--body-5);
+  text-align: start;
+  border-block-end: var(--hairline) solid var(--rule-soft);
+}
+.cal td {
+  padding: 0;
+  vertical-align: top;
+  border-block-end: var(--hairline) solid var(--rule-soft);
+  border-inline-start: var(--hairline) solid var(--rule-soft);
+}
+.cal td:first-child {
+  border-inline-start: 0;
+}
+.cal-out {
+  background-color: var(--surface-2);
+}
+.cal-btn {
+  display: grid;
+  align-content: start;
+  justify-items: start;
+  gap: var(--space-25);
+  inline-size: 100%;
+  min-block-size: 4.5rem;
+  padding: var(--space-50);
+  border: 0;
+  background-color: var(--surface);
+  color: var(--text);
+  font: var(--body-6);
+  text-align: start;
+  cursor: pointer;
+  transition: background-color var(--dur-1) var(--ease-out);
+}
+.cal-btn:hover {
+  background-color: var(--surface-2);
+}
+/* اليوم المختار: خط تقيل فوقه. النهارده: كلمة «النهارده» ورقمه بوزن أتقل. */
+.cal-btn[aria-pressed='true'] {
+  background-color: var(--surface-3);
+  outline: var(--hairline) solid var(--accent);
+  outline-offset: calc(-1 * var(--hairline));
+}
+/* رقم اليوم المختار مقلوب (أبيض على أسود): مختلف عن خانات برّه الشهر الرمادي ومن غير لون تاني. */
+.cal-btn[aria-pressed='true'] .cal-num,
+.cal-cell[data-today='true'] .cal-btn[aria-pressed='true'] .cal-num {
+  padding-inline: var(--space-75);
+  border-radius: var(--radius-pill);
+  background-color: var(--accent-fill);
+  color: var(--accent-text);
+  font-weight: var(--weight-semibold);
+}
+.cal-num {
+  color: var(--muted);
+  font: var(--numeral-2);
+}
+.cal-cell[data-today='true'] .cal-num {
+  color: var(--text);
+  font-weight: var(--weight-semibold);
+}
+.cal-today {
+  color: var(--accent);
+  font: var(--caption-3);
+}
+.cal-count {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: var(--space-50);
+  font: var(--figure-5);
+}
+.cal-unit {
+  font: var(--caption-3);
+}
+/* قايمة اليوم بتتمرّر جوه اللوحة: اليوم المزحوم ما بيزقّش الصفحة. */
+.cal-day-list {
+  max-block-size: calc(5 * var(--cal-day-row));
+  overflow-y: auto;
+  overscroll-behavior: contain;
+}
+.cal-day-more {
+  display: flex;
+  align-items: center;
+  min-block-size: var(--control-sm);
+  margin: 0;
+  color: var(--muted);
+  font: var(--body-6);
+}
+.cal-trials {
+  color: var(--muted);
+  font: var(--caption-3);
+}
+@media (min-width: 720px) {
+  .cal-btn {
+    min-block-size: 6.5rem;
+    padding: var(--space-100);
+  }
+  .cal-count {
+    font: var(--figure-4);
+  }
+}
+@media (max-width: 719px) {
+  .cal th {
+    /* أسماء الأيام كاملة على 375px (خط Readex أعرض): من غير حشو جانبي وفي نص العمود. */
+    padding-inline: var(--space-0);
+    font: var(--caption-3);
+    text-align: center;
+    overflow: hidden;
+    text-overflow: clip;
+    white-space: nowrap;
+  }
+  .cal-trials {
+    display: none;
+  }
+  /* الخانة ضيقة: الرقم فوق ووحدته تحته، والكلمة («اشتراكين») على سطرها. */
+  .cal-count {
+    display: grid;
+    gap: var(--space-0);
+  }
+  .cal-btn {
+    padding-inline: var(--space-25);
+  }
+}
+/* لوحة اليوم المختار: لوح جنب التقويم. */
+.cal-day {
+  padding: var(--space-200);
+  border: var(--hairline) solid var(--rule);
+  border-radius: var(--radius-md);
+  background-color: var(--surface);
+}
+/* شبكة الشهر جوه لوح بزوايا: الحد على الغلاف، والجدول مقصوص عليه. */
+.cal-frame {
+  overflow: hidden;
+  border: var(--hairline) solid var(--rule);
+  border-radius: var(--radius-md);
+  background-color: var(--surface);
+}
+.cal-day-title {
+  margin: 0;
+  font: var(--heading-5);
+}
+.cal-day-count {
+  margin: 0;
+  padding-block: var(--space-50) var(--space-100);
+  color: var(--muted);
+}
+/* سطر في لوحة اليوم: الشركة وجنبها الباقي، وتحتها النظام والباقة والنوع. */
+.cal-day-row {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  align-content: center;
+  align-items: baseline;
+  gap: var(--space-0) var(--space-200);
+  block-size: var(--cal-day-row);
+  overflow: hidden;
+  border-block-end: var(--hairline) solid var(--rule-soft);
+}
+.cal-day-row > .row-link,
+.cal-day-row > .attention-plan {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.cal-day-row > .attention-plan {
+  grid-column: 1 / -1;
+}

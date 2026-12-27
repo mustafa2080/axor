@@ -1,4 +1,4 @@
-import { and, count, desc, eq, inArray, lt, or } from 'drizzle-orm';
+import { and, count, desc, eq, gte, inArray, lt, or } from 'drizzle-orm';
 import { alias } from 'drizzle-orm/mysql-core';
 import { forbidden, notFound, unauthorized } from '../../common/errors.js';
 import { uuidv7 } from '../../common/id.js';
@@ -148,7 +148,7 @@ export function createCompanyProfileRepository(
      */
     async listOwnAudit(
       scope: TenantScope,
-      query: { limit: number; before?: { createdAt: Date; id: string } },
+      query: { limit: number; action?: string; since?: Date; until?: Date; before?: { createdAt: Date; id: string } },
     ): Promise<CompanyAuditEntry[]> {
       const rows = await db
         .select({
@@ -185,6 +185,9 @@ export function createCompanyProfileRepository(
         .where(
           and(
             eq(auditLogs.tenantId, scope.tenantId),
+            query.action === undefined ? undefined : eq(auditLogs.action, query.action),
+            query.since === undefined ? undefined : gte(auditLogs.createdAt, query.since),
+            query.until === undefined ? undefined : lt(auditLogs.createdAt, query.until),
             query.before === undefined
               ? undefined
               : or(

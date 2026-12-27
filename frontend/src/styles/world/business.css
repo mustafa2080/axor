@@ -1,0 +1,318 @@
+/* ============ حلول الأعمال: بابين ============ */
+.world-doors {
+  display: grid;
+  gap: var(--space-200);
+  max-inline-size: 80rem;
+  margin-inline: auto;
+  padding: var(--space-0) var(--page-pad) var(--space-400);
+}
+.world-door {
+  position: relative;
+  display: grid;
+  overflow: hidden;
+  min-block-size: 24rem;
+  border: var(--hairline) solid var(--rule);
+  border-radius: var(--radius-md);
+  color: var(--text);
+  text-decoration: none;
+  transition: border-color var(--dur-2) var(--ease-out), box-shadow var(--dur-2) var(--ease-out);
+}
+.world-door:hover,
+.world-door:focus-visible {
+  border-color: var(--accent);
+  box-shadow: var(--glow-sm);
+}
+.world-door-image {
+  position: absolute;
+  inset: 0;
+}
+.world-door-image::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  background-image: var(--grad-scrim);
+}
+.world-door-body {
+  position: relative;
+  display: grid;
+  gap: var(--space-75);
+  align-self: end;
+  padding: var(--space-300);
+}
+.world-door-title {
+  font: var(--heading-5);
+}
+.world-door-text {
+  color: var(--muted);
+}
+.world-door-action {
+  display: inline-flex;
+  gap: var(--space-75);
+  align-items: center;
+  color: var(--accent);
+  font: var(--button-md);
+}
+.world-door-state {
+  display: inline-flex;
+  gap: var(--space-100);
+  align-items: center;
+  font: var(--title-2);
+}
+.world-door-chip {
+  padding: var(--space-25) var(--space-100);
+  border: var(--hairline) solid var(--rule);
+  border-radius: var(--radius-pill);
+  color: var(--muted);
+  font: var(--caption-2);
+}
+/* الباب المتاح هو البارز: إطار سماوي وضي، وزراره مليان. الباب اللي لسه «قريباً» هادي: صورته معتّمة ومن غير ضي. */
+.world-door-open {
+  border-color: var(--accent);
+  box-shadow: var(--glow-sm);
+}
+.world-door-open .world-door-chip {
+  border-color: var(--accent);
+  color: var(--accent);
+}
+.world-door-open .world-door-action {
+  justify-self: start;
+  padding: var(--space-100) var(--space-200);
+  border-radius: var(--radius-sm);
+  background-color: var(--accent-fill);
+  color: var(--accent-text);
+}
+.world-door-soon {
+  border-color: var(--rule-soft);
+}
+.world-door-soon .world-door-image img {
+  opacity: 0.35;
+}
+.world-door-soon .world-door-image[data-3d="live"] > .scene-3d-canvas,
+.world-door-soon .world-door-image[data-3d="static"] > .scene-3d-canvas {
+  opacity: 0.35;
+}
+.world-door-soon .world-door-title {
+  font: var(--title-1);
+}
+.world-door-soon .world-door-action {
+  color: var(--muted);
+  font: var(--caption-1);
+}
+@media (min-width: 720px) {
+  .world-doors {
+    grid-template-columns: minmax(0, 1.75fr) minmax(0, 1fr);
+    align-items: end;
+  }
+  .world-door {
+    min-block-size: 30rem;
+  }
+  .world-door-soon {
+    min-block-size: 22rem;
+  }
+}
+
+/* ============ هيرو بعرض الصفحة (اللوجستيات، الرؤية) ============ */
+.world-bleed {
+  position: relative;
+  display: grid;
+  align-items: end;
+  min-block-size: 26rem;
+  padding: var(--space-500) var(--page-pad);
+  overflow: hidden;
+}
+.world-bleed-image {
+  position: absolute;
+  inset: 0;
+}
+.world-bleed-image::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  background-image: var(--grad-scrim);
+}
+.world-bleed > .world-heading {
+  position: relative;
+  inline-size: 100%;
+  max-inline-size: 76rem;
+  margin-inline: auto;
+}
+.world-bleed .world-lead {
+  color: var(--text);
+}
+@media (min-width: 960px) {
+  .world-bleed {
+    min-block-size: 32rem;
+  }
+}
+
+/* ============ اللوجستيات: خط الرحلة ============ */
+.world-journey {
+  display: grid;
+  gap: var(--space-0);
+  margin: var(--space-0);
+  padding: var(--space-0);
+  list-style: none;
+}
+.world-stop {
+  position: relative;
+  display: grid;
+  gap: var(--space-50);
+  padding-block-end: var(--space-300);
+  padding-inline-start: var(--space-600);
+}
+.world-stop::before {
+  content: "";
+  position: absolute;
+  inset-block: 2rem 0;
+  inset-inline-start: 1rem;
+  border-inline-start: var(--hairline) solid var(--accent);
+  opacity: 0.5;
+}
+.world-stop:last-child::before {
+  content: none;
+}
+.world-stop-mark {
+  position: absolute;
+  inset-block-start: 0;
+  inset-inline-start: 0;
+  display: grid;
+  place-items: center;
+  inline-size: 2rem;
+  block-size: 2rem;
+  border: var(--hairline) solid var(--accent);
+  border-radius: var(--radius-pill);
+  background-color: var(--bg);
+  color: var(--accent);
+  font: var(--caption-3);
+}
+@media (min-width: 960px) {
+  .world-journey {
+    grid-template-columns: repeat(5, minmax(0, 1fr));
+  }
+  .world-stop {
+    padding-block-start: var(--space-600);
+    padding-inline: var(--space-0) var(--space-200);
+  }
+  .world-stop::before {
+    inset-block: 1rem auto;
+    inset-inline: 2rem 0;
+    border-inline-start-color: transparent;
+    border-block-start: var(--hairline) solid var(--accent);
+  }
+}
+.world-arrival h2 {
+  font: var(--heading-4);
+}
+/* الخط زينة في ركن اللوح، مش سطر لوحده بيزق المحتوى لتحت. */
+.world-arrival > .circuit-trace {
+  position: absolute;
+  inset-block-start: var(--space-200);
+  inset-inline-end: var(--space-200);
+  inline-size: 10rem;
+  opacity: 0.5;
+}
+@media (max-width: 719.98px) {
+  .world-arrival > .circuit-trace {
+    display: none;
+  }
+}
+.world-facts {
+  display: grid;
+  gap: var(--space-200);
+  margin: var(--space-0);
+}
+.world-fact {
+  display: grid;
+  gap: var(--space-50);
+}
+.world-fact dt {
+  color: var(--muted);
+  font: var(--caption-2);
+}
+.world-fact dd {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-75);
+  align-items: center;
+  margin: var(--space-0);
+  font: var(--title-2);
+}
+.world-chips {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-75);
+}
+@media (min-width: 720px) {
+  .world-facts {
+    grid-template-columns: repeat(4, minmax(0, auto));
+    justify-content: start;
+    gap: var(--space-500);
+  }
+}
+
+/* ============ أصحاب الأعمال: «قريباً» بهدوء ============ */
+/* الصورة التوضيحية بعرض الشاشة ومعتّمة، وقدّامها العنوان ولوح واحد. بتملا الشاشة من تحت الشريطين. */
+.world-soon {
+  position: relative;
+  display: grid;
+  align-items: center;
+  min-block-size: calc(100dvh - 11rem);
+  overflow: hidden;
+  background-color: var(--bg-deep);
+}
+.world-soon-image,
+.world-soon-image img {
+  position: absolute;
+  inset: 0;
+  inline-size: 100%;
+  block-size: 100%;
+}
+.world-soon-image img {
+  object-fit: cover;
+  opacity: 0.4;
+}
+.world-soon-image[data-3d="live"] > .scene-3d-canvas,
+.world-soon-image[data-3d="static"] > .scene-3d-canvas {
+  opacity: 0.4;
+}
+.world-soon-image::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  background-image: var(--grad-scrim);
+  opacity: 0.7;
+}
+.world-soon-inner {
+  position: relative;
+  display: grid;
+  gap: var(--space-400);
+  inline-size: 100%;
+  max-inline-size: 80rem;
+  margin-inline: auto;
+  padding: var(--space-600) var(--page-pad);
+}
+.world-room {
+  max-inline-size: 44rem;
+  padding: var(--space-400) var(--space-300);
+}
+.world-room h2 {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-100);
+  align-items: center;
+  margin: var(--space-0);
+  font: var(--heading-3);
+}
+.world-room .world-room-title {
+  color: var(--text);
+  font: var(--title-1);
+}
+@media (min-width: 960px) {
+  .world-soon-inner {
+    grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+    align-items: center;
+  }
+  .world-room {
+    padding: var(--space-500) var(--space-400);
+  }
+}

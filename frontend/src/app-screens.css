@@ -599,30 +599,163 @@
   display: block;
 }
 
-/* ============ خلفية 3D ورا اللوحتين، المنصة والشركة (PageField في AppShell بنفس مشهد عالم الذكاء الاصطناعي) ============
- * الكانفاس ثابت ورا الصفحة (`.ai-field` في three.css)، والهيكل فوقه. لما المشهد شغّال: ألواح الأقسام بأرضيتها
- * الشفافة (`--grad-panel`) من غير اللون المصمت، وفوقها خط ضي زي ألواح العوالم. الشريط العلوي والقائمة فاضلين مصمتين
- * (المحتوى بيعدّي تحت الشريط مع التمرير). من غير المشهد مفيش أي تغيير (الـ selector مش بيطابق). */
+/* ============ قطع مشتركة بين لوحة المنصة ولوحة الشركة ============ */
+.load-error {
+  display: grid;
+  justify-items: start;
+  gap: var(--space-200);
+  padding-block: var(--space-200) var(--space-400);
+}
+.export {
+  display: grid;
+  justify-items: end;
+  gap: var(--space-50);
+}
+.export-note {
+  margin: 0;
+  color: var(--muted);
+  font: var(--body-6);
+}
+.fact-missing {
+  color: var(--muted);
+  font: var(--body-6);
+}
+/* اسم الصف رابط لملفه: بوزن الاسم، والخط تحته بيظهر عند المرور. */
+.row-link {
+  color: var(--text);
+  font-weight: var(--weight-semibold);
+  text-decoration-line: none;
+  transition: color var(--dur-1) var(--ease-out);
+}
+.row-link:hover {
+  color: var(--accent);
+  text-decoration-line: underline;
+}
+.cell-stack-end {
+  justify-items: end;
+}
+
+/* أدوات فوق الجدول: عنوان الحقل فوقه، الكل على حافة البداية وعلى خط واحد من تحت. */
+.toolbar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-end;
+  gap: var(--space-200) var(--space-300);
+  padding-block: var(--space-0) var(--space-300);
+}
+.toolbar-field {
+  display: grid;
+  gap: var(--space-50);
+  min-inline-size: 11rem;
+}
+.toolbar-field > label,
+.toolbar-label {
+  color: var(--muted);
+  font: var(--body-5);
+}
+/* عرض واحد لقائمة الفلتر في كل الصفحات، مهما كان طول اختياراتها. */
+.toolbar-field > .select {
+  inline-size: 11rem;
+}
+.toolbar-field > .select > select {
+  text-overflow: ellipsis;
+}
+.toolbar-grow {
+  flex: 1 1 16rem;
+  max-inline-size: 28rem;
+}
+.toolbar .check {
+  min-block-size: var(--control);
+}
+.toolbar-clear {
+  min-block-size: var(--control);
+}
+/* فلتر جاي من صفحة تانية (شركة واحدة): اسمه، والضغط عليه بيشيله. */
+.toolbar-tag {
+  min-block-size: var(--control);
+  max-inline-size: 100%;
+}
+.toolbar-tag-off {
+  color: var(--muted);
+}
+/* اختيار واحد من كذا: كبسولة مقسومة، المختار بسطح --surface-3 ونص بلون الإبراز ووزن أتقل. */
+.seg {
+  display: flex;
+  flex-wrap: wrap;
+  justify-self: start;
+  max-inline-size: 100%;
+  overflow: hidden;
+  border: var(--hairline) solid var(--field-border);
+  border-radius: var(--radius-sm);
+  background-color: var(--surface);
+}
+.seg-item {
+  min-block-size: var(--control);
+  padding: var(--space-0) var(--space-200);
+  border: 0;
+  border-inline-start: var(--hairline) solid var(--field-border);
+  background-color: var(--surface);
+  color: var(--muted);
+  font: var(--button-md);
+  cursor: pointer;
+  transition: color var(--dur-1) var(--ease-out), background-color var(--dur-1) var(--ease-out);
+}
+.seg-item:first-child {
+  border-inline-start: 0;
+}
+.seg-item:hover {
+  color: var(--text);
+}
+.seg-item[aria-pressed='true'] {
+  background-color: var(--surface-3);
+  color: var(--accent);
+  font-weight: var(--weight-semibold);
+}
+
+/* ============ خلفية 3D ورا اللوحتين، المنصة والشركة (PageField في AppShell، مجسّم `console`) ============
+ * الكانفاس ثابت ورا الصفحة (`.ai-field` في three.css)، والهيكل فوقه. المجسّم جنب رأس الصفحة بس، والألواح والجداول
+ * فاضلة مصمتة (ADR-0067): خطوط بتعدّي ورا جدول أو زرار بتصعّب القراية. الحالة الفاضية بتاخد لوح زي باقي الصفحة. */
 .page-field + .shell {
   position: relative;
   z-index: 1;
 }
-/* في اللوحة المشهد أهدى من الموقع العام: العقل الكروي بيقع ورا أرقام رأس الصفحة، والأرقام هي الأهم. */
+/* المشهد أهدى من الموقع العام: الأرقام في رأس الصفحة هي الأهم. */
 .page-field:has(+ .shell) {
   opacity: 0.55;
 }
-/* نفس الزجاج على باقي ألواح الصفحات: الجداول (الأعضاء والشركات…)، مجموعات محرّر محتوى الموقع، والحالة الفاضية. */
+:root[data-theme='light'] .page-field:has(+ .shell) {
+  opacity: 0.35;
+}
+@media (max-width: 719.98px) {
+  .page-field:has(+ .shell) {
+    opacity: 0.3;
+  }
+  .seg-item {
+    padding-inline: var(--space-100);
+  }
+  /* الموبايل: كل فلترين جنب بعض، والبحث ومجموعة الاختيارات بعرض السطر، فالقايمة ما بتنزلش تحت أول شاشة. */
+  .toolbar-field {
+    flex: 1 1 8rem;
+    min-inline-size: 0;
+  }
+  .toolbar-field > :is(.select, input) {
+    inline-size: 100%;
+    min-inline-size: 0;
+  }
+  .toolbar-field:is(.toolbar-grow, :has(> .seg)) {
+    flex-basis: 100%;
+    max-inline-size: none;
+  }
+}
 .page-field:is([data-3d='live'], [data-3d='static']) + .shell .shell-main :is(.section:has(> .section-rail), .table-wrap, .site-group, .empty) {
   position: relative;
-  background-color: transparent;
-}
-.page-field:is([data-3d='live'], [data-3d='static']) + .shell .shell-main :is(.table-wrap, .empty) {
-  background-image: var(--grad-panel);
 }
 .page-field:is([data-3d='live'], [data-3d='static']) + .shell .shell-main .empty {
-  padding-inline: var(--space-300);
+  padding: var(--space-300);
   border: var(--hairline) solid var(--rule);
   border-radius: var(--radius-md);
+  background-color: var(--surface);
+  background-image: var(--grad-panel);
 }
 /* خط الضي فوق كل لوح؛ الجدول اللي جوه قسم ليه خط القسم بس. */
 .page-field:is([data-3d='live'], [data-3d='static']) + .shell .shell-main :is(.section:has(> .section-rail), .table-wrap:not(.section *), .site-group, .empty)::before {

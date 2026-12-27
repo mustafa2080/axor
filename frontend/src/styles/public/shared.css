@@ -1,0 +1,178 @@
+/* ============ أجزاء مشتركة ============ */
+.web-page,
+.home {
+  min-inline-size: 0;
+}
+.web-body {
+  padding-block: var(--space-500) var(--space-800);
+}
+.web-failed {
+  display: grid;
+  justify-items: start;
+  gap: var(--space-200);
+}
+.web-stack {
+  display: grid;
+  gap: var(--space-400);
+}
+.web-notice {
+  margin-block-end: var(--space-400);
+}
+.web-section-more {
+  max-inline-size: var(--prose-max);
+  margin: var(--space-400) var(--space-0) var(--space-0);
+  color: var(--muted);
+  font: var(--body-6);
+}
+.web-chips {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-75);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.web-back {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-50);
+  min-block-size: var(--control-sm);
+  color: var(--muted);
+  font: var(--body-6);
+  text-decoration-line: none;
+  transition: color var(--dur-1) var(--ease-out);
+}
+.web-back:hover {
+  color: var(--accent);
+}
+/* رقم الخطوة: دايرة بخط الإبراز. */
+.web-step-no {
+  display: inline-grid;
+  place-items: center;
+  flex: none;
+  inline-size: var(--control);
+  block-size: var(--control);
+  border: var(--hairline) solid var(--accent);
+  border-radius: var(--radius-pill);
+  background-color: var(--surface);
+  color: var(--accent);
+  font: var(--numeral-1);
+}
+
+/* ---------- رأس الصفحة: شريط كحلي بعرض الصفحة ---------- */
+.web-intro {
+  overflow: hidden;
+  border-block-end: var(--hairline) solid var(--rule-soft);
+  background-image: var(--grad-page);
+}
+.web-intro-trace {
+  position: absolute;
+  inset-block-end: 0;
+  inset-inline-end: 0;
+  z-index: -1;
+  inline-size: 10rem;
+  opacity: 0.4;
+}
+.web-intro-inner {
+  display: grid;
+  gap: var(--space-200);
+  max-inline-size: var(--page-max);
+  margin-inline: auto;
+  padding: var(--space-500) var(--page-pad);
+}
+.web-intro-rail {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-75) var(--space-300);
+}
+.web-intro-body {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-end;
+  justify-content: space-between;
+  gap: var(--space-300) var(--gutter);
+}
+.web-intro-text {
+  display: grid;
+  gap: var(--space-100);
+  min-inline-size: 0;
+}
+.web-intro h1 {
+  font: var(--heading-2);
+}
+.web-intro h1:focus {
+  outline: none;
+}
+.web-intro-lead {
+  max-inline-size: var(--prose-max);
+  margin: 0;
+  color: var(--muted);
+  font: var(--lead-2);
+}
+@media (min-width: 960px) {
+  .web-intro-trace {
+    inline-size: 20rem;
+    opacity: 0.6;
+  }
+  .web-intro-inner {
+    padding-block: var(--space-700) var(--space-600);
+  }
+  .web-intro h1 {
+    font: var(--heading-1);
+  }
+}
+
+/* ---------- قسم: عنوان وجملة فوق المحتوى ---------- */
+.web-section {
+  min-inline-size: 0;
+  padding-block: var(--space-400);
+}
+.home > .web-section,
+.home > .web-splits {
+  max-inline-size: var(--page-max);
+  margin-inline: auto;
+  padding: var(--space-600) var(--page-pad);
+}
+.web-body > .web-section:first-child {
+  padding-block-start: var(--space-0);
+}
+.web-section-head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-end;
+  justify-content: space-between;
+  gap: var(--space-100) var(--gutter);
+  margin-block-end: var(--space-300);
+}
+.web-section-heading {
+  display: grid;
+  gap: var(--space-50);
+}
+.web-section-title {
+  font: var(--heading-4);
+}
+.web-section-note {
+  max-inline-size: var(--prose-max);
+  margin: 0;
+  color: var(--muted);
+}
+.web-section-center > .web-section-head {
+  justify-content: center;
+  text-align: center;
+}
+.web-section-narrow {
+  max-inline-size: 56rem;
+}
+@media (min-width: 960px) {
+  .home > .web-section,
+  .home > .web-splits {
+    padding-block: var(--space-800);
+  }
+  .web-section-title {
+    font: var(--heading-3);
+  }
+  .web-section-head {
+    margin-block-end: var(--space-400);
+  }
+}

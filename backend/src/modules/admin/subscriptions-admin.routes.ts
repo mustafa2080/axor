@@ -14,16 +14,28 @@ import type { AuthService } from '../auth/auth.service.js';
 import type { PlatformPermission } from '../authz/permissions.js';
 import { requirePlatformScope } from '../../domain/platform-scope.js';
 import { type Idempotency, withIdempotency } from '../idempotency/idempotency.js';
+import { searchText, sent } from '../list-filters.js';
 
 const uuid = z.string().regex(/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i, 'Invalid id');
 const idParams = z.strictObject({ id: uuid });
+const code = z.string().regex(/^[a-z0-9][a-z0-9_-]{0,49}$/i, 'Invalid code');
 const listQuery = z.strictObject({
   status: z.enum(subscriptionStatuses).optional(),
+  productCode: code.optional(),
+  /** Company name, by word. */
+  q: searchText,
   limit: intParam({ min: 1, max: 100, default: 50 }),
   // Paging by number, kept for callers that have not moved to the cursor.
   offset: intParam({ min: 0, max: 100_000, default: 0 }),
   /** Keyset paging (ADR-0042): the `meta.nextCursor` of the previous page; `offset` stays 0. */
   cursor: z.string().min(1).max(240).optional(),
+});
+/** A trial or a paid period of `days` from now, on one plan of one system. */
+const createBody = z.strictObject({
+  productCode: code,
+  planCode: code,
+  kind: z.enum(['trial', 'paid']),
+  days: z.number().int().min(1).max(1830),
 });
 const activateBody = z.strictObject({ currentPeriodEnd: z.iso.datetime() });
 const extendBody = z.strictObject({ days: z.number().int().min(1).max(90) });
@@ -84,7 +96,7 @@ export function subscriptionsAdminRoutes(
       const items = await subscriptions.adminList({
         limit: query.limit,
         offset: query.offset,
-        ...(query.status !== undefined && { status: query.status }),
+        ...sent({ status: query.status, productCode: query.productCode, search: query.q }),
         ...(query.cursor !== undefined && { before: decodeTimeCursor(query.cursor) }),
       });
       // A full page may have more after it: hand back where the next one starts. A short page is the end.
@@ -94,6 +106,17 @@ export function subscriptionsAdminRoutes(
         offset: query.offset,
         nextCursor: last === undefined ? null : encodeTimeCursor({ at: last.createdAt, id: last.id }),
       });
+    });
+
+    // Staff give a company a system it does not have yet. One per company and system, so a repeated
+    // request is a conflict and needs no Idempotency-Key.
+    app.post('/admin/tenants/:id/subscriptions', async (request, reply) => {
+      const ctx = contextOf(request, 'platform:subscriptions:manage');
+      const { id } = parseInput(idParams, request.params);
+      const body = parseInput(createBody, request.body);
+      const created = await subscriptions.adminCreate(ctx, id, body);
+      void reply.code(201);
+      return ok(created);
     });
 
     app.post('/admin/subscriptions/:id/activate', async (request) => {

@@ -1,0 +1,76 @@
+/* ============ الابتكار: طبقات ============ */
+.world-layers {
+  display: grid;
+  gap: var(--space-100);
+  margin: var(--space-0);
+  padding: var(--space-0);
+  list-style: none;
+}
+.world-layer {
+  border: var(--hairline) solid var(--rule);
+  border-radius: var(--radius-md);
+  background-color: var(--surface);
+  transition: border-color var(--dur-2) var(--ease-out), background-color var(--dur-2) var(--ease-out);
+}
+.world-layer[data-open="true"] {
+  border-color: var(--accent);
+  background-color: var(--surface-2);
+}
+.world-layer h3 {
+  margin: var(--space-0);
+}
+.world-layer-toggle {
+  display: flex;
+  gap: var(--space-200);
+  align-items: center;
+  inline-size: 100%;
+  padding: var(--space-200) var(--space-300);
+  border: 0;
+  background-color: transparent;
+  color: var(--text);
+  font: var(--title-1);
+  text-align: start;
+  cursor: pointer;
+}
+.world-layer-number {
+  color: var(--accent);
+  font: var(--numeral-3);
+}
+.world-layer-text {
+  margin: var(--space-0);
+  padding: var(--space-0) var(--space-300) var(--space-300);
+  color: var(--muted);
+}
+@media (min-width: 960px) {
+  .world-layer:nth-child(2) {
+    margin-inline-start: var(--space-400);
+  }
+  .world-layer:nth-child(3) {
+    margin-inline-start: var(--space-700);
+  }
+  .world-layer:nth-child(4) {
+    margin-inline-start: var(--space-900);
+  }
+}
+
+/* ============ الرؤية ============ */
+.world-statement {
+  justify-items: center;
+  padding-block: var(--space-800);
+}
+.world-statement-text {
+  max-inline-size: 22ch;
+  margin: var(--space-0);
+  color: var(--accent);
+  font: var(--heading-3);
+}
+.world-closing {
+  max-inline-size: 40rem;
+  margin: var(--space-0);
+  font: var(--lead-1);
+}
+@media (min-width: 960px) {
+  .world-statement-text {
+    font: var(--heading-1);
+  }
+}

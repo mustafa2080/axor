@@ -259,3 +259,13 @@ Recorded here so the spec and the code agree. Every value below is enforced by
 - **Business doors.** The open door (STARK) is wider, has the accent border, `--glow-sm` and a filled action; the coming-soon door is narrower, dimmed and quiet.
 - **Frame-rate guard.** Three steps instead of two: simpler lighting, then lower resolution, then a still.
 - No token or keyframe was added in this group.
+
+## 12. 3D on every page (2026-12-26): what changed against sections 5, 10 and 11
+
+Owner request 2026-12-26, recorded in ADR-0067.
+
+- **Scenes.** Every public page has one main piece with a meaning (shield, answers, envelope, gate, module cube, broken ring), placed in the header band beside the title, never under body text on wide screens. Section 5's "WebGL in exactly one place" no longer holds; its budget does: lazy load after content, one shared frame loop, frame-rate guard, still image with reduced motion, nothing without WebGL.
+- **Control panels.** One piece beside the page header. Tables, sections and empty states are opaque. Scene opacity: 0.55 dark, 0.35 light, 0.3 on phones. Public pages on phones: 0.45.
+- **Depth.** `depth.css` is the only file with perspective and rotation (plus the `reveal` keyframe). Tokens: `--persp`, `--persp-near`, `--rise`, `--grad-sheen`, `--dur-orbit`. Cards lean up to 7 degrees towards a mouse, never on touch. Tables, forms, dialogs and long text never tilt.
+- **Motion.** `reveal` rises from depth on public pages. `settle` (300 ms, no delay) opens dashboard sections, dialogs and the account card. Buttons press to 0.97. The AI core turns once every 12 s.
+- **AI core.** CSS only; it no longer uses a WebGL context.

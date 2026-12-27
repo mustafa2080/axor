@@ -16,6 +16,9 @@ export const tenantPermissions = [
   'subscription:read',
   'subscription:manage',
   'audit:read',
+  /** The company's requests to the platform and its notifications (ADR-0066). */
+  'support:read',
+  'support:write',
 ] as const;
 export type TenantPermission = (typeof tenantPermissions)[number];
 
@@ -37,6 +40,10 @@ export const platformPermissions = [
   'platform:settings:read',
   /** CSV exports of companies and renewals (ADR-0049): bulk data leaves the platform. */
   'platform:export',
+  /** Reading and answering company requests (ADR-0066). */
+  'platform:support:manage',
+  /** Notices shown to one company or to all of them (ADR-0066). */
+  'platform:announcements:manage',
 ] as const;
 export type PlatformPermission = (typeof platformPermissions)[number];
 
@@ -53,9 +60,11 @@ const tenantRoleGrants: Record<TenantRole, readonly TenantPermission[]> = {
     'users:disable',
     'subscription:read',
     'audit:read',
+    'support:read',
+    'support:write',
   ],
-  member: ['tenant:read', 'users:read', 'subscription:read'],
-  read_only: ['tenant:read', 'subscription:read'],
+  member: ['tenant:read', 'users:read', 'subscription:read', 'support:read', 'support:write'],
+  read_only: ['tenant:read', 'subscription:read', 'support:read'],
 };
 
 const platformRoleGrants: Record<PlatformRole, readonly PlatformPermission[]> = {
@@ -72,8 +81,10 @@ const platformRoleGrants: Record<PlatformRole, readonly PlatformPermission[]> = 
     'platform:tenant-data:access',
     'platform:settings:read',
     'platform:export',
+    'platform:support:manage',
+    'platform:announcements:manage',
   ],
-  support: ['platform:tenants:read', 'platform:subscriptions:read', 'platform:users:read'],
+  support: ['platform:tenants:read', 'platform:subscriptions:read', 'platform:users:read', 'platform:support:manage'],
 };
 
 export function hasPermission(principal: Principal, permission: Permission): boolean {
