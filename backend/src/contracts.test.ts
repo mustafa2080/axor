@@ -47,6 +47,7 @@ import type {
   Announcement,
   AnnouncementLevel as AnnouncementLevelContract,
   CompanyNotification,
+  StaffNotification,
   InvitationPreview as InvitationPreviewContract,
   Ticket,
   TicketDetail,
@@ -94,6 +95,7 @@ import type { NotificationView, TicketDetailView, TicketView } from './database/
 import type {
   AdminTicketDetailView,
   AdminTicketView,
+  StaffNotificationView,
   AnnouncementView,
 } from './database/repositories/support-admin.repository.js';
 import type { InvitationPreview } from './modules/auth/auth.service.js';
@@ -236,6 +238,7 @@ describe('API contract matches the repository views (ADR-0045)', () => {
     expect(proven<Matches<Wire<AdminTicketDetailView>, AdminTicketDetail>>()).toBe(true);
     expect(proven<Matches<Wire<AnnouncementView>, Announcement>>()).toBe(true);
     expect(proven<Matches<Wire<NotificationView>, CompanyNotification>>()).toBe(true);
+    expect(proven<Matches<Wire<StaffNotificationView & { unread: boolean }>, StaffNotification>>()).toBe(true);
     expect(proven<Matches<Wire<InvitationPreview>, InvitationPreviewContract>>()).toBe(true);
   });
 

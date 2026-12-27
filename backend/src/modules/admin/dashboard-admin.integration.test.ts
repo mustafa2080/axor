@@ -10,6 +10,7 @@ import { createDashboardAdminRepository } from '../../database/repositories/dash
 import { createIdempotencyKeysRepository } from '../../database/repositories/idempotency-keys.repository.js';
 import { createPlatformUsersAdminRepository } from '../../database/repositories/platform-users-admin.repository.js';
 import { createSubscriptionsRepository } from '../../database/repositories/subscriptions.repository.js';
+import { createSupportAdminRepository } from '../../database/repositories/support-admin.repository.js';
 import { createSupportRepository } from '../../database/repositories/support.repository.js';
 import * as schema from '../../database/schema/index.js';
 import { truncateDomainTables } from '../../test/db-helpers.js';
@@ -73,6 +74,7 @@ function newApp(appEnv = env) {
     subscriptions: createSubscriptionsRepository(db, clock),
     companyProfile: createCompanyProfileRepository(db, clock),
     support: createSupportRepository(db, clock.now),
+    supportAdmin: createSupportAdminRepository(db, clock.now),
     dashboardAdmin: createDashboardAdminRepository(db, clock),
     platformUsersAdmin: createPlatformUsersAdminRepository(db),
     idempotency: createIdempotency(createIdempotencyKeysRepository(db)),
@@ -1181,11 +1183,11 @@ describe('the short cache in front of the dashboard aggregates (ADR-0053)', () =
     const withEmail = newApp({ ...env, DASHBOARD_CACHE_TTL_MS: 60_000, AUTH_EMAIL_ENABLED: true });
     await withEmail.ready();
     // Requests and read marks (ADR-0066) are the only ones outside /auth: no dashboard figure counts them.
-    const COMPANY_SUPPORT = /^\/api\/v1\/company\/(tickets(\/:id\/(messages|close))?|notifications\/seen)$/;
-    expect(ACCOUNT_ONLY_WRITES.size).toBe(14);
+    const SUPPORT_WRITES = /^\/api\/v1\/(company\/tickets(\/:id\/(messages|close))?|(company|admin)\/notifications\/seen)$/;
+    expect(ACCOUNT_ONLY_WRITES.size).toBe(15);
     for (const entry of ACCOUNT_ONLY_WRITES) {
       const [method, url] = entry.split(' ') as ['POST' | 'PATCH', string];
-      expect(url.startsWith('/api/v1/auth/') || COMPANY_SUPPORT.test(url), entry).toBe(true);
+      expect(url.startsWith('/api/v1/auth/') || SUPPORT_WRITES.test(url), entry).toBe(true);
       expect(withEmail.hasRoute({ method, url }), entry).toBe(true);
     }
     expect(ACCOUNT_ONLY_WRITES.has('POST /api/v1/auth/register')).toBe(false);

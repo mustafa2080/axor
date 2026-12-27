@@ -101,6 +101,13 @@ describe('invitations, requests and notices in a real browser', { skip: skipReas
     await owner.page.fill('.thread-form textarea', 'لسه بكتب')
 
     const desk = await signedIn(staff.email, staff.password, phone)
+    await desk.page.waitForSelector('.bell .count-dot')
+    await desk.page.click('.bell .icon-btn')
+    const staffBell = await desk.page.innerText('.bell-panel')
+    assert.ok(staffBell.includes(company.name) && staffBell.includes(request.subject), staffBell)
+    assert.deepEqual(await seriousA11yViolations(desk.page), [])
+    await desk.page.waitForSelector('.bell .count-dot', { state: 'detached' })
+    await desk.page.keyboard.press('Escape')
     await go(desk.page, '#/tickets')
     await desk.page.waitForSelector(`.row-body:has-text("${request.subject}")`)
     assert.equal(await desk.page.locator('a a').count(), 0, 'no link inside a link')

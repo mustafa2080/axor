@@ -44,6 +44,7 @@ import {
   Lock,
   LogOut,
   Mail,
+  Megaphone,
   MapPin,
   Menu,
   Minus,
@@ -168,6 +169,7 @@ export const IconTarget = (props: IconProps) => draw(Target, props)
 export const IconZap = (props: IconProps) => draw(Zap, props)
 export const IconCircleCheck = (props: IconProps) => draw(CircleCheck, props)
 export const IconBell = (props: IconProps) => draw(Bell, props)
+export const IconMegaphone = (props: IconProps) => draw(Megaphone, props)
 export const IconFilter = (props: IconProps) => draw(ListFilter, props)
 export const IconPencil = (props: IconProps) => draw(Pencil, props)
 export const IconTrash = (props: IconProps) => draw(Trash2, props)

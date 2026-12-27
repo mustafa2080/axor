@@ -682,13 +682,30 @@ export interface Announcement {
 
 /** One row of GET /company/notifications; `meta.unread` counts the unread ones. */
 export interface CompanyNotification {
-  kind: 'announcement' | 'ticket_reply';
-  /** The notice, or the request that was answered. */
+  kind: 'announcement' | 'ticket_reply' | 'renewal';
+  /** The notice, the request that was answered, or the subscription that ends soon. */
   id: string;
   level: AnnouncementLevel;
+  /** For a renewal, the name of the system. */
   title: string;
-  /** null for a reply: it is read on the request. */
+  /** null unless it is a notice. */
   body: string | null;
+  /** Days until the subscription ends (0 = today); null unless it is a renewal. */
+  daysRemaining: number | null;
+  at: string;
+  unread: boolean;
+}
+
+/** One row of GET /admin/notifications; `meta.unread` counts the unread ones. */
+export interface StaffNotification {
+  kind: 'ticket' | 'renewal';
+  /** The request waiting for an answer, or the subscription that ends within a week. */
+  id: string;
+  tenantId: string;
+  tenantName: string;
+  /** The request's subject, or the name of the system. */
+  title: string;
+  daysRemaining: number | null;
   at: string;
   unread: boolean;
 }

@@ -1,5 +1,5 @@
 import type { SubscriptionStatus } from '../database/schema/index.js';
-import { calendarDaysBetween } from './calendar.js';
+import { calendarDaysBetween, dayNumberOf, startOfDay } from './calendar.js';
 
 // The renewal countdown of one subscription (ADR-0047). Pure: the caller passes `now` and the
 // platform time zone. One rule for the company's own screen, the staff dashboard, the exports and
@@ -74,4 +74,40 @@ export function renewalOf(subscription: RenewalInput, now: Date, timeZone: strin
   const daysRemaining = endsAt === null ? null : calendarDaysBetween(now, endsAt, timeZone);
   const state = stateOf(subscription, endsAt, now);
   return { endsAt, daysRemaining, state, band: bandOf(state, daysRemaining) };
+}
+
+/** Days before the end at which a company is reminded, by email and in its bell (ADR-0051, ADR-0066). */
+export const DEFAULT_REMINDER_LEAD_DAYS: readonly number[] = [14, 7, 3, 1];
+
+/**
+ * Which configured lead a subscription with `daysRemaining` days left is due for: the SMALLEST
+ * lead that is still >= the days remaining. With leads 14, 7, 3, 1: 14..8 days left -> the 14-day
+ * reminder, 7..4 -> the 7-day one, 3..2 -> 3, 1..0 -> 1. A pass that was missed (server down on
+ * day 14) therefore catches up the next day instead of skipping the reminder. Null when the end is
+ * further away than the largest lead, or already past.
+ */
+export function reminderLeadFor(daysRemaining: number, leadDays: readonly number[]): number | null {
+  if (!Number.isInteger(daysRemaining) || daysRemaining < 0) return null;
+  let chosen: number | null = null;
+  for (const lead of leadDays) {
+    if (lead >= daysRemaining && (chosen === null || lead < chosen)) chosen = lead;
+  }
+  return chosen;
+}
+
+/**
+ * The "ends soon" notice of a running subscription. It is worked out, not stored: `at` is the first
+ * instant of the day the countdown reached the lead it is on now, so it becomes new again at each
+ * lead. Null when the end is not near, has passed, or nobody is waiting for a renewal.
+ */
+export function renewalNoticeOf(
+  subscription: RenewalInput,
+  now: Date,
+  timeZone: string,
+  leadDays: readonly number[],
+): { daysRemaining: number; at: Date } | null {
+  const { endsAt, daysRemaining, state } = renewalOf(subscription, now, timeZone);
+  if (endsAt === null || daysRemaining === null || (state !== 'trial' && state !== 'active')) return null;
+  const lead = reminderLeadFor(daysRemaining, leadDays);
+  return lead === null ? null : { daysRemaining, at: startOfDay(dayNumberOf(endsAt, timeZone) - lead, timeZone) };
 }

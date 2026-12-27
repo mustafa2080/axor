@@ -2,11 +2,11 @@ import '../dashboard/dashboard.css'
 import { useCallback, useEffect, useState } from 'react'
 import type { ReactNode } from 'react'
 import { useAuth } from '../auth/auth-context.ts'
-import { countWaitingTickets } from '../api/support.ts'
+import { countWaitingTickets, staffNotifications } from '../api/support.ts'
 import { AuditPage } from '../audit/AuditPage.tsx'
 import type { SessionUser } from '../api/client.ts'
 import { ErrorPage, NotFoundPage } from '../components/ErrorPage.tsx'
-import { IconBarChart, IconBox, IconBuilding, IconCalendar, IconDashboard, IconGlobe, IconHistory, IconLayers, IconLifeBuoy, IconBell, IconReceipt, IconRepeat, IconSettings, IconShieldCheck } from '../components/icons.tsx'
+import { IconBarChart, IconBox, IconBuilding, IconCalendar, IconDashboard, IconGlobe, IconHistory, IconLayers, IconLifeBuoy, IconMegaphone, IconReceipt, IconRepeat, IconSettings, IconShieldCheck } from '../components/icons.tsx'
 import { ErrorNote, Loading } from '../components/ui.tsx'
 import { AppShell } from '../components/AppShell.tsx'
 import type { NavItem } from '../components/AppShell.tsx'
@@ -29,6 +29,9 @@ import { SitePage } from '../site/SitePage.tsx'
 import { SubscriptionsPage } from '../subscriptions/SubscriptionsPage.tsx'
 import { AdminTicketsPage } from '../support/AdminTicketsPage.tsx'
 import { AnnouncementsPage } from '../support/AnnouncementsPage.tsx'
+import { NotificationBell } from '../support/NotificationBell.tsx'
+import { staffLine } from '../support/bell-lines.tsx'
+import { useNotifications } from '../support/useNotifications.ts'
 import { CompanyProfilePage } from '../tenants/CompanyProfilePage.tsx'
 import { TenantsPage } from '../tenants/TenantsPage.tsx'
 import { ProductsPage } from './ProductsPage.tsx'
@@ -50,7 +53,7 @@ const NAV_ICONS: Readonly<Record<Exclude<AdminRoute, 'company'>, ReactNode>> = {
   staff: <IconShieldCheck size={20} />,
   settings: <IconSettings size={20} />,
   tickets: <IconLifeBuoy size={20} />,
-  announcements: <IconBell size={20} />,
+  announcements: <IconMegaphone size={20} />,
 }
 
 function AccessDenied({ onSignOut }: { onSignOut: () => void }) {
@@ -139,6 +142,11 @@ function Dashboard({ user, onSignOut }: { user: SessionUser; onSignOut: () => vo
   const [commandOpen, setCommandOpen] = useState(false)
   const nav = adminNavFor(user.role)
   const { waiting, refresh } = useWaitingTickets(user.role, hash)
+  const notifications = useNotifications(staffNotifications, hash)
+  const onTickets = () => {
+    refresh()
+    notifications.refresh()
+  }
   // الرابط الفاضي والروابط العامة بتفتح «الأنظمة والأنشطة» (useRoute). الدور اللي مالوش الصفحة دي (الدعم)
   // بيتفتح له النظرة العامة بدل صفحة رفض ما طلبهاش.
   const shown: AdminRoute = route === 'products' && hashPath(hash) !== '#/products' && !canOpen(user.role, 'products') ? 'overview' : route
@@ -154,12 +162,17 @@ function Dashboard({ user, onSignOut }: { user: SessionUser; onSignOut: () => vo
       roleLabel={platformRoleLabel[user.role] ?? user.role}
       onSignOut={onSignOut}
       sideTool={<CommandButton variant="side" onOpen={() => setCommandOpen(true)} />}
-      barTool={<CommandButton variant="bar" onOpen={() => setCommandOpen(true)} />}
+      barTool={
+        <>
+          <CommandButton variant="bar" onOpen={() => setCommandOpen(true)} />
+          <NotificationBell {...notifications} line={staffLine} />
+        </>
+      }
     >
       {!known ? (
         <NotFoundPage />
       ) : canOpen(user.role, shown) ? (
-        <Page route={shown} hash={hash} user={user} waiting={waiting} onTickets={refresh} />
+        <Page route={shown} hash={hash} user={user} waiting={waiting} onTickets={onTickets} />
       ) : (
         <ErrorPage kind="forbidden" message={`الصفحة دي مش ضمن صلاحيات دور «${platformRoleLabel[user.role] ?? user.role}». لو محتاجها كلّم مالك المنصة.`}>
           <a className="btn btn-primary" href="#/overview">

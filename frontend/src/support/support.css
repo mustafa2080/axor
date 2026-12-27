@@ -78,6 +78,8 @@
   position: relative;
   margin-inline-start: auto;
 }
+/* في الإدارة زرار البحث قبل الجرس، وهو اللي بيزق المجموعة لحافة النهاية. */
+.command-open-bar + .bell,
 .bell ~ .theme-toggle {
   margin-inline-start: 0;
 }

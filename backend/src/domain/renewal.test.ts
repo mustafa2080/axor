@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { subscriptionStatuses } from '../database/schema/index.js';
 import { isEntitled } from './subscription-state.js';
-import { renewalBands, renewalOf, renewalStates } from './renewal.js';
+import { DEFAULT_REMINDER_LEAD_DAYS, renewalBands, renewalNoticeOf, renewalOf, renewalStates } from './renewal.js';
 
 const CAIRO = 'Africa/Cairo';
 const utc = (text: string) => new Date(`${text}Z`);
@@ -146,5 +146,31 @@ describe('renewal countdown (ADR-0047)', () => {
     expect(renewalOf(input, NOW, CAIRO).daysRemaining).toBe(1);
     expect(renewalOf(input, NOW, 'UTC').daysRemaining).toBe(0);
     expect(renewalOf(input, NOW, 'Pacific/Kiritimati').daysRemaining).toBe(1);
+  });
+});
+
+describe('the "ends soon" notice (ADR-0066)', () => {
+  const noticeAt = (now: Date, end: Date, status: (typeof subscriptionStatuses)[number] = 'active') =>
+    renewalNoticeOf({ status, trialEndsAt: null, currentPeriodEnd: end }, now, CAIRO, DEFAULT_REMINDER_LEAD_DAYS);
+  const end = utc('2026-12-20T12:00:00');
+
+  it('is new again at each lead, from midnight in the platform zone, and says the days left today', () => {
+    const on = (day: number) => noticeAt(utc(`2026-12-${String(day).padStart(2, '0')}T08:00:00`), end);
+    expect(on(5)).toBeNull(); // 15 days left
+    expect(on(6)).toEqual({ daysRemaining: 14, at: utc('2026-12-05T22:00:00') });
+    expect(on(12)).toEqual({ daysRemaining: 8, at: utc('2026-12-05T22:00:00') });
+    expect(on(13)).toEqual({ daysRemaining: 7, at: utc('2026-12-12T22:00:00') });
+    expect(on(17)).toEqual({ daysRemaining: 3, at: utc('2026-12-16T22:00:00') });
+    expect(on(20)).toEqual({ daysRemaining: 0, at: utc('2026-12-18T22:00:00') });
+  });
+
+  it('is never in the future, and is silent once the end passed or when nobody waits for a renewal', () => {
+    expect(noticeAt(utc('2026-12-20T12:00:01'), end)).toBeNull();
+    for (const status of ['canceled', 'expired', 'past_due'] as const) expect(noticeAt(inDays(16), end, status)).toBeNull();
+    for (let hour = 0; hour < 24 * 20; hour += 5) {
+      const now = new Date(NOW.getTime() + hour * 3_600_000);
+      const notice = noticeAt(now, end);
+      if (notice !== null) expect(notice.at.getTime()).toBeLessThanOrEqual(now.getTime());
+    }
   });
 });

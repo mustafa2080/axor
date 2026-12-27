@@ -1,5 +1,6 @@
 import { useAuth } from '../auth/auth-context.ts'
 import type { SessionUser } from '../api/client.ts'
+import { companyNotifications } from '../api/support.ts'
 import { NotFoundPage } from '../components/ErrorPage.tsx'
 import { AppShell } from '../components/AppShell.tsx'
 import type { NavItem } from '../components/AppShell.tsx'
@@ -11,12 +12,13 @@ import { useCompanyRoute, useHash } from '../lib/useRoute.ts'
 import { ActivityPage } from './ActivityPage.tsx'
 import { MembersPage } from './MembersPage.tsx'
 import { MySubscriptions } from './MySubscriptions.tsx'
-import { NotificationBell } from './NotificationBell.tsx'
 import { ProfilePage } from './ProfilePage.tsx'
 import '../app-screens.css'
 import { StartTrial } from './StartTrial.tsx'
 import { TicketsPage } from './TicketsPage.tsx'
-import { useNotifications } from './useNotifications.ts'
+import { NotificationBell } from '../support/NotificationBell.tsx'
+import { companyLine } from '../support/bell-lines.tsx'
+import { useNotifications } from '../support/useNotifications.ts'
 
 /**
  * لوحة الشركة: اشتراكاتي (عدّاد التجديد)، بدء تجربة، الأعضاء، وملف الشركة. الواجهة بتخفي الأزرار حسب الدور للراحة بس؛ الحماية الفعلية
@@ -27,7 +29,7 @@ export function CompanyApp({ user }: { user: SessionUser }) {
   const route = useCompanyRoute()
   const hash = useHash()
   const known = isKnownCompanyHash(hash)
-  const notifications = useNotifications(hash)
+  const notifications = useNotifications(companyNotifications, hash)
   // الإعلان المهم بيظهر كمان فوق الصفحة لحد ما المستخدم يفتح الجرس.
   const important = notifications.unread === 0 ? [] : notifications.items.filter((item) => item.unread && item.level === 'important')
   const canManage = user.kind === 'tenant' && user.role === 'owner'
@@ -56,7 +58,7 @@ export function CompanyApp({ user }: { user: SessionUser }) {
       user={user}
       roleLabel={tenantRoleLabel[user.role] ?? user.role}
       onSignOut={() => void signOut()}
-      barTool={<NotificationBell {...notifications} />}
+      barTool={<NotificationBell {...notifications} line={companyLine} />}
     >
         {important.map((item) => (
           <p key={item.id} className="notice notice-warn page-note">

@@ -4,6 +4,7 @@ import type {
   Announcement,
   AnnouncementLevel,
   CompanyNotification,
+  StaffNotification,
   Ticket,
   TicketDetail,
   TicketKind,
@@ -13,7 +14,7 @@ import { api, apiPage, apiVoid } from './client.ts'
 import { listPage } from './list.ts'
 
 // طلبات الشركات والإعلانات والإشعارات (ADR-0066). الشركة هي اللي في الجلسة، فمفيش معرّف شركة في أي طلب منها.
-export type { AdminTicket, AdminTicketDetail, Announcement, AnnouncementLevel, CompanyNotification, Ticket, TicketDetail, TicketKind, TicketStatus } from '@axor/contracts'
+export type { AdminTicket, AdminTicketDetail, Announcement, AnnouncementLevel, CompanyNotification, StaffNotification, Ticket, TicketDetail, TicketKind, TicketStatus } from '@axor/contracts'
 
 export type { CursorPage } from './list.ts'
 
@@ -36,14 +37,23 @@ export const replyToTicket = (id: string, message: string, idempotencyKey: strin
   api<TicketDetail>('POST', at('/company/tickets', id, '/messages'), { message }, { idempotencyKey })
 export const closeTicket = (id: string) => api<TicketDetail>('POST', at('/company/tickets', id, '/close'))
 
-export async function getNotifications(): Promise<{ items: CompanyNotification[]; unread: number }> {
-  const result = await apiPage<CompanyNotification[], { unread?: number } | undefined>('/company/notifications')
-  return { items: Array.isArray(result.data) ? result.data : [], unread: result.meta?.unread ?? 0 }
+/** الجرس: نفس الشكل للشركة ولموظف المنصة، من مسارين مختلفين. */
+export interface NotificationsApi<T> {
+  read: () => Promise<{ items: T[]; unread: number }>
+  seen: (until: string) => Promise<void>
 }
-export const markNotificationsSeen = (until: string) => apiVoid('POST', '/company/notifications/seen', { until })
+const notificationsAt = <T>(base: string): NotificationsApi<T> => ({
+  read: async () => {
+    const result = await apiPage<T[], { unread?: number } | undefined>(base)
+    return { items: Array.isArray(result.data) ? result.data : [], unread: result.meta?.unread ?? 0 }
+  },
+  seen: (until) => apiVoid('POST', `${base}/seen`, { until }),
+})
+export const companyNotifications = notificationsAt<CompanyNotification>('/company/notifications')
 
 // ---------- المنصة ----------
 export const listAdminTickets = (filters: TicketFilters, cursor: string | null) => listPage<AdminTicket>('/admin/tickets', { limit: PAGE_SIZE, ...filters, cursor })
+export const staffNotifications = notificationsAt<StaffNotification>('/admin/notifications')
 export const countWaitingTickets = () => api<{ waiting: number }>('GET', '/admin/tickets/waiting').then((data) => data.waiting)
 export const getAdminTicket = (id: string) => api<AdminTicketDetail>('GET', at('/admin/tickets', id))
 export const answerTicket = (id: string, message: string, idempotencyKey: string) =>

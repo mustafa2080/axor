@@ -232,8 +232,10 @@ const UNSCOPED_REVIEWED: Record<string, { count: number; why: string }> = {
     why: 'notices addressed to every company (tenant_id IS NULL), pinned below',
   },
   'database/repositories/support-admin.repository.ts': {
-    count: 16,
-    why: 'requests of every company and platform notices, for staff (ADR-0066): PlatformScope first on every method, pinned below',
+    count: 21,
+    why:
+      'requests of every company and platform notices, and the staff bell: waiting requests, subscriptions near their end, ' +
+      'and the read mark on the staff member\'s own row (ADR-0066). PlatformScope first on every method, pinned below',
   },
   'database/repositories/tenants-admin.repository.ts': {
     count: 5,
@@ -332,7 +334,7 @@ describe('tenant filter (ADR-0045)', () => {
     // half reads without its own id only the notices addressed to every company.
     const support = code('database/repositories/support-admin.repository.ts');
     const supportMethods = [...support.matchAll(/^ {4}(?:async )?(\w+)\(\s*(\w+: [^,)]*)/gm)];
-    expect(supportMethods.length).toBe(10);
+    expect(supportMethods.length).toBe(13);
     for (const method of supportMethods) {
       expect(method[2], `supportAdmin.${method[1]} must take a PlatformScope first`).toMatch(/^_?ctx: PlatformScope\b/);
     }

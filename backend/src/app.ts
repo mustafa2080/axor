@@ -143,6 +143,7 @@ export const ACCOUNT_ONLY_WRITES: ReadonlySet<string> = new Set([
   'PATCH /api/v1/auth/me',
   // One timestamp on the caller's own row (ADR-0066).
   'POST /api/v1/company/notifications/seen',
+  'POST /api/v1/admin/notifications/seen',
   // Requests are in none of the cached figures, and companies write them all day.
   'POST /api/v1/company/tickets',
   'POST /api/v1/company/tickets/:id/messages',

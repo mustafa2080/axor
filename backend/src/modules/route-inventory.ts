@@ -151,6 +151,8 @@ export const INVENTORY: Record<string, RouteRule | typeof PUBLIC | typeof SIGNED
   'POST /api/v1/company/notifications/seen': 'company-reads-support',
   'GET /api/v1/admin/tickets': 'staff-answers-support',
   'GET /api/v1/admin/tickets/waiting': 'staff-answers-support',
+  'GET /api/v1/admin/notifications': 'staff-answers-support',
+  'POST /api/v1/admin/notifications/seen': 'staff-answers-support',
   'GET /api/v1/admin/tickets/:id': 'staff-answers-support',
   'POST /api/v1/admin/tickets/:id/messages': 'staff-answers-support',
   'POST /api/v1/admin/tickets/:id/close': 'staff-answers-support',

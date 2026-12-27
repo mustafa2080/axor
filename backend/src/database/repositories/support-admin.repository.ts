@@ -1,8 +1,11 @@
-import { and, asc, count, desc, eq, gt, isNull, lt, lte, or, sql, type SQL } from 'drizzle-orm';
+import { and, asc, count, desc, eq, gt, inArray, isNull, lt, lte, or, sql, type SQL } from 'drizzle-orm';
 import type { TimeCursor } from '../../common/cursor.js';
 import { conflict, notFound } from '../../common/errors.js';
 import { uuidv7 } from '../../common/id.js';
+import { DEFAULT_PLATFORM_TIME_ZONE, dayNumberOf, startOfDay } from '../../domain/calendar.js';
 import type { PlatformScope } from '../../domain/platform-scope.js';
+import { renewalNoticeOf } from '../../domain/renewal.js';
+import { RUNNING_SUBSCRIPTION_STATUSES } from '../../domain/subscription-state.js';
 import { MAX_TICKET_MESSAGES, statusAfterMessage } from '../../domain/ticket-policy.js';
 import type { Database } from '../client.js';
 import { retryOnDeadlock } from '../retry.js';
@@ -10,6 +13,8 @@ import { wordMatch } from '../tenant-search.js';
 import {
   announcements,
   auditLogs,
+  products,
+  subscriptions,
   supportMessages,
   supportTickets,
   tenants,
@@ -52,6 +57,25 @@ export interface AnnouncementView {
   endsAt: Date | null;
 }
 
+/** One line of the staff bell, before it is marked read or unread for the person asking. */
+export interface StaffNotificationView {
+  kind: 'ticket' | 'renewal';
+  /** The request, or the subscription. */
+  id: string;
+  tenantId: string;
+  tenantName: string;
+  /** The request's subject, or the name of the system. */
+  title: string;
+  /** Days until the subscription ends (0 = today); null for a request. */
+  daysRemaining: number | null;
+  at: Date;
+}
+
+/** Each half of the staff bell has its own room, so a day with many renewals never hides a request. */
+const STAFF_FEED_SIZE = 10;
+/** Staff hear of a subscription once, a week before its end. The full list is the renewals page. */
+const STAFF_RENEWAL_LEAD_DAYS = 7;
+
 const adminTicketColumns = { ...ticketColumns, tenantId: supportTickets.tenantId, tenantName: sql<string>`${tenants.name}` } as const;
 
 const announcementColumns = {
@@ -69,7 +93,11 @@ const announcementColumns = {
  * Requests from every company, and platform notices, for staff (ADR-0066). Every method takes the
  * branded PlatformScope first; the company half is support.repository.ts.
  */
-export function createSupportAdminRepository(db: Database['db'], clock: () => Date = () => new Date()) {
+export function createSupportAdminRepository(
+  db: Database['db'],
+  clock: () => Date = () => new Date(),
+  timeZone: string = DEFAULT_PLATFORM_TIME_ZONE,
+) {
   async function audit(
     tx: Tx,
     ctx: PlatformScope,
@@ -187,6 +215,90 @@ export function createSupportAdminRepository(db: Database['db'], clock: () => Da
     async countWaiting(_ctx: PlatformScope): Promise<number> {
       const [row] = await db.select({ value: count() }).from(supportTickets).where(eq(supportTickets.status, 'open'));
       return row?.value ?? 0;
+    },
+
+    /**
+     * The staff bell: the newest waiting requests, and the subscriptions that most recently came
+     * within a week of their end. The same for everyone who may read it; what is new for one person
+     * is decided with `notificationsSeenAt`.
+     */
+    async notifications(_ctx: PlatformScope): Promise<StaffNotificationView[]> {
+      const now = clock();
+      const [waiting, ending] = await Promise.all([
+        db
+          .select({ id: supportTickets.id, title: supportTickets.subject, tenantId: supportTickets.tenantId, at: supportTickets.lastMessageAt })
+          .from(supportTickets)
+          .where(eq(supportTickets.status, 'open'))
+          .orderBy(desc(supportTickets.lastMessageAt), desc(supportTickets.id))
+          .limit(STAFF_FEED_SIZE),
+        db
+          .select({ id: subscriptions.id })
+          .from(subscriptions)
+          .where(
+            and(
+              gt(subscriptions.currentPeriodEnd, now),
+              lt(subscriptions.currentPeriodEnd, startOfDay(dayNumberOf(now, timeZone) + STAFF_RENEWAL_LEAD_DAYS + 1, timeZone)),
+              inArray(subscriptions.status, RUNNING_SUBSCRIPTION_STATUSES),
+            ),
+          )
+          .orderBy(desc(subscriptions.currentPeriodEnd), desc(subscriptions.id))
+          .limit(STAFF_FEED_SIZE),
+      ]);
+      const [companies, details] = await Promise.all([
+        waiting.length === 0
+          ? []
+          : db.select({ id: tenants.id, name: tenants.name }).from(tenants).where(inArray(tenants.id, waiting.map((row) => row.tenantId))),
+        ending.length === 0
+          ? []
+          : db
+              .select({
+                id: subscriptions.id,
+                tenantId: subscriptions.tenantId,
+                tenantName: tenants.name,
+                title: products.name,
+                status: subscriptions.status,
+                trialEndsAt: subscriptions.trialEndsAt,
+                currentPeriodEnd: subscriptions.currentPeriodEnd,
+              })
+              .from(subscriptions)
+              .innerJoin(tenants, eq(tenants.id, subscriptions.tenantId))
+              .innerJoin(products, eq(products.id, subscriptions.productId))
+              .where(inArray(subscriptions.id, ending.map((row) => row.id))),
+      ]);
+      const nameOf = new Map(companies.map((company) => [company.id, company.name]));
+      return [
+        ...waiting.map((row) => ({ kind: 'ticket' as const, daysRemaining: null, tenantName: nameOf.get(row.tenantId) ?? '', ...row })),
+        ...details.flatMap(({ id, tenantId, tenantName, title, ...subscription }) => {
+          const notice = renewalNoticeOf(subscription, now, timeZone, [STAFF_RENEWAL_LEAD_DAYS]);
+          return notice === null ? [] : [{ kind: 'renewal' as const, id, tenantId, tenantName, title, ...notice }];
+        }),
+      ].toSorted((a, b) => b.at.getTime() - a.at.getTime() || (a.id < b.id ? 1 : -1));
+    },
+
+    /** Up to when this staff member has read the bell. One who never opened it: since they joined. */
+    async notificationsSeenAt(ctx: PlatformScope): Promise<Date> {
+      const [me] = await db
+        .select({ seenAt: users.notificationsSeenAt, joinedAt: users.createdAt })
+        .from(users)
+        .where(and(eq(users.id, ctx.actorUserId), isNull(users.tenantId)))
+        .limit(1);
+      return me?.seenAt ?? me?.joinedAt ?? clock();
+    },
+
+    /** As in support.repository.ts: up to the newest item that was on the screen, and only forward. */
+    async markNotificationsSeen(ctx: PlatformScope, until: Date): Promise<void> {
+      const now = clock();
+      const seenAt = until > now ? now : until;
+      await db
+        .update(users)
+        .set({ notificationsSeenAt: seenAt })
+        .where(
+          and(
+            eq(users.id, ctx.actorUserId),
+            isNull(users.tenantId),
+            or(isNull(users.notificationsSeenAt), lt(users.notificationsSeenAt, seenAt)),
+          ),
+        );
     },
 
     async getTicket(_ctx: PlatformScope, ticketId: string): Promise<AdminTicketDetailView> {

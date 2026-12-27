@@ -3,26 +3,13 @@ import type {
   ReminderCandidate,
   RenewalRemindersRepository,
 } from '../../database/repositories/renewal-reminders.repository.js';
+import { reminderLeadFor } from '../../domain/renewal.js';
 import type { Mailer } from '../auth/mailer.js';
+
+export { reminderLeadFor };
 
 // Renewal reminder emails (ADR-0051). OFF unless RENEWAL_REMINDERS_ENABLED is set; the only mail
 // transport that exists prints to the terminal, so no real email is sent by this code today.
-
-/**
- * Which configured lead a subscription with `daysRemaining` days left is due for: the SMALLEST
- * lead that is still >= the days remaining. With leads 14, 7, 3, 1: 14..8 days left -> the 14-day
- * reminder, 7..4 -> the 7-day one, 3..2 -> 3, 1..0 -> 1. A pass that was missed (server down on
- * day 14) therefore catches up the next day instead of skipping the reminder. Null when the end is
- * further away than the largest lead, or already past.
- */
-export function reminderLeadFor(daysRemaining: number, leadDays: readonly number[]): number | null {
-  if (!Number.isInteger(daysRemaining) || daysRemaining < 0) return null;
-  let chosen: number | null = null;
-  for (const lead of leadDays) {
-    if (lead >= daysRemaining && (chosen === null || lead < chosen)) chosen = lead;
-  }
-  return chosen;
-}
 
 const arabicDays = (days: number): string => {
   if (days === 0) return 'اليوم';

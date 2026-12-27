@@ -3,6 +3,7 @@ import type { AnnouncementLevel, TenantRole, TicketKind, TicketStatus } from '@a
 import { ApiError } from '../api/client.ts'
 import { errorMessage } from './labels.ts'
 import type { ErrorMessageOptions } from './labels.ts'
+import { daysPhrase } from './day-ruler.ts'
 import type { StatusKind } from './ui-text.ts'
 
 export const TICKET_KINDS: readonly TicketKind[] = ['question', 'technical', 'renewal', 'upgrade']
@@ -20,6 +21,13 @@ export function ticketStatus(status: TicketStatus, reader: 'company' | 'platform
   if (status === 'closed') return { kind: 'ended', label: 'مقفول' }
   if (status === 'open') return reader === 'platform' ? { kind: 'attention', label: 'مستني ردّك' } : { kind: 'pending', label: 'مستني رد AXOR' }
   return reader === 'company' ? { kind: 'attention', label: 'اترد عليه' } : { kind: 'active', label: 'اترد عليه' }
+}
+
+/** «ينتهي بعد 3 أيام». الرقم من الخادم بتوقيت المنصة: المتصفح ما بيحسبش أيام. */
+export function endsInWords(days: number | null): string {
+  if (days === null) return 'قرّب ينتهي'
+  if (days <= 0) return 'ينتهي اليوم'
+  return days === 1 ? 'ينتهي بكرة' : `ينتهي بعد ${daysPhrase(days)}`
 }
 
 export const LEVELS: readonly AnnouncementLevel[] = ['info', 'important']

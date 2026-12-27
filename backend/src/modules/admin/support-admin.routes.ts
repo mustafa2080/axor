@@ -20,6 +20,8 @@ import { searchText, sent } from '../list-filters.js';
 const uuid = z.string().toLowerCase().regex(/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i, 'Invalid id');
 const idParams = z.strictObject({ id: uuid });
 const noInput = z.strictObject({});
+/** The `at` of the newest notification on the screen. */
+const seenBody = z.strictObject({ until: z.iso.datetime() });
 /** The place in the list where the next page starts: opaque to the client (ADR-0042). */
 const cursor = z.string().min(1).max(200).optional();
 const page = { limit: intParam({ min: 1, max: 100, default: 20 }), cursor };
@@ -51,7 +53,7 @@ const announcementPatch = z.strictObject({ ...announcementText, days: showFor })
 const endOf = (days: number | null): Date | null => (days === null ? null : new Date(Date.now() + days * DAY_MS));
 
 /**
- * /admin/tickets and /admin/announcements (ADR-0066). Answering companies needs
+ * /admin/tickets, /admin/notifications and /admin/announcements (ADR-0066). Answering companies needs
  * `platform:support:manage` (owner, admin, support); notices need `platform:announcements:manage`
  * (owner, admin), because one reaches every company at once.
  */
@@ -98,6 +100,32 @@ export function supportAdminRoutes(auth: AuthService, support: SupportAdminRepos
       // from a company shows when the few seconds of the cache are over.
       const waiting = () => support.countWaiting(ctx);
       return ok({ waiting: await (cache === undefined ? waiting() : cache.get('tickets-waiting', waiting)) });
+    });
+
+    // The bell names requests and subscriptions, so it asks for the right to read both.
+    const bellContext = (request: FastifyRequest): PlatformScope => {
+      contextOf(request, 'platform:subscriptions:read');
+      return contextOf(request, 'platform:support:manage');
+    };
+
+    app.get('/admin/notifications', async (request) => {
+      const ctx = bellContext(request);
+      parseInput(noInput, request.query);
+      const feed = () => support.notifications(ctx);
+      const [items, seenAt] = await Promise.all([
+        cache === undefined ? feed() : cache.get('staff-notifications', feed),
+        support.notificationsSeenAt(ctx),
+      ]);
+      const rows = items.map((item) => ({ ...item, unread: item.at > seenAt }));
+      return ok(rows, { unread: rows.filter((item) => item.unread).length });
+    });
+
+    // Changes only the caller's own account row.
+    app.post('/admin/notifications/seen', async (request, reply) => {
+      const ctx = bellContext(request);
+      const { until } = parseInput(seenBody, request.body);
+      await support.markNotificationsSeen(ctx, new Date(until));
+      return reply.code(204).send();
     });
 
     app.get('/admin/tickets/:id', async (request) => {

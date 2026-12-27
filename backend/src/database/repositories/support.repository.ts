@@ -1,7 +1,10 @@
-import { and, asc, count, desc, eq, gt, isNull, lt, or } from 'drizzle-orm';
+import { and, asc, count, desc, eq, gt, inArray, isNull, lt, or } from 'drizzle-orm';
 import type { TimeCursor } from '../../common/cursor.js';
 import { conflict, notFound } from '../../common/errors.js';
 import { uuidv7 } from '../../common/id.js';
+import { DEFAULT_PLATFORM_TIME_ZONE, dayNumberOf, startOfDay } from '../../domain/calendar.js';
+import { DEFAULT_REMINDER_LEAD_DAYS, renewalNoticeOf } from '../../domain/renewal.js';
+import { RUNNING_SUBSCRIPTION_STATUSES } from '../../domain/subscription-state.js';
 import type { TenantScope } from '../../domain/tenant-scope.js';
 import { MAX_OPEN_TICKETS, MAX_TICKET_MESSAGES, statusAfterMessage } from '../../domain/ticket-policy.js';
 import type { Database } from '../client.js';
@@ -10,6 +13,8 @@ import { containsText } from '../tenant-search.js';
 import {
   announcements,
   auditLogs,
+  products,
+  subscriptions,
   supportMessages,
   supportTickets,
   users,
@@ -57,12 +62,15 @@ export interface TicketDetailView extends TicketView {
 }
 
 export interface NotificationView {
-  kind: 'announcement' | 'ticket_reply';
+  kind: 'announcement' | 'ticket_reply' | 'renewal';
   id: string;
   level: AnnouncementLevel;
+  /** For a renewal, the name of the system. */
   title: string;
-  /** The notice's text; null for a reply (it is read on the request itself). */
+  /** The notice's text; null for the other two. */
   body: string | null;
+  /** Days until the subscription ends (0 = today); null unless it is a renewal. */
+  daysRemaining: number | null;
   at: Date;
   unread: boolean;
 }
@@ -86,7 +94,14 @@ const FEED_SIZE = 20;
  * statement carries `scope.tenantId`, so an id of another company does not exist here (404). The
  * staff half is support-admin.repository.ts.
  */
-export function createSupportRepository(db: Database['db'], clock: () => Date = () => new Date()) {
+export function createSupportRepository(
+  db: Database['db'],
+  clock: () => Date = () => new Date(),
+  options: { timeZone?: string; leadDays?: readonly number[] } = {},
+) {
+  const timeZone = options.timeZone ?? DEFAULT_PLATFORM_TIME_ZONE;
+  const leadDays = options.leadDays ?? DEFAULT_REMINDER_LEAD_DAYS;
+
   async function audit(tx: Tx, scope: TenantScope, action: string, ticketId: string, kind: TicketKind, requestId?: string) {
     const metadata = { kind };
     assertSafeMetadata(metadata);
@@ -270,9 +285,9 @@ export function createSupportRepository(db: Database['db'], clock: () => Date = 
     },
 
     /**
-     * What the bell shows: notices for every company, notices for this one, and requests the
-     * platform answered. Three short index reads merged here, because one statement with OR over
-     * "all companies or mine" cannot use the index for its order.
+     * What the bell shows: notices for every company, notices for this one, requests the platform
+     * answered, and subscriptions that end soon. Short index reads merged here, because one statement
+     * with OR over "all companies or mine" cannot use the index for its order.
      */
     async notifications(scope: TenantScope): Promise<{ items: NotificationView[]; unread: number }> {
       const now = clock();
@@ -292,7 +307,7 @@ export function createSupportRepository(db: Database['db'], clock: () => Date = 
         .where(and(isNull(announcements.tenantId), live))
         .orderBy(...newest)
         .limit(FEED_SIZE);
-      const [[me], forAll, forUs, replies] = await Promise.all([
+      const [[me], forAll, forUs, replies, ending] = await Promise.all([
         db
           .select({ seenAt: users.notificationsSeenAt, joinedAt: users.createdAt })
           .from(users)
@@ -312,12 +327,39 @@ export function createSupportRepository(db: Database['db'], clock: () => Date = 
           .where(and(eq(supportTickets.tenantId, scope.tenantId), eq(supportTickets.lastMessageSide, 'platform')))
           .orderBy(desc(supportTickets.lastMessageAt), desc(supportTickets.id))
           .limit(FEED_SIZE),
+        // One row per system at most (`subscriptions_tenant_product_uq`).
+        db
+          .select({
+            id: subscriptions.id,
+            title: products.name,
+            status: subscriptions.status,
+            trialEndsAt: subscriptions.trialEndsAt,
+            currentPeriodEnd: subscriptions.currentPeriodEnd,
+            createdAt: subscriptions.createdAt,
+          })
+          .from(subscriptions)
+          .innerJoin(products, eq(products.id, subscriptions.productId))
+          .where(
+            and(
+              eq(subscriptions.tenantId, scope.tenantId),
+              inArray(subscriptions.status, RUNNING_SUBSCRIPTION_STATUSES),
+              gt(subscriptions.currentPeriodEnd, now),
+              lt(subscriptions.currentPeriodEnd, startOfDay(dayNumberOf(now, timeZone) + Math.max(...leadDays) + 1, timeZone)),
+            ),
+          )
+          .limit(FEED_SIZE),
       ]);
       // Someone who never opened the list has read nothing since they joined, not since forever.
       const seen = (me?.seenAt ?? me?.joinedAt ?? now).getTime();
       const items = [
-        ...[...forAll, ...forUs].map((row) => ({ kind: 'announcement' as const, ...row })),
-        ...replies.map((row) => ({ kind: 'ticket_reply' as const, level: 'info' as const, body: null, ...row })),
+        ...[...forAll, ...forUs].map((row) => ({ kind: 'announcement' as const, daysRemaining: null, ...row })),
+        ...replies.map((row) => ({ kind: 'ticket_reply' as const, level: 'info' as const, body: null, daysRemaining: null, ...row })),
+        ...ending.flatMap(({ id, title, createdAt, ...subscription }) => {
+          const notice = renewalNoticeOf(subscription, now, timeZone, leadDays);
+          // A 14-day trial is not "near its end" on the day it starts: wait for the next lead.
+          if (notice === null || notice.at < createdAt) return [];
+          return [{ kind: 'renewal' as const, id, title, level: 'info' as const, body: null, ...notice }];
+        }),
       ]
         .toSorted((a, b) => b.at.getTime() - a.at.getTime() || (a.id < b.id ? 1 : -1))
         .slice(0, FEED_SIZE)

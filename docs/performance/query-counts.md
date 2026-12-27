@@ -90,9 +90,10 @@
 | `GET /admin/exports/renewals.csv` | 5 | 3 ← 71 |
 | `GET /company/tickets` | 2 | 1 ← 9 |
 | `GET /company/tickets/:id` | 3 | 1 ← 13 |
-| `GET /company/notifications` | 5 | 2 ← 14 |
+| `GET /company/notifications` | 6 | 2 ← 14 |
 | `GET /admin/tickets` | 2 | 2 ← 18 |
 | `GET /admin/tickets/waiting` | 2 | - |
+| `GET /admin/notifications` | 6 | 4 ← 19 |
 | `GET /admin/tickets/:id` | 3 | 1 ← 13 |
 | `GET /admin/announcements` | 2 | 2 ← 18 |
 | `GET /admin/platform-users` | 2 | 2 ← 22 |
@@ -141,6 +142,7 @@
 | `POST /company/tickets/:id/close` | 9 | - |
 | `POST /admin/tickets/:id/close` | 8 | - |
 | `POST /company/notifications/seen` | 2 | - |
+| `POST /admin/notifications/seen` | 2 | - |
 | `POST /admin/announcements` | 6 | - |
 | `PATCH /admin/announcements/:id` | 7 | - |
 | `POST /admin/announcements/:id/end` | 6 | - |

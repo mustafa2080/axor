@@ -61,15 +61,15 @@ describe('permission-based navigation', () => {
       'subscriptions',
       'products',
       'plans',
-      'announcements',
       'site',
+      'announcements',
       'audit',
       'staff',
       'settings',
     ])
     expect(adminNavFor('owner')).toEqual([...ADMIN_NAV])
     // Three labelled groups, each a contiguous run.
-    expect(adminNavFor('owner').map((entry) => entry.group)).toEqual([...Array<string>(5).fill('متابعة'), ...Array<string>(6).fill('الكتالوج'), ...Array<string>(3).fill('الإدارة')])
+    expect(adminNavFor('owner').map((entry) => entry.group)).toEqual([...Array<string>(5).fill('متابعة'), ...Array<string>(5).fill('الكتالوج'), ...Array<string>(4).fill('الإدارة')])
   })
 
   it('shows the admin the same pages (staff page carries the permission matrix)', () => {

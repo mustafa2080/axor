@@ -78,7 +78,7 @@ beforeAll(async () => {
     await db.insert(schema.products).values({ id: productId, code, name: code });
     await db.insert(schema.plans).values({ id: planId, productId, code: 'basic' });
     await db.insert(schema.subscriptions).values(
-      tenants.filter((_, i) => i % every === 0).map((tenant, i) => ({ id: uuidv7(), tenantId: tenant.id, productId, planId, status: 'active' as const, createdAt: new Date(BASE + i * 1000) })),
+      tenants.filter((_, i) => i % every === 0).map((tenant, i) => ({ id: uuidv7(), tenantId: tenant.id, productId, planId, status: 'active' as const, currentPeriodEnd: new Date(Date.now() + ((i % 40) + 0.5) * 86_400_000), createdAt: new Date(BASE + i * 1000) })),
     );
   }
   await insertAll(
@@ -142,6 +142,13 @@ describe('request and notice lists are read in index order', () => {
     const plans = await planOf(() => createSubscriptionsRepository(db).adminList({ limit: 20, offset: 0, productCode: 'rare' }));
     expect(plans.filter((row) => row['table'] === 'subscriptions' && row['key'] === 'subscriptions_product_created_idx')).toHaveLength(1);
     for (const row of plans) expect(String(row['Extra'] ?? ''), JSON.stringify(row)).not.toMatch(/filesort/i);
+  });
+
+  it('the staff bell reads both halves from an index, newest first, with no sort', async () => {
+    const plans = await planOf(async () => expect((await admin.notifications(staff())).length).toBe(20));
+    expect(plans.find((row) => row['table'] === 'support_tickets')?.['key']).toBe('support_tickets_status_last_idx');
+    expect(plans.find((row) => row['table'] === 'subscriptions')?.['key']).toBe('subscriptions_period_end_idx');
+    for (const row of plans) expect(String(row['Extra'] ?? ''), JSON.stringify(row)).not.toMatch(/filesort|temporary/i);
   });
 
   it('the waiting count reads the status index only', async () => {

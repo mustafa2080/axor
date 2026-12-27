@@ -94,8 +94,8 @@ async function openTicket(as = OWNER, subject = 'Printer') {
   return data<{ id: string; status: string; messages: unknown[] }>(res);
 }
 
-/** A plan that allows `users` people, active for alpha. */
-async function planWithSeats(users: number) {
+/** A plan that allows `users` people, active for alpha until `endsAt`. */
+async function planWithSeats(users: number, endsAt = new Date(Date.now() + 30 * DAY_MS), createdAt = new Date(Date.now() - 60 * DAY_MS)) {
   const productId = uuidv7();
   const planId = uuidv7();
   const versionId = uuidv7();
@@ -105,7 +105,7 @@ async function planWithSeats(users: number) {
     id: versionId, planId, version: 1, priceMinor: 100, currency: 'EGP', billingPeriod: 'monthly', trialDays: 7, limits: { users }, features: {},
   });
   await db.insert(schema.subscriptions).values({
-    id: uuidv7(), tenantId: alpha, productId, planId, status: 'active', currentPeriodEnd: new Date(Date.now() + 30 * DAY_MS),
+    id: uuidv7(), tenantId: alpha, productId, planId, status: 'active', currentPeriodEnd: endsAt, createdAt,
   });
 }
 
@@ -460,6 +460,7 @@ describe('notices and notifications', () => {
     call('POST', '/admin/announcements', as, { level: 'info', title: 'Notice', body: 'Text here', ...body });
   type Feed = { data: Array<{ kind: string; title: string; at: string; unread: boolean }>; meta: { unread: number } };
   const feed = async (as: string) => (await call('GET', '/company/notifications', as)).json<Feed>();
+  const staffFeed = async (as: string) => (await call('GET', '/admin/notifications', as)).json<Feed>();
 
   it('a notice for one company never reaches another; one for all reaches both', async () => {
     expect((await publish({ tenantId: alpha, title: 'Only alpha' })).statusCode).toBe(201);
@@ -510,6 +511,48 @@ describe('notices and notifications', () => {
     expect((await feed(OWNER)).data.map((item) => item.kind)).toEqual(['ticket_reply']);
     await call('POST', `/company/tickets/${ticket.id}/messages`, OWNER, { message: 'Not yet' });
     expect((await feed(OWNER)).data).toEqual([]);
+  });
+
+  it('a subscription near its end is in the bell of its own company and of staff, and of nobody else', async () => {
+    await db.update(schema.users).set({ createdAt: new Date(Date.now() - 60 * DAY_MS) });
+    await planWithSeats(5, new Date(Date.now() + 2 * DAY_MS));
+    const own = await feed(READER);
+    expect(own.data).toMatchObject([{ kind: 'renewal', title: 'STARK', body: null, daysRemaining: 2, unread: true }]);
+    expect((await feed(RIVAL)).data).toEqual([]);
+    expect((await staffFeed(SUPPORT)).data).toMatchObject([{ kind: 'renewal', title: 'STARK', tenantId: alpha, daysRemaining: 2, unread: true }]);
+    await call('POST', '/company/notifications/seen', READER, { until: own.data[0]!.at });
+    expect((await feed(READER)).meta.unread).toBe(0);
+    // Renewed: nobody has anything to do any more.
+    await db.update(schema.subscriptions).set({ currentPeriodEnd: new Date(Date.now() + 40 * DAY_MS) });
+    expect((await feed(OWNER)).data).toEqual([]);
+    expect((await staffFeed(SUPPORT)).data).toEqual([]);
+  });
+
+  it('a trial that starts inside a lead is not announced as ending on its first day', async () => {
+    await planWithSeats(5, new Date(Date.now() + 14 * DAY_MS), new Date());
+    expect((await feed(OWNER)).data).toEqual([]);
+  });
+
+  it('staff hear of a waiting request until it is answered, each on their own', async () => {
+    await db.update(schema.users).set({ createdAt: new Date(Date.now() - DAY_MS) });
+    const ticket = await openTicket(OWNER, 'Cannot sign in');
+    const seen = await staffFeed(STAFF);
+    expect(seen.data).toMatchObject([{ kind: 'ticket', id: ticket.id, title: 'Cannot sign in', tenantId: alpha, daysRemaining: null, unread: true }]);
+    expect((await call('POST', '/admin/notifications/seen', STAFF, { until: seen.data[0]!.at })).statusCode).toBe(204);
+    expect((await staffFeed(STAFF)).meta.unread).toBe(0);
+    expect((await staffFeed(SUPPORT)).meta.unread).toBe(1);
+    await new Promise((resolve) => setTimeout(resolve, 20));
+    await call('POST', `/company/tickets/${ticket.id}/messages`, OWNER, { message: 'Still waiting' });
+    expect((await staffFeed(STAFF)).meta.unread).toBe(1);
+    await call('POST', `/admin/tickets/${ticket.id}/messages`, SUPPORT, { message: 'Try now' });
+    expect((await staffFeed(STAFF)).data).toEqual([]);
+  });
+
+  it('the staff bell is closed to companies, and theirs to staff', async () => {
+    expect((await call('GET', '/admin/notifications', OWNER)).statusCode).toBe(403);
+    expect((await call('POST', '/admin/notifications/seen', OWNER, { until: new Date().toISOString() })).statusCode).toBe(403);
+    expect((await call('GET', '/company/notifications', STAFF)).statusCode).toBe(403);
+    expect((await call('POST', '/admin/notifications/seen', STAFF, { until: 'now' })).statusCode).toBe(400);
   });
 
   it('only owner and admin staff publish; an unknown company is refused', async () => {

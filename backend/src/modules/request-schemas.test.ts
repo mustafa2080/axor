@@ -130,6 +130,7 @@ const BOUNDED_BY_DESIGN = new Set([
   'get /company/tickets/:id', // one request, at most 200 messages (MAX_TICKET_MESSAGES, ADR-0066)
   'get /admin/tickets/:id', // the same request, read by staff
   'get /admin/tickets/waiting', // one number
+  'get /admin/notifications', // ten requests and ten renewals, capped in the repository (ADR-0066)
   'get /company/notifications', // the newest few notices and answers, capped in the repository (ADR-0066)
   'get /integrations/:code/tenants/:tenantId', // one company's state, not a list (ADR-0063)
   'get /integrations/:code/tenants/:tenantId/users/:userId', // one user's state, not a list (ADR-0063)

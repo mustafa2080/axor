@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import { ApiError } from '../api/client.ts'
-import { invitableRoles, invitationError, isLive, messageProblem, subjectProblem, ticketError, ticketStatus } from './support.ts'
+import { endsInWords, invitableRoles, invitationError, isLive, messageProblem, subjectProblem, ticketError, ticketStatus } from './support.ts'
 
 const conflict = (message: string) => new ApiError(409, 'CONFLICT', message)
 
@@ -10,6 +10,13 @@ describe('request status', () => {
     expect(ticketStatus('open', 'company').kind).toBe('pending')
     expect(ticketStatus('answered', 'company').kind).toBe('attention')
     expect(ticketStatus('closed', 'company')).toEqual(ticketStatus('closed', 'platform'))
+  })
+})
+
+describe('days left in words', () => {
+  it('has a form for today, tomorrow, two days and more', () => {
+    expect([0, 1, 2, 3, 14].map(endsInWords)).toEqual(['ينتهي اليوم', 'ينتهي بكرة', 'ينتهي بعد يومين', 'ينتهي بعد 3 أيام', 'ينتهي بعد 14 يوم'])
+    expect(endsInWords(null)).not.toMatch(/null|NaN/)
   })
 })
 
