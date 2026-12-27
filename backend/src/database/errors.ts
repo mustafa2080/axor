@@ -22,19 +22,17 @@ export function isDuplicateEntry(error: unknown): boolean {
   return anyInCauseChain(error, (c) => c.code === 'ER_DUP_ENTRY' || c.errno === 1062);
 }
 
-/**
- * MariaDB picked this transaction as the deadlock victim (1213, ER_LOCK_DEADLOCK) and rolled it
- * back, so nothing was written. Two first saves of the same row at once end up here.
- */
-export function isDeadlock(error: unknown): boolean {
-  return anyInCauseChain(error, (c) => c.code === 'ER_LOCK_DEADLOCK' || c.errno === 1213);
+/** The table does not exist (1146; 1109 in the server's own `information_schema`, same SQL state). */
+export function isMissingTable(error: unknown): boolean {
+  return anyInCauseChain(error, (c) => c.errno === 1146 || c.errno === 1109);
 }
 
 /**
- * The database could not take the work right now (ADR-0019): the connection queue is full, or a
- * statement ran past `max_statement_time` (errno 1969). Both leave nothing half-done (a queued
- * request never reached the database, and a killed statement rolls its transaction back), so the
- * caller can safely answer 503 and let the client retry.
+ * The database could not take the work right now (ADR-0019): the connection queue is full, a
+ * statement ran past `max_statement_time` (errno 1969), or a row stayed locked by other changes
+ * (1205, or 1213 after `retryOnDeadlock` ran out of attempts). None leaves anything half-done (a
+ * queued request never reached the database, the others roll their transaction back), so the caller
+ * can safely answer 503 and let the client retry.
  */
 export function isDatabaseBusy(error: unknown): boolean {
   return anyInCauseChain(
@@ -42,6 +40,8 @@ export function isDatabaseBusy(error: unknown): boolean {
     (c) =>
       c.errno === 1969 ||
       c.code === 'ER_STATEMENT_TIMEOUT' ||
+      c.errno === 1205 ||
+      c.errno === 1213 ||
       (typeof c.message === 'string' && c.message.includes('Queue limit reached')),
   );
 }

@@ -13,7 +13,6 @@ import { createMfaRepository, type MfaRecord } from '../../database/repositories
 import { createRefreshSessionsRepository } from '../../database/repositories/refresh-sessions.repository.js';
 import { TenantAuditLogsRepository } from '../../database/repositories/tenant-audit-logs.repository.js';
 import { isDuplicateEntry } from '../../database/errors.js';
-import { retryOnDeadlock } from '../../database/retry.js';
 import { refreshSessions, tenants, users } from '../../database/schema/index.js';
 import type { AuthTokenPurpose, TenantRole } from '../../database/schema/index.js';
 import type { Principal } from '../authz/principal.js';
@@ -752,25 +751,23 @@ export function createAuthService(deps: AuthServiceDeps) {
         }
         const passwordHash = await hashPassword(input.password);
         const at = now();
-        const joined = await retryOnDeadlock<boolean>(() =>
-          db.transaction(async (tx) => {
-            // Company, then token, then person: the company row is what suspension locks.
-            const [company] = await tx
-              .select({ status: tenants.status })
-              .from(tenants)
-              .where(eq(tenants.id, user.tenantId ?? ''))
-              .limit(1)
-              .for('update');
-            if (company?.status !== 'active') return false;
-            const token = await emailTokens.consume(tx, tokenHash, 'invitation', at);
-            if (token === null || token.userId !== user.id) return false;
-            const [result] = await tx
-              .update(users)
-              .set({ passwordHash, passwordChangedAt: at, status: 'active', fullName: input.fullName })
-              .where(and(eq(users.id, user.id), eq(users.status, 'invited')));
-            return result.affectedRows === 1;
-          }),
-        );
+        const joined = await db.transaction<boolean>(async (tx) => {
+          // Company, then token, then person: the company row is what suspension locks.
+          const [company] = await tx
+            .select({ status: tenants.status })
+            .from(tenants)
+            .where(eq(tenants.id, user.tenantId ?? ''))
+            .limit(1)
+            .for('update');
+          if (company?.status !== 'active') return false;
+          const token = await emailTokens.consume(tx, tokenHash, 'invitation', at);
+          if (token === null || token.userId !== user.id) return false;
+          const [result] = await tx
+            .update(users)
+            .set({ passwordHash, passwordChangedAt: at, status: 'active', fullName: input.fullName })
+            .where(and(eq(users.id, user.id), eq(users.status, 'invited')));
+          return result.affectedRows === 1;
+        });
         if (!joined) return null;
         const fresh = await loadUser(eq(users.id, user.id));
         if (fresh === null || !mayAuthenticate(fresh)) return null;
@@ -938,30 +935,28 @@ export function createAuthService(deps: AuthServiceDeps) {
       const changedAt = now();
       const userId = loaded.user.id;
 
-      const done = await retryOnDeadlock<boolean>(() =>
-        db.transaction(async (tx) => {
-          // The decision is taken again here, under a row lock: of two uses of one link, one wins.
-          const token = await emailTokens.consume(tx, tokenHash, 'password_reset', changedAt);
-          if (token === null || token.userId !== userId) return false;
-          await tx
-            .update(users)
-            .set({
-              passwordHash: newHash,
-              passwordChangedAt: changedAt,
-              // The person chose this password themselves (ADR-0048).
-              mustChangePassword: false,
-              // Using the link proves control of the mailbox it was sent to.
-              ...(loaded.user.emailVerifiedAt === null && { emailVerifiedAt: changedAt }),
-            })
-            .where(eq(users.id, userId));
-          await tx
-            .update(refreshSessions)
-            .set({ revokedAt: changedAt })
-            .where(and(eq(refreshSessions.userId, userId), isNull(refreshSessions.revokedAt)));
-          await emailTokens.cancelForUser(tx, userId, changedAt, 'password_reset');
-          return true;
-        }),
-      );
+      const done = await db.transaction<boolean>(async (tx) => {
+        // The decision is taken again here, under a row lock: of two uses of one link, one wins.
+        const token = await emailTokens.consume(tx, tokenHash, 'password_reset', changedAt);
+        if (token === null || token.userId !== userId) return false;
+        await tx
+          .update(users)
+          .set({
+            passwordHash: newHash,
+            passwordChangedAt: changedAt,
+            // The person chose this password themselves (ADR-0048).
+            mustChangePassword: false,
+            // Using the link proves control of the mailbox it was sent to.
+            ...(loaded.user.emailVerifiedAt === null && { emailVerifiedAt: changedAt }),
+          })
+          .where(eq(users.id, userId));
+        await tx
+          .update(refreshSessions)
+          .set({ revokedAt: changedAt })
+          .where(and(eq(refreshSessions.userId, userId), isNull(refreshSessions.revokedAt)));
+        await emailTokens.cancelForUser(tx, userId, changedAt, 'password_reset');
+        return true;
+      });
       if (!done) throw await fail();
       await changePasswordFailures.reset(userId);
       await recordAudit(
@@ -1003,22 +998,20 @@ export function createAuthService(deps: AuthServiceDeps) {
       const tokenHash = hashRefreshToken(tokenInput);
       const at = now();
 
-      const verified = await retryOnDeadlock<{ userId: string; tenantId: string | null } | null>(() =>
-        db.transaction(async (tx) => {
-          const token = await emailTokens.consume(tx, tokenHash, 'email_verify', at);
-          if (token === null) return null;
-          const [user] = await tx
-            .select({ id: users.id, email: users.email, tenantId: users.tenantId, emailVerifiedAt: users.emailVerifiedAt })
-            .from(users)
-            .where(eq(users.id, token.userId))
-            .limit(1);
-          if (user === undefined || user.email !== token.email) return null;
-          if (user.emailVerifiedAt === null) {
-            await tx.update(users).set({ emailVerifiedAt: at }).where(eq(users.id, user.id));
-          }
-          return { userId: user.id, tenantId: user.tenantId };
-        }),
-      );
+      const verified = await db.transaction<{ userId: string; tenantId: string | null } | null>(async (tx) => {
+        const token = await emailTokens.consume(tx, tokenHash, 'email_verify', at);
+        if (token === null) return null;
+        const [user] = await tx
+          .select({ id: users.id, email: users.email, tenantId: users.tenantId, emailVerifiedAt: users.emailVerifiedAt })
+          .from(users)
+          .where(eq(users.id, token.userId))
+          .limit(1);
+        if (user === undefined || user.email !== token.email) return null;
+        if (user.emailVerifiedAt === null) {
+          await tx.update(users).set({ emailVerifiedAt: at }).where(eq(users.id, user.id));
+        }
+        return { userId: user.id, tenantId: user.tenantId };
+      });
       if (verified === null) throw await fail();
       await recordAudit(
         { action: 'auth.email_verified', userId: verified.userId, tenantId: verified.tenantId },
@@ -1203,20 +1196,18 @@ export function createAuthService(deps: AuthServiceDeps) {
         const newHash = await hashPassword(input.newPassword);
         const changedAt = now();
         // A concurrent refresh locks the same session rows; retry if InnoDB picks us as the victim.
-        await retryOnDeadlock<void>(() =>
-          db.transaction(async (tx) => {
-            await tx
-              .update(users)
-              .set({ passwordHash: newHash, passwordChangedAt: changedAt, mustChangePassword: false })
-              .where(eq(users.id, userId));
-            await tx
-              .update(refreshSessions)
-              .set({ revokedAt: changedAt })
-              .where(and(eq(refreshSessions.userId, userId), isNull(refreshSessions.revokedAt)));
-            // A reset link that is still live must not outlive a password change (ADR-0033).
-            await emailTokens.cancelForUser(tx, userId, changedAt, 'password_reset');
-          }),
-        );
+        await db.transaction<void>(async (tx) => {
+          await tx
+            .update(users)
+            .set({ passwordHash: newHash, passwordChangedAt: changedAt, mustChangePassword: false })
+            .where(eq(users.id, userId));
+          await tx
+            .update(refreshSessions)
+            .set({ revokedAt: changedAt })
+            .where(and(eq(refreshSessions.userId, userId), isNull(refreshSessions.revokedAt)));
+          // A reset link that is still live must not outlive a password change (ADR-0033).
+          await emailTokens.cancelForUser(tx, userId, changedAt, 'password_reset');
+        });
         await changePasswordFailures.reset(userId);
 
         await recordAudit(

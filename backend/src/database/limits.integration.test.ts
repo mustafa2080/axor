@@ -1,4 +1,5 @@
-import { sql } from 'drizzle-orm';
+import { setTimeout as sleep } from 'node:timers/promises';
+import { eq, sql } from 'drizzle-orm';
 import { afterAll, describe, expect, it } from 'vitest';
 import { loadEnv } from '../config/env.js';
 import { uuidv7 } from '../common/id.js';
@@ -71,6 +72,51 @@ describe('database limits (ADR-0019)', () => {
     expect(results.filter((r) => r.status === 'fulfilled')).toHaveLength(2);
     expect(rejected).toHaveLength(1);
     expect(isDatabaseBusy(rejected[0]?.reason)).toBe(true);
+  });
+
+  it('a transaction the database gave up on to break a lock cycle is run again, whoever wrote it', async () => {
+    await runMigrations(env.DATABASE_URL);
+    const database = open({});
+    await truncateDomainTables(database.db);
+    const [first, second] = [uuidv7(), uuidv7()];
+    await database.db.insert(tenants).values([{ id: first, name: 'first' }, { id: second, name: 'second' }]);
+    // Each takes one row, waits until the other has taken its own, then asks for the other's row:
+    // without a second run exactly one of them always fails with ER_LOCK_DEADLOCK.
+    let holding = 0;
+    let runs = 0;
+    const cross = (mine: string, other: string) =>
+      database.db.transaction(async (tx) => {
+        runs += 1;
+        await tx.update(tenants).set({ city: mine }).where(eq(tenants.id, mine));
+        holding += 1;
+        for (let waited = 0; holding < 2 && waited < 200; waited += 1) await sleep(10);
+        await tx.update(tenants).set({ address: mine }).where(eq(tenants.id, other));
+        return mine;
+      });
+    await expect(Promise.all([cross(first, second), cross(second, first)])).resolves.toEqual([first, second]);
+    expect(runs).toBe(3);
+    const rows = await database.db.select({ id: tenants.id, city: tenants.city, address: tenants.address }).from(tenants);
+    expect(rows.sort((a, b) => a.id.localeCompare(b.id))).toEqual(
+      [{ id: first, city: first, address: second }, { id: second, city: second, address: first }].sort((a, b) => a.id.localeCompare(b.id)),
+    );
+  });
+
+  it('a row that stays locked by somebody else, and a deadlock outside a transaction, are "busy", not a fault', async () => {
+    const database = open({});
+    const id = uuidv7();
+    await database.db.insert(tenants).values({ id, name: 'locked' });
+    await database.db.transaction(async (holder) => {
+      await holder.update(tenants).set({ city: 'held' }).where(eq(tenants.id, id));
+      const waiting = open({ poolSize: 1 });
+      await waiting.db.execute(sql`SET SESSION innodb_lock_wait_timeout = 1`);
+      const error = await waiting.db.update(tenants).set({ city: 'other' }).where(eq(tenants.id, id)).then(
+        () => undefined,
+        (caught: unknown) => caught,
+      );
+      expect(error).toBeDefined();
+      expect(isDatabaseBusy(error)).toBe(true);
+    });
+    expect(isDatabaseBusy(Object.assign(new Error('Deadlock found'), { code: 'ER_LOCK_DEADLOCK', errno: 1213 }))).toBe(true);
   });
 
   it('TenantUsersRepository.list() is always bounded', async () => {

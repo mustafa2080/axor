@@ -1,6 +1,7 @@
 
 import { drizzle } from 'drizzle-orm/mysql2';
 import mysql from 'mysql2/promise';
+import { retryOnDeadlock } from './retry.js';
 
 export interface DatabaseOptions {
   /** Most connections the pool opens (default 10). */
@@ -68,6 +69,12 @@ export function createDatabase(databaseUrl: string, options: DatabaseOptions = {
     onQuery === undefined
       ? drizzle({ client: pool })
       : drizzle({ client: pool, logger: { logQuery: (query) => onQuery(query) } });
+
+  // Two simultaneous changes can each hold a row the other wants: InnoDB rolls one of them back and
+  // asks for it to be started again. Done here, once, so that no transaction can forget it. A
+  // transaction body must therefore only touch the database: it may run more than once.
+  const transaction = db.transaction.bind(db);
+  db.transaction = (work, config) => retryOnDeadlock(() => transaction(work, config));
 
   return {
     db,

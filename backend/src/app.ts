@@ -216,6 +216,14 @@ export function buildApp(env: Env, deps: AppDeps, options: AppOptions = {}) {
     bodyLimit: MAX_BODY_BYTES,
     routerOptions: { maxParamLength: MAX_PARAM_LENGTH },
     requestTimeout: REQUEST_TIMEOUT_MS,
+    // An address that cannot be decoded (`%zz`) or has an overlong part is refused by the router
+    // before any hook runs: without this it gets Fastify's own body, which repeats the address.
+    frameworkErrors: (error, _request, reply) => {
+      void (reply as FastifyReply)
+        .code(error.statusCode ?? 400)
+        .header('x-content-type-options', 'nosniff')
+        .send({ error: { code: 'BAD_REQUEST', message: 'Invalid address' } });
+    },
     // Accept a well-formed incoming id (for tracing across services); otherwise generate one.
     // Anything else is ignored so clients cannot inject arbitrary text into the logs.
     genReqId: (request) => {

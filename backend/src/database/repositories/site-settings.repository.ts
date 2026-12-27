@@ -2,7 +2,7 @@ import { eq } from 'drizzle-orm';
 import { AppError } from '../../common/errors.js';
 import { uuidv7 } from '../../common/id.js';
 import type { Database } from '../client.js';
-import { isDeadlock, isDuplicateEntry } from '../errors.js';
+import { isDuplicateEntry } from '../errors.js';
 import { auditLogs, siteSettings } from '../schema/index.js';
 import type { AdminContext } from './catalog-admin.repository.js';
 import { assertSafeMetadata } from './tenant-audit-logs.repository.js';
@@ -116,9 +116,8 @@ export function createSiteSettingsRepository(db: Database['db']) {
           return read(tx, key);
         });
       } catch (error) {
-        // Two first saves at once: both saw no row, so either the second insert hit the unique key
-        // or the database broke the lock cycle and rolled one back. Either way the other save won.
-        if (isDuplicateEntry(error) || isDeadlock(error)) throw contentChanged();
+        // Two first saves at once: both saw no row, and the second insert hit the unique key.
+        if (isDuplicateEntry(error)) throw contentChanged();
         throw error;
       }
     },

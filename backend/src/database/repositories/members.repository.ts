@@ -8,7 +8,6 @@ import { hasFreeSeat, resolveUserSeatLimit, SEAT_HOLDING_USER_STATUSES } from '.
 import { assertTenantActive } from './tenant-guard.js';
 import type { Database } from '../client.js';
 import { isDuplicateEntry } from '../errors.js';
-import { retryOnDeadlock } from '../retry.js';
 import { containsText } from '../tenant-search.js';
 import {
   auditLogs,
@@ -195,42 +194,40 @@ export function createMembersRepository(db: Database['db'], clock: () => Date = 
     ): Promise<MemberView> {
       const id = uuidv7();
       try {
-        return await retryOnDeadlock(() =>
-          db.transaction(async (tx) => {
-            await lockCompany(tx, scope);
-            // The acting user is re-read under lock, for the reason given at lockTarget.
-            await lockTarget(tx, scope, actorRole, scope.actorUserId);
-            if (!canAssignRole(actorRole, person.role)) throw forbidden();
-            const [pending] = await tx
-              .select({ value: count() })
-              .from(users)
-              .where(and(eq(users.tenantId, scope.tenantId), eq(users.status, 'invited')));
-            if ((pending?.value ?? 0) >= MAX_PENDING_INVITATIONS) {
-              throw conflict('Too many unanswered invitations. Cancel some first.');
-            }
-            await assertFreeSeat(tx, scope, INVITE_LIMIT_MESSAGE);
-            const now = clock();
-            await tx.insert(users).values({
-              id,
-              email: person.email,
-              status: 'invited',
-              tenantId: scope.tenantId,
-              tenantRole: person.role,
-              createdAt: now,
-            });
-            await issueToken(tx, { userId: id, purpose: 'invitation', email: person.email, ...token }, now);
-            await audit(tx, scope, 'member.invited', id, { role: person.role }, requestId);
-            return {
-              id,
-              email: person.email,
-              fullName: null,
-              status: 'invited' as const,
-              tenantRole: person.role,
-              emailVerifiedAt: null,
-              createdAt: now,
-            };
-          }),
-        );
+        return await db.transaction(async (tx) => {
+          await lockCompany(tx, scope);
+          // The acting user is re-read under lock, for the reason given at lockTarget.
+          await lockTarget(tx, scope, actorRole, scope.actorUserId);
+          if (!canAssignRole(actorRole, person.role)) throw forbidden();
+          const [pending] = await tx
+            .select({ value: count() })
+            .from(users)
+            .where(and(eq(users.tenantId, scope.tenantId), eq(users.status, 'invited')));
+          if ((pending?.value ?? 0) >= MAX_PENDING_INVITATIONS) {
+            throw conflict('Too many unanswered invitations. Cancel some first.');
+          }
+          await assertFreeSeat(tx, scope, INVITE_LIMIT_MESSAGE);
+          const now = clock();
+          await tx.insert(users).values({
+            id,
+            email: person.email,
+            status: 'invited',
+            tenantId: scope.tenantId,
+            tenantRole: person.role,
+            createdAt: now,
+          });
+          await issueToken(tx, { userId: id, purpose: 'invitation', email: person.email, ...token }, now);
+          await audit(tx, scope, 'member.invited', id, { role: person.role }, requestId);
+          return {
+            id,
+            email: person.email,
+            fullName: null,
+            status: 'invited' as const,
+            tenantRole: person.role,
+            emailVerifiedAt: null,
+            createdAt: now,
+          };
+        });
       } catch (error) {
         if (isDuplicateEntry(error)) throw conflict(INVITE_TAKEN_MESSAGE);
         throw error;
@@ -245,15 +242,13 @@ export function createMembersRepository(db: Database['db'], clock: () => Date = 
       token: InvitationToken,
       requestId?: string,
     ): Promise<MemberView> {
-      return retryOnDeadlock(() =>
-        db.transaction(async (tx) => {
-          await assertTenantActive(tx, scope.tenantId);
-          const target = await lockInvited(tx, scope, actorRole, userId);
-          await issueToken(tx, { userId, purpose: 'invitation', email: target.email, ...token }, clock());
-          await audit(tx, scope, 'member.invitation_renewed', userId, { role: target.tenantRole }, requestId);
-          return target;
-        }),
-      );
+      return db.transaction(async (tx) => {
+        await assertTenantActive(tx, scope.tenantId);
+        const target = await lockInvited(tx, scope, actorRole, userId);
+        await issueToken(tx, { userId, purpose: 'invitation', email: target.email, ...token }, clock());
+        await audit(tx, scope, 'member.invitation_renewed', userId, { role: target.tenantRole }, requestId);
+        return target;
+      });
     },
 
     /**
@@ -261,17 +256,15 @@ export function createMembersRepository(db: Database['db'], clock: () => Date = 
      * it, it would keep a seat, and it would keep the address from registering on its own.
      */
     cancelInvitation(scope: TenantScope, actorRole: TenantRole, userId: string, requestId?: string): Promise<void> {
-      return retryOnDeadlock(() =>
-        db.transaction(async (tx) => {
-          await assertTenantActive(tx, scope.tenantId);
-          const target = await lockInvited(tx, scope, actorRole, userId);
-          await tx.delete(authTokens).where(eq(authTokens.userId, userId));
-          await tx
-            .delete(users)
-            .where(and(eq(users.id, userId), eq(users.tenantId, scope.tenantId), eq(users.status, 'invited')));
-          await audit(tx, scope, 'member.invitation_canceled', userId, { role: target.tenantRole }, requestId);
-        }),
-      );
+      return db.transaction(async (tx) => {
+        await assertTenantActive(tx, scope.tenantId);
+        const target = await lockInvited(tx, scope, actorRole, userId);
+        await tx.delete(authTokens).where(eq(authTokens.userId, userId));
+        await tx
+          .delete(users)
+          .where(and(eq(users.id, userId), eq(users.tenantId, scope.tenantId), eq(users.status, 'invited')));
+        await audit(tx, scope, 'member.invitation_canceled', userId, { role: target.tenantRole }, requestId);
+      });
     },
 
     /** Oldest first, by keyset (`after`); `offset` stays for callers that have not moved to it. */
@@ -321,35 +314,33 @@ export function createMembersRepository(db: Database['db'], clock: () => Date = 
       newRole: TenantRole,
       requestId?: string,
     ): Promise<MemberView> {
-      return retryOnDeadlock(() =>
-        db.transaction(async (tx) => {
-          await assertTenantActive(tx, scope.tenantId);
-          const { activeOwners, target } = await lockTarget(tx, scope, actorRole, userId);
-          if (!canManageMember(actorRole, target.tenantRole) || !canAssignRole(actorRole, newRole)) {
-            throw forbidden();
-          }
-          if (target.tenantRole === newRole) return target;
-          // The link is already in somebody's hands and takes its role from this row: raising the role
-          // here would raise what the old link gives.
-          if (target.status === 'invited') throw conflict('This person has not joined yet: cancel the invitation and send one with the new role');
-          if (target.tenantRole === 'owner' && target.status === 'active' && activeOwners <= 1) {
-            throw conflict(LAST_OWNER_MESSAGE);
-          }
-          await tx
-            .update(users)
-            .set({ tenantRole: newRole })
-            .where(and(eq(users.id, userId), eq(users.tenantId, scope.tenantId)));
-          await audit(
-            tx,
-            scope,
-            'member.role_changed',
-            userId,
-            { from: target.tenantRole, to: newRole },
-            requestId,
-          );
-          return { ...target, tenantRole: newRole };
-        }),
-      );
+      return db.transaction(async (tx) => {
+        await assertTenantActive(tx, scope.tenantId);
+        const { activeOwners, target } = await lockTarget(tx, scope, actorRole, userId);
+        if (!canManageMember(actorRole, target.tenantRole) || !canAssignRole(actorRole, newRole)) {
+          throw forbidden();
+        }
+        if (target.tenantRole === newRole) return target;
+        // The link is already in somebody's hands and takes its role from this row: raising the role
+        // here would raise what the old link gives.
+        if (target.status === 'invited') throw conflict('This person has not joined yet: cancel the invitation and send one with the new role');
+        if (target.tenantRole === 'owner' && target.status === 'active' && activeOwners <= 1) {
+          throw conflict(LAST_OWNER_MESSAGE);
+        }
+        await tx
+          .update(users)
+          .set({ tenantRole: newRole })
+          .where(and(eq(users.id, userId), eq(users.tenantId, scope.tenantId)));
+        await audit(
+          tx,
+          scope,
+          'member.role_changed',
+          userId,
+          { from: target.tenantRole, to: newRole },
+          requestId,
+        );
+        return { ...target, tenantRole: newRole };
+      });
     },
 
     /** Blocks the user at once (status is checked on every request) and ends all their sessions. */
@@ -359,26 +350,24 @@ export function createMembersRepository(db: Database['db'], clock: () => Date = 
       userId: string,
       requestId?: string,
     ): Promise<MemberView> {
-      return retryOnDeadlock(() =>
-        db.transaction(async (tx) => {
-          await assertTenantActive(tx, scope.tenantId);
-          const { activeOwners, target } = await lockTarget(tx, scope, actorRole, userId);
-          if (!canManageMember(actorRole, target.tenantRole)) throw forbidden();
-          if (target.status === 'disabled') return target;
-          if (target.status !== 'active') throw conflict('Only an active user can be disabled');
-          if (target.tenantRole === 'owner' && activeOwners <= 1) throw conflict(LAST_OWNER_MESSAGE);
-          await tx
-            .update(users)
-            .set({ status: 'disabled' })
-            .where(and(eq(users.id, userId), eq(users.tenantId, scope.tenantId)));
-          await tx
-            .update(refreshSessions)
-            .set({ revokedAt: new Date() })
-            .where(and(eq(refreshSessions.userId, userId), isNull(refreshSessions.revokedAt)));
-          await audit(tx, scope, 'member.disabled', userId, { role: target.tenantRole }, requestId);
-          return { ...target, status: 'disabled' as const };
-        }),
-      );
+      return db.transaction(async (tx) => {
+        await assertTenantActive(tx, scope.tenantId);
+        const { activeOwners, target } = await lockTarget(tx, scope, actorRole, userId);
+        if (!canManageMember(actorRole, target.tenantRole)) throw forbidden();
+        if (target.status === 'disabled') return target;
+        if (target.status !== 'active') throw conflict('Only an active user can be disabled');
+        if (target.tenantRole === 'owner' && activeOwners <= 1) throw conflict(LAST_OWNER_MESSAGE);
+        await tx
+          .update(users)
+          .set({ status: 'disabled' })
+          .where(and(eq(users.id, userId), eq(users.tenantId, scope.tenantId)));
+        await tx
+          .update(refreshSessions)
+          .set({ revokedAt: new Date() })
+          .where(and(eq(refreshSessions.userId, userId), isNull(refreshSessions.revokedAt)));
+        await audit(tx, scope, 'member.disabled', userId, { role: target.tenantRole }, requestId);
+        return { ...target, status: 'disabled' as const };
+      });
     },
 
     /** Only a disabled user comes back; an invited user has to finish the invitation instead. */
@@ -388,22 +377,20 @@ export function createMembersRepository(db: Database['db'], clock: () => Date = 
       userId: string,
       requestId?: string,
     ): Promise<MemberView> {
-      return retryOnDeadlock(() =>
-        db.transaction(async (tx) => {
-          await lockCompany(tx, scope);
-          const { target } = await lockTarget(tx, scope, actorRole, userId);
-          if (!canManageMember(actorRole, target.tenantRole)) throw forbidden();
-          if (target.status === 'active') return target;
-          if (target.status !== 'disabled') throw conflict('Only a disabled user can be enabled');
-          await assertFreeSeat(tx, scope, USER_LIMIT_MESSAGE);
-          await tx
-            .update(users)
-            .set({ status: 'active' })
-            .where(and(eq(users.id, userId), eq(users.tenantId, scope.tenantId)));
-          await audit(tx, scope, 'member.enabled', userId, { role: target.tenantRole }, requestId);
-          return { ...target, status: 'active' as const };
-        }),
-      );
+      return db.transaction(async (tx) => {
+        await lockCompany(tx, scope);
+        const { target } = await lockTarget(tx, scope, actorRole, userId);
+        if (!canManageMember(actorRole, target.tenantRole)) throw forbidden();
+        if (target.status === 'active') return target;
+        if (target.status !== 'disabled') throw conflict('Only a disabled user can be enabled');
+        await assertFreeSeat(tx, scope, USER_LIMIT_MESSAGE);
+        await tx
+          .update(users)
+          .set({ status: 'active' })
+          .where(and(eq(users.id, userId), eq(users.tenantId, scope.tenantId)));
+        await audit(tx, scope, 'member.enabled', userId, { role: target.tenantRole }, requestId);
+        return { ...target, status: 'active' as const };
+      });
     },
   };
 }

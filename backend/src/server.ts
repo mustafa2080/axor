@@ -4,6 +4,7 @@ import { randomUUID } from 'node:crypto';
 import { hostname } from 'node:os';
 import { loadEnv, sharedStateOf } from './config/env.js';
 import { createDatabase } from './database/client.js';
+import { missingMigrations } from './database/migrate.js';
 import { createAuditAdminRepository } from './database/repositories/audit-admin.repository.js';
 import { createCatalogAdminRepository } from './database/repositories/catalog-admin.repository.js';
 import { createCatalogRepository } from './database/repositories/catalog.repository.js';
@@ -126,6 +127,18 @@ const app = buildApp(env, {
   dashboardAdmin: createDashboardAdminRepository(database.db, { timeZone }),
   platformUsersAdmin: createPlatformUsersAdminRepository(database.db),
 }, metrics === undefined ? {} : { metrics });
+
+// Before any job or request touches the data: on a database that misses updates every sign-in
+// would fail with a 500. A database that is away right now does not stop the start (ADR-0043).
+const missing = await missingMigrations(db).catch((error: unknown) => {
+  app.log.warn({ err: error }, 'could not check whether the database has all updates');
+  return [];
+});
+if (missing.length > 0) {
+  app.log.fatal({ missing }, 'the database misses updates this version needs: run `pnpm db:migrate`, then start again');
+  await database.close();
+  process.exit(1);
+}
 
 // Makes the stored status catch up with end dates (ADR-0007). Access itself never waits for it.
 // Every instance has these timers, but a pass runs only on the instance that takes the job's

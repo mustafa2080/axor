@@ -1,7 +1,6 @@
 import { and, eq, isNull, lt } from 'drizzle-orm';
 import { uuidv7 } from '../../common/id.js';
 import type { Database } from '../client.js';
-import { retryOnDeadlock } from '../retry.js';
 import { refreshSessions } from '../schema/index.js';
 
 export type RotateResult =
@@ -46,7 +45,7 @@ export function createRefreshSessionsRepository(db: Database['db']) {
       // Two requests with the same token collide on the same rows; InnoDB may pick one as a
       // deadlock victim. Retrying makes it see the winner's result (and be treated as reuse)
       // instead of surfacing a 500.
-      return retryOnDeadlock<RotateResult>(() => db.transaction(async (tx) => {
+      return db.transaction<RotateResult>(async (tx) => {
         const [current] = await tx
           .select({
             id: refreshSessions.id,
@@ -85,7 +84,7 @@ export function createRefreshSessionsRepository(db: Database['db']) {
           .set({ revokedAt: now, replacedById: nextId })
           .where(eq(refreshSessions.id, current.id));
         return { status: 'rotated', userId, familyId };
-      }));
+      });
     },
 
     async revokeFamily(familyId: string, now: Date): Promise<void> {

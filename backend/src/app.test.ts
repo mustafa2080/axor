@@ -43,6 +43,18 @@ describe('app', () => {
     expect(res.json()).toEqual({ error: { code: 'NOT_FOUND', message: 'Resource not found' } });
   });
 
+  it.each([
+    ['a broken percent sign', '/api/v1/site/pages/%zz', 400],
+    ['a part that is far too long', `/api/v1/site/pages/${'a'.repeat(5000)}`, 414],
+  ])('an address with %s gets the unified error shape, the security headers, and is not repeated back', async (_name, url, status) => {
+    // `site` only so the route exists: Fastify refuses both addresses before any handler or hook.
+    const app = buildApp(env, { ...healthyDeps, site: {} as never });
+    const res = await app.inject({ method: 'GET', url });
+    expect(res.statusCode).toBe(status);
+    expect(res.json()).toEqual({ error: { code: 'BAD_REQUEST', message: 'Invalid address' } });
+    expect(res.headers['x-content-type-options']).toBe('nosniff');
+  });
+
   it('unexpected errors do not leak internals', async () => {
     const app = buildApp(env, healthyDeps);
     app.get('/boom', async () => {

@@ -8,7 +8,6 @@ import { RUNNING_SUBSCRIPTION_STATUSES } from '../../domain/subscription-state.j
 import type { TenantScope } from '../../domain/tenant-scope.js';
 import { MAX_OPEN_TICKETS, MAX_TICKET_MESSAGES, statusAfterMessage } from '../../domain/ticket-policy.js';
 import type { Database } from '../client.js';
-import { retryOnDeadlock } from '../retry.js';
 import { containsText } from '../tenant-search.js';
 import {
   announcements,
@@ -202,86 +201,80 @@ export function createSupportRepository(
       input: { kind: TicketKind; subject: string; body: string },
       requestId?: string,
     ): Promise<TicketDetailView> {
-      return retryOnDeadlock(() =>
-        db.transaction(async (tx) => {
-          await assertTenantActive(tx, scope.tenantId, 'exclusive');
-          await assertRoomForOpen(tx, scope);
-          const id = uuidv7();
-          const now = clock();
-          await tx.insert(supportTickets).values({
-            id,
-            tenantId: scope.tenantId,
-            openedBy: scope.actorUserId,
-            kind: input.kind,
-            subject: input.subject,
-            lastMessageAt: now,
-            lastMessageSide: 'company',
-            createdAt: now,
-          });
-          await tx.insert(supportMessages).values({
-            id: uuidv7(),
-            ticketId: id,
-            tenantId: scope.tenantId,
-            authorId: scope.actorUserId,
-            side: 'company',
-            body: input.body,
-            createdAt: now,
-          });
-          await audit(tx, scope, 'support.ticket_opened', id, input.kind, requestId);
-          return detail(tx, scope, id);
-        }),
-      );
+      return db.transaction(async (tx) => {
+        await assertTenantActive(tx, scope.tenantId, 'exclusive');
+        await assertRoomForOpen(tx, scope);
+        const id = uuidv7();
+        const now = clock();
+        await tx.insert(supportTickets).values({
+          id,
+          tenantId: scope.tenantId,
+          openedBy: scope.actorUserId,
+          kind: input.kind,
+          subject: input.subject,
+          lastMessageAt: now,
+          lastMessageSide: 'company',
+          createdAt: now,
+        });
+        await tx.insert(supportMessages).values({
+          id: uuidv7(),
+          ticketId: id,
+          tenantId: scope.tenantId,
+          authorId: scope.actorUserId,
+          side: 'company',
+          body: input.body,
+          createdAt: now,
+        });
+        await audit(tx, scope, 'support.ticket_opened', id, input.kind, requestId);
+        return detail(tx, scope, id);
+      });
     },
 
     reply(scope: TenantScope, ticketId: string, body: string, requestId?: string): Promise<TicketDetailView> {
-      return retryOnDeadlock(() =>
-        db.transaction(async (tx) => {
-          await assertTenantActive(tx, scope.tenantId, 'exclusive');
-          const ticket = await lockTicket(tx, scope, ticketId);
-          // Writing to a closed request opens it again, so it counts like a new one.
-          if (ticket.status === 'closed') await assertRoomForOpen(tx, scope);
-          if (ticket.messageCount >= MAX_TICKET_MESSAGES) throw conflict('This request is full. Open a new one.');
-          const now = clock();
-          await tx.insert(supportMessages).values({
-            id: uuidv7(),
-            ticketId,
-            tenantId: scope.tenantId,
-            authorId: scope.actorUserId,
-            side: 'company',
-            body,
-            createdAt: now,
-          });
-          await tx
-            .update(supportTickets)
-            .set({
-              status: statusAfterMessage(ticket.status, 'company') ?? ticket.status,
-              lastMessageAt: now,
-              lastMessageSide: 'company',
-              messageCount: ticket.messageCount + 1,
-            })
-            .where(and(eq(supportTickets.id, ticketId), eq(supportTickets.tenantId, scope.tenantId)));
-          await audit(tx, scope, 'support.ticket_replied', ticketId, ticket.kind, requestId);
-          return detail(tx, scope, ticketId);
-        }),
-      );
+      return db.transaction(async (tx) => {
+        await assertTenantActive(tx, scope.tenantId, 'exclusive');
+        const ticket = await lockTicket(tx, scope, ticketId);
+        // Writing to a closed request opens it again, so it counts like a new one.
+        if (ticket.status === 'closed') await assertRoomForOpen(tx, scope);
+        if (ticket.messageCount >= MAX_TICKET_MESSAGES) throw conflict('This request is full. Open a new one.');
+        const now = clock();
+        await tx.insert(supportMessages).values({
+          id: uuidv7(),
+          ticketId,
+          tenantId: scope.tenantId,
+          authorId: scope.actorUserId,
+          side: 'company',
+          body,
+          createdAt: now,
+        });
+        await tx
+          .update(supportTickets)
+          .set({
+            status: statusAfterMessage(ticket.status, 'company') ?? ticket.status,
+            lastMessageAt: now,
+            lastMessageSide: 'company',
+            messageCount: ticket.messageCount + 1,
+          })
+          .where(and(eq(supportTickets.id, ticketId), eq(supportTickets.tenantId, scope.tenantId)));
+        await audit(tx, scope, 'support.ticket_replied', ticketId, ticket.kind, requestId);
+        return detail(tx, scope, ticketId);
+      });
     },
 
     /** The company has what it needs. Closing twice is the same as once. */
     close(scope: TenantScope, ticketId: string, requestId?: string): Promise<TicketDetailView> {
-      return retryOnDeadlock(() =>
-        db.transaction(async (tx) => {
-          await assertTenantActive(tx, scope.tenantId);
-          const ticket = await lockTicket(tx, scope, ticketId);
-          if (ticket.status !== 'closed') {
-            await tx
-              .update(supportTickets)
-              .set({ status: 'closed' })
-              .where(and(eq(supportTickets.id, ticketId), eq(supportTickets.tenantId, scope.tenantId)));
-            await audit(tx, scope, 'support.ticket_closed', ticketId, ticket.kind, requestId);
-          }
-          return detail(tx, scope, ticketId);
-        }),
-      );
+      return db.transaction(async (tx) => {
+        await assertTenantActive(tx, scope.tenantId);
+        const ticket = await lockTicket(tx, scope, ticketId);
+        if (ticket.status !== 'closed') {
+          await tx
+            .update(supportTickets)
+            .set({ status: 'closed' })
+            .where(and(eq(supportTickets.id, ticketId), eq(supportTickets.tenantId, scope.tenantId)));
+          await audit(tx, scope, 'support.ticket_closed', ticketId, ticket.kind, requestId);
+        }
+        return detail(tx, scope, ticketId);
+      });
     },
 
     /**

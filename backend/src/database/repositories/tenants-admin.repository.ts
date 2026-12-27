@@ -9,7 +9,6 @@ import { renewalOf, type Renewal } from '../../domain/renewal.js';
 import { isEntitled } from '../../domain/subscription-state.js';
 import type { Database } from '../client.js';
 import { isDuplicateEntry } from '../errors.js';
-import { retryOnDeadlock } from '../retry.js';
 import { wordMatch } from '../tenant-search.js';
 import {
   auditLogs,
@@ -201,23 +200,21 @@ export function createTenantsAdminRepository(
      * already has an owner inside renews its own invitations, so staff cannot take one of those.
      */
     async renewOwnerInvitation(ctx: PlatformScope, tenantId: string, token: InvitationToken): Promise<{ ownerId: string }> {
-      return retryOnDeadlock(() =>
-        db.transaction(async (tx) => {
-          if ((await lockStatus(tx, tenantId)) !== 'active') throw conflict('The company is not active');
-          const [owner] = await tx
-            .select({ id: users.id, email: users.email, status: users.status })
-            .from(users)
-            .where(and(eq(users.tenantId, tenantId), eq(users.tenantRole, 'owner'), inArray(users.status, ['active', 'invited'])))
-            // 'active' sorts before 'invited': an owner who is already inside is seen first.
-            .orderBy(asc(users.status), asc(users.id))
-            .limit(1)
-            .for('update');
-          if (owner?.status !== 'invited') throw conflict('This company has no owner waiting to join');
-          await issueToken(tx, { userId: owner.id, purpose: 'invitation', email: owner.email, ...token }, clock());
-          await audit(tx, ctx, 'tenant.owner_invitation_renewed', tenantId, { ownerId: owner.id });
-          return { ownerId: owner.id };
-        }),
-      );
+      return db.transaction(async (tx) => {
+        if ((await lockStatus(tx, tenantId)) !== 'active') throw conflict('The company is not active');
+        const [owner] = await tx
+          .select({ id: users.id, email: users.email, status: users.status })
+          .from(users)
+          .where(and(eq(users.tenantId, tenantId), eq(users.tenantRole, 'owner'), inArray(users.status, ['active', 'invited'])))
+          // 'active' sorts before 'invited': an owner who is already inside is seen first.
+          .orderBy(asc(users.status), asc(users.id))
+          .limit(1)
+          .for('update');
+        if (owner?.status !== 'invited') throw conflict('This company has no owner waiting to join');
+        await issueToken(tx, { userId: owner.id, purpose: 'invitation', email: owner.email, ...token }, clock());
+        await audit(tx, ctx, 'tenant.owner_invitation_renewed', tenantId, { ownerId: owner.id });
+        return { ownerId: owner.id };
+      });
     },
 
     /**

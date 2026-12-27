@@ -8,7 +8,6 @@ import { renewalNoticeOf } from '../../domain/renewal.js';
 import { RUNNING_SUBSCRIPTION_STATUSES } from '../../domain/subscription-state.js';
 import { MAX_TICKET_MESSAGES, statusAfterMessage } from '../../domain/ticket-policy.js';
 import type { Database } from '../client.js';
-import { retryOnDeadlock } from '../retry.js';
 import { wordMatch } from '../tenant-search.js';
 import {
   announcements,
@@ -306,55 +305,51 @@ export function createSupportAdminRepository(
     },
 
     async replyToTicket(ctx: PlatformScope, ticketId: string, body: string): Promise<AdminTicketDetailView> {
-      return retryOnDeadlock(() =>
-        db.transaction(async (tx) => {
-          const ticket = await lockTicket(tx, ticketId);
-          const status = statusAfterMessage(ticket.status, 'platform');
-          if (status === null) throw conflict('This request is closed');
-          if (ticket.messageCount >= MAX_TICKET_MESSAGES) throw conflict('This request is full. Close it.');
-          const now = clock();
-          await tx.insert(supportMessages).values({
-            id: uuidv7(),
-            ticketId,
-            tenantId: ticket.tenantId,
-            authorId: ctx.actorUserId,
-            side: 'platform',
-            body,
-            createdAt: now,
-          });
-          await tx
-            .update(supportTickets)
-            .set({ status, lastMessageAt: now, lastMessageSide: 'platform', messageCount: ticket.messageCount + 1 })
-            .where(eq(supportTickets.id, ticketId));
+      return db.transaction(async (tx) => {
+        const ticket = await lockTicket(tx, ticketId);
+        const status = statusAfterMessage(ticket.status, 'platform');
+        if (status === null) throw conflict('This request is closed');
+        if (ticket.messageCount >= MAX_TICKET_MESSAGES) throw conflict('This request is full. Close it.');
+        const now = clock();
+        await tx.insert(supportMessages).values({
+          id: uuidv7(),
+          ticketId,
+          tenantId: ticket.tenantId,
+          authorId: ctx.actorUserId,
+          side: 'platform',
+          body,
+          createdAt: now,
+        });
+        await tx
+          .update(supportTickets)
+          .set({ status, lastMessageAt: now, lastMessageSide: 'platform', messageCount: ticket.messageCount + 1 })
+          .where(eq(supportTickets.id, ticketId));
+        await audit(tx, ctx, {
+          tenantId: ticket.tenantId,
+          action: 'support.ticket_answered',
+          targetType: 'ticket',
+          targetId: ticketId,
+          metadata: { kind: ticket.kind },
+        });
+        return detail(tx, ticketId);
+      });
+    },
+
+    async closeTicket(ctx: PlatformScope, ticketId: string): Promise<AdminTicketDetailView> {
+      return db.transaction(async (tx) => {
+        const ticket = await lockTicket(tx, ticketId);
+        if (ticket.status !== 'closed') {
+          await tx.update(supportTickets).set({ status: 'closed' }).where(eq(supportTickets.id, ticketId));
           await audit(tx, ctx, {
             tenantId: ticket.tenantId,
-            action: 'support.ticket_answered',
+            action: 'support.ticket_closed',
             targetType: 'ticket',
             targetId: ticketId,
             metadata: { kind: ticket.kind },
           });
-          return detail(tx, ticketId);
-        }),
-      );
-    },
-
-    async closeTicket(ctx: PlatformScope, ticketId: string): Promise<AdminTicketDetailView> {
-      return retryOnDeadlock(() =>
-        db.transaction(async (tx) => {
-          const ticket = await lockTicket(tx, ticketId);
-          if (ticket.status !== 'closed') {
-            await tx.update(supportTickets).set({ status: 'closed' }).where(eq(supportTickets.id, ticketId));
-            await audit(tx, ctx, {
-              tenantId: ticket.tenantId,
-              action: 'support.ticket_closed',
-              targetType: 'ticket',
-              targetId: ticketId,
-              metadata: { kind: ticket.kind },
-            });
-          }
-          return detail(tx, ticketId);
-        }),
-      );
+        }
+        return detail(tx, ticketId);
+      });
     },
 
     async listAnnouncements(

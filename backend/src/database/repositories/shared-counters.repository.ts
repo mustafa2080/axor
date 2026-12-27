@@ -36,47 +36,45 @@ export function createDatabaseThrottle(db: Db, bucket: string, options: Throttle
 
     async recordFailure(key: string): Promise<void> {
       const counterKey = hashKey(key);
-      await retryOnDeadlock(() =>
-        db.transaction(async (tx) => {
-          // Make sure the row exists, then lock it: everything after this line is serialized per key.
-          await tx.execute(sql`
-            INSERT IGNORE INTO shared_counters (bucket, counter_key, hits, reset_at, strikes, strikes_forget_at)
-            VALUES (${bucket}, ${counterKey}, 0, NOW(3), 0, NOW(3))`);
-          const [rows] = (await tx.execute(sql`
-            SELECT hits, strikes, (reset_at > NOW(3)) AS live, (strikes_forget_at > NOW(3)) AS remembered
-            FROM shared_counters WHERE bucket = ${bucket} AND counter_key = ${counterKey} FOR UPDATE`)) as unknown as [
-            RowDataPacket[],
-          ];
-          const row = rows[0];
-          if (row === undefined) return;
-          const live = Number(row['live']) === 1;
-          const hits = live ? Number(row['hits']) + 1 : 1;
-          // null = the window that is already running stays as it is.
-          let resetInMs: number | null = live ? null : options.windowMs;
-          let strikes = Number(row['remembered']) === 1 ? Number(row['strikes']) : 0;
-          let escalated = false;
-          const escalation = options.escalation;
-          if (hits === options.maxFailures && escalation !== undefined) {
-            strikes += 1;
-            escalated = true;
-            if (strikes > 1) {
-              const doubled = options.windowMs * 2 ** Math.min(strikes - 1, 30);
-              resetInMs = Math.min(doubled, escalation.maxBlockMs);
-            }
+      await db.transaction(async (tx) => {
+        // Make sure the row exists, then lock it: everything after this line is serialized per key.
+        await tx.execute(sql`
+          INSERT IGNORE INTO shared_counters (bucket, counter_key, hits, reset_at, strikes, strikes_forget_at)
+          VALUES (${bucket}, ${counterKey}, 0, NOW(3), 0, NOW(3))`);
+        const [rows] = (await tx.execute(sql`
+          SELECT hits, strikes, (reset_at > NOW(3)) AS live, (strikes_forget_at > NOW(3)) AS remembered
+          FROM shared_counters WHERE bucket = ${bucket} AND counter_key = ${counterKey} FOR UPDATE`)) as unknown as [
+          RowDataPacket[],
+        ];
+        const row = rows[0];
+        if (row === undefined) return;
+        const live = Number(row['live']) === 1;
+        const hits = live ? Number(row['hits']) + 1 : 1;
+        // null = the window that is already running stays as it is.
+        let resetInMs: number | null = live ? null : options.windowMs;
+        let strikes = Number(row['remembered']) === 1 ? Number(row['strikes']) : 0;
+        let escalated = false;
+        const escalation = options.escalation;
+        if (hits === options.maxFailures && escalation !== undefined) {
+          strikes += 1;
+          escalated = true;
+          if (strikes > 1) {
+            const doubled = options.windowMs * 2 ** Math.min(strikes - 1, 30);
+            resetInMs = Math.min(doubled, escalation.maxBlockMs);
           }
-          const resetAt = resetInMs === null ? sql`reset_at` : sql`NOW(3) + INTERVAL ${micros(resetInMs)} MICROSECOND`;
-          const forgetAt =
-            escalated && escalation !== undefined
-              ? sql`${resetAt} + INTERVAL ${micros(escalation.memoryMs)} MICROSECOND`
-              : sql`GREATEST(strikes_forget_at, ${resetAt})`;
-          // `strikes_forget_at` is assigned BEFORE `reset_at`: MariaDB evaluates SET left to right
-          // and a later expression would otherwise see the new `reset_at`.
-          await tx.execute(sql`
-            UPDATE shared_counters
-            SET hits = ${hits}, strikes = ${strikes}, strikes_forget_at = ${forgetAt}, reset_at = ${resetAt}
-            WHERE bucket = ${bucket} AND counter_key = ${counterKey}`);
-        }),
-      );
+        }
+        const resetAt = resetInMs === null ? sql`reset_at` : sql`NOW(3) + INTERVAL ${micros(resetInMs)} MICROSECOND`;
+        const forgetAt =
+          escalated && escalation !== undefined
+            ? sql`${resetAt} + INTERVAL ${micros(escalation.memoryMs)} MICROSECOND`
+            : sql`GREATEST(strikes_forget_at, ${resetAt})`;
+        // `strikes_forget_at` is assigned BEFORE `reset_at`: MariaDB evaluates SET left to right
+        // and a later expression would otherwise see the new `reset_at`.
+        await tx.execute(sql`
+          UPDATE shared_counters
+          SET hits = ${hits}, strikes = ${strikes}, strikes_forget_at = ${forgetAt}, reset_at = ${resetAt}
+          WHERE bucket = ${bucket} AND counter_key = ${counterKey}`);
+      });
     },
 
     async reset(key: string): Promise<void> {
