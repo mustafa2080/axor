@@ -1,4 +1,5 @@
 import { availableParallelism } from 'node:os';
+import './argon2-memory.js';
 import { hash, verify } from '@node-rs/argon2';
 import { serviceBusy } from '../../common/errors.js';
 
@@ -53,6 +54,16 @@ export function configurePasswordHashing(next: HashingLimits): void {
 /** For the health of the process: how many hashes run and how many callers wait. */
 export function passwordHashingLoad(): { active: number; waiting: number } {
   return { active, waiting: waiting.length };
+}
+
+/**
+ * Takes the memory every hashing thread will ever need (about 160 MiB) before the server accepts
+ * anyone: from then on a sign-in asks the system for nothing (ADR-0041). Awaited once at start-up.
+ * Twice the threads of the default pool, so that none is missed; about 60 ms.
+ */
+export async function warmUpPasswordHashing(): Promise<void> {
+  const threads = Math.max(4, limits.concurrency);
+  await Promise.all(Array.from({ length: threads * 2 }, () => hash('warm-up', ARGON2_OPTIONS)));
 }
 
 async function withSlot<T>(work: () => Promise<T>): Promise<T> {

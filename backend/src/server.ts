@@ -33,7 +33,7 @@ import { sendRenewalReminders } from './modules/subscriptions/renewal-reminders.
 import { createAccessTokenService } from './modules/auth/access-token.js';
 import { createAuthService } from './modules/auth/auth.service.js';
 import { createConsoleMailer } from './modules/auth/mailer.js';
-import { configurePasswordHashing } from './modules/auth/password.js';
+import { configurePasswordHashing, warmUpPasswordHashing } from './modules/auth/password.js';
 import { parseMfaKey } from './modules/auth/totp.js';
 import { createAuthTokensRepository } from './database/repositories/auth-tokens.repository.js';
 import { purgeExpiredSessions } from './modules/auth/session-purge.js';
@@ -282,6 +282,7 @@ process.on('SIGINT', () => void shutdown('SIGINT'));
 process.on('SIGTERM', () => void shutdown('SIGTERM'));
 
 try {
+  await warmUpPasswordHashing();
   await app.listen({ host: env.API_HOST, port: env.API_PORT });
   if (env.METRICS_PORT !== undefined) await metricsServer?.listen({ host: env.METRICS_HOST, port: env.METRICS_PORT });
 } catch (error) {

@@ -112,6 +112,19 @@ describe('password storage guard', () => {
     expect(calls).toBeGreaterThanOrEqual(2);
   });
 
+  it('holds the memory of the hashing threads: set before the library loads, taken before the server listens (ADR-0041)', () => {
+    const loaders = productionFiles().filter((file) => code(file).includes("'@node-rs/argon2'"));
+    expect(loaders).toEqual([HASHER_FILE]);
+    // Imports run in order, and the allocator reads its setting once, when the library loads.
+    const hasher = code(HASHER_FILE);
+    expect(hasher.indexOf("import './argon2-memory.js';")).toBeGreaterThanOrEqual(0);
+    expect(hasher.indexOf("import './argon2-memory.js';")).toBeLessThan(hasher.indexOf("'@node-rs/argon2'"));
+    expect(code('modules/auth/argon2-memory.ts')).toContain("process.env['MIMALLOC_PURGE_DELAY'] ??= '-1'");
+    const server = code('server.ts');
+    expect(server.indexOf('await warmUpPasswordHashing()')).toBeGreaterThan(0);
+    expect(server.indexOf('await warmUpPasswordHashing()')).toBeLessThan(server.indexOf('app.listen('));
+  });
+
   it('has no column anywhere that could hold a clear-text password', () => {
     const tables = Object.values(schema).filter((value) => is(value, MySqlTable)) as unknown as Table[];
     expect(tables.length).toBeGreaterThanOrEqual(10);

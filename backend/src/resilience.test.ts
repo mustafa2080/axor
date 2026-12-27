@@ -5,7 +5,7 @@ import { createPublicCache } from './common/public-cache.js';
 import { loadEnv, sharedStateOf } from './config/env.js';
 import type { CatalogRepository } from './database/repositories/catalog.repository.js';
 import type { SiteSettingsRepository } from './database/repositories/site-settings.repository.js';
-import { configurePasswordHashing, hashPassword, passwordHashingLoad, verifyPassword } from './modules/auth/password.js';
+import { configurePasswordHashing, hashPassword, passwordHashingLoad, verifyPassword, warmUpPasswordHashing } from './modules/auth/password.js';
 
 // Behaviour under load without a database (ADR-0041, ADR-0042): refusing work at the door,
 // the cap on password hashing, readiness while draining, and the public cache with its ETag and
@@ -144,6 +144,14 @@ describe('cap on password hashing', () => {
       else expect(result.reason).toMatchObject({ code: 'SERVICE_BUSY' });
     }
     expect(results.some((result) => result.status === 'rejected')).toBe(true);
+  });
+
+  it('warming up at start-up takes no slot and is not refused by a small queue', async () => {
+    configurePasswordHashing({ concurrency: 1, maxQueue: 1 });
+    const warming = warmUpPasswordHashing();
+    expect(passwordHashingLoad()).toEqual({ active: 0, waiting: 0 });
+    await warming;
+    expect(await hashPassword('any password 123')).toMatch(/^\$argon2id\$/);
   });
 
   it('keeps the cost of a hash exactly as it was (the cap is not a weaker hash)', async () => {

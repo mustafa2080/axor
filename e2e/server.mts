@@ -38,7 +38,7 @@ import { createAccessTokenService } from '../backend/src/modules/auth/access-tok
 import { createAuthService } from '../backend/src/modules/auth/auth.service.js';
 import type { MailMessage } from '../backend/src/modules/auth/mailer.js';
 import { createConsoleMailer } from '../backend/src/modules/auth/mailer.js';
-import { hashPassword } from '../backend/src/modules/auth/password.js';
+import { hashPassword, warmUpPasswordHashing } from '../backend/src/modules/auth/password.js';
 import { parseMfaKey } from '../backend/src/modules/auth/totp.js';
 import { truncateDomainTables } from '../backend/src/test/db-helpers.js';
 import { resolveStatic } from '../frontend/src/lib/static-routes.ts';
@@ -249,6 +249,7 @@ const app = buildApp(env, {
   dashboardAdmin: createDashboardAdminRepository(db, { timeZone: env.PLATFORM_TIME_ZONE }),
   platformUsersAdmin: createPlatformUsersAdminRepository(db),
 });
+await warmUpPasswordHashing();
 await app.listen({ host: '127.0.0.1', port: API_PORT });
 const web = startWeb();
 const mailbox = startMailbox();
