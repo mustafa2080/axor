@@ -21,6 +21,11 @@
   opacity: 1;
 }
 
+/* كارت الشاشة وقع: المتصفح بيرسم الكانفاس الضايع أبيض، فبيختفي في ساعتها مش بالتدريج. */
+[data-3d="failed"] > .scene-3d-canvas {
+  visibility: hidden;
+}
+
 .scene-3d-still {
   transition: opacity var(--dur-3) var(--ease-out);
 }
