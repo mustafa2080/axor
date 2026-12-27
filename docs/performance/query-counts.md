@@ -90,7 +90,7 @@
 | `GET /admin/exports/renewals.csv` | 5 | 3 ← 71 |
 | `GET /company/tickets` | 2 | 1 ← 9 |
 | `GET /company/tickets/:id` | 3 | 1 ← 13 |
-| `GET /company/notifications` | 5 | 3 ← 20 |
+| `GET /company/notifications` | 5 | 2 ← 14 |
 | `GET /admin/tickets` | 2 | 2 ← 18 |
 | `GET /admin/tickets/waiting` | 2 | - |
 | `GET /admin/tickets/:id` | 3 | 1 ← 13 |
@@ -136,7 +136,7 @@
 | `POST /auth/invitation/preview` | 2 | - |
 | `POST /auth/invitation/accept` | 11 | - |
 | `POST /company/tickets` | 10 | - |
-| `POST /company/tickets/:id/messages` | 9 | - |
+| `POST /company/tickets/:id/messages` | 10 | - |
 | `POST /admin/tickets/:id/messages` | 9 | - |
 | `POST /company/tickets/:id/close` | 9 | - |
 | `POST /admin/tickets/:id/close` | 8 | - |

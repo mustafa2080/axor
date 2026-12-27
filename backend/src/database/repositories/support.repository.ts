@@ -113,6 +113,17 @@ export function createSupportRepository(db: Database['db'], clock: () => Date = 
     return row;
   }
 
+  /** 409 when the company already has its share of waiting requests. Needs the exclusive company lock. */
+  async function assertRoomForOpen(tx: Tx, scope: TenantScope): Promise<void> {
+    const [waiting] = await tx
+      .select({ value: count() })
+      .from(supportTickets)
+      .where(and(eq(supportTickets.tenantId, scope.tenantId), eq(supportTickets.status, 'open')));
+    if ((waiting?.value ?? 0) >= MAX_OPEN_TICKETS) {
+      throw conflict('Too many requests are waiting. Add to one of them instead.');
+    }
+  }
+
   async function detail(exec: Pick<Database['db'], 'select'>, scope: TenantScope, ticketId: string): Promise<TicketDetailView> {
     const [ticket] = await exec
       .select(ticketColumns)
@@ -178,14 +189,8 @@ export function createSupportRepository(db: Database['db'], clock: () => Date = 
     ): Promise<TicketDetailView> {
       return retryOnDeadlock(() =>
         db.transaction(async (tx) => {
-          await assertTenantActive(tx, scope.tenantId);
-          const [waiting] = await tx
-            .select({ value: count() })
-            .from(supportTickets)
-            .where(and(eq(supportTickets.tenantId, scope.tenantId), eq(supportTickets.status, 'open')));
-          if ((waiting?.value ?? 0) >= MAX_OPEN_TICKETS) {
-            throw conflict('Too many requests are waiting. Add to one of them instead.');
-          }
+          await assertTenantActive(tx, scope.tenantId, 'exclusive');
+          await assertRoomForOpen(tx, scope);
           const id = uuidv7();
           const now = clock();
           await tx.insert(supportTickets).values({
@@ -213,11 +218,13 @@ export function createSupportRepository(db: Database['db'], clock: () => Date = 
       );
     },
 
-    reply(scope: TenantScope, ticketId: string, body: string): Promise<TicketDetailView> {
+    reply(scope: TenantScope, ticketId: string, body: string, requestId?: string): Promise<TicketDetailView> {
       return retryOnDeadlock(() =>
         db.transaction(async (tx) => {
-          await assertTenantActive(tx, scope.tenantId);
+          await assertTenantActive(tx, scope.tenantId, 'exclusive');
           const ticket = await lockTicket(tx, scope, ticketId);
+          // Writing to a closed request opens it again, so it counts like a new one.
+          if (ticket.status === 'closed') await assertRoomForOpen(tx, scope);
           if (ticket.messageCount >= MAX_TICKET_MESSAGES) throw conflict('This request is full. Open a new one.');
           const now = clock();
           await tx.insert(supportMessages).values({
@@ -238,6 +245,7 @@ export function createSupportRepository(db: Database['db'], clock: () => Date = 
               messageCount: ticket.messageCount + 1,
             })
             .where(and(eq(supportTickets.id, ticketId), eq(supportTickets.tenantId, scope.tenantId)));
+          await audit(tx, scope, 'support.ticket_replied', ticketId, ticket.kind, requestId);
           return detail(tx, scope, ticketId);
         }),
       );
@@ -317,12 +325,23 @@ export function createSupportRepository(db: Database['db'], clock: () => Date = 
       return { items, unread: items.filter((item) => item.unread).length };
     },
 
-    /** The person opened the list: everything up to now is read. */
-    async markNotificationsSeen(scope: TenantScope): Promise<void> {
+    /**
+     * The person opened the list: read up to `until`, the newest item it showed. Not "up to now": a
+     * notice published after the list was loaded was never on the screen. The time only moves forward.
+     */
+    async markNotificationsSeen(scope: TenantScope, until: Date): Promise<void> {
+      const now = clock();
+      const seenAt = until > now ? now : until;
       await db
         .update(users)
-        .set({ notificationsSeenAt: clock() })
-        .where(and(eq(users.id, scope.actorUserId), eq(users.tenantId, scope.tenantId)));
+        .set({ notificationsSeenAt: seenAt })
+        .where(
+          and(
+            eq(users.id, scope.actorUserId),
+            eq(users.tenantId, scope.tenantId),
+            or(isNull(users.notificationsSeenAt), lt(users.notificationsSeenAt, seenAt)),
+          ),
+        );
     },
   };
 }

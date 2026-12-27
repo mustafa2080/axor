@@ -199,8 +199,10 @@ export function MembersSection({ companyId, manage }: { companyId: string; manag
   const { busy, error, run } = useSubmit()
   const [link, setLink] = useState<{ email: string; link: string; expiresAt: string } | null>(null)
   // صاحب الشركة اللي لسه ما قبلش الدعوة: مفيش حد جوه الشركة يبعتله رابط، فالمنصة هي اللي بتجدّده (ADR-0066).
+  // شركة ليها مالك دخل خلاص بتجدّد دعواتها بنفسها (الخادم بيرفض 409).
+  const ownerInside = state.status === 'ready' && state.data.items.some((member) => member.role === 'owner' && member.status === 'active')
   const ownerLink = (member: AdminCompanyMember) =>
-    manage && member.status === 'invited' && member.role === 'owner' ? (
+    manage && !ownerInside && member.status === 'invited' && member.role === 'owner' ? (
       <button type="button" className="btn-link" disabled={busy} onClick={() => void run(async () => setLink({ email: member.email, ...(await renewOwnerInvitation(companyId)) }))}>
         رابط جديد لصاحب الشركة
       </button>

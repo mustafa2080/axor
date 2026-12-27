@@ -69,6 +69,7 @@ describe('invitations, requests and notices in a real browser', { skip: skipReas
     const again = await newVisitor(browser)
     await again.page.goto(ownerLink)
     await again.page.waitForSelector('h1:has-text("الدعوة مش شغالة")')
+    assert.match(await again.page.innerText('main'), /اطلب رابط جديد من اللي دعاك/)
     await again.context.close()
   })
 
@@ -97,7 +98,7 @@ describe('invitations, requests and notices in a real browser', { skip: skipReas
     await owner.page.fill('#new-ticket-message', request.message)
     await owner.page.click('dialog button[type="submit"]')
     await owner.page.waitForSelector('.thread-item')
-    await finish(owner)
+    await owner.page.fill('.thread-form textarea', 'لسه بكتب')
 
     const desk = await signedIn(staff.email, staff.password, phone)
     await go(desk.page, '#/tickets')
@@ -111,6 +112,12 @@ describe('invitations, requests and notices in a real browser', { skip: skipReas
     await desk.page.waitForSelector(`.thread-item:has-text("${request.reply}")`)
     assert.deepEqual(await seriousA11yViolations(desk.page), [])
     await finish(desk)
+
+    // The owner still has the request open: coming back to the tab brings the answer in, and keeps the draft.
+    await owner.page.evaluate(() => document.dispatchEvent(new Event('visibilitychange')))
+    await owner.page.waitForSelector(`.thread-item:has-text("${request.reply}")`)
+    assert.equal(await owner.page.inputValue('.thread-form textarea'), 'لسه بكتب')
+    await finish(owner)
   })
 
   it('a notice for everyone reaches every company, and a request stays inside its own', async () => {
@@ -164,6 +171,22 @@ describe('invitations, requests and notices in a real browser', { skip: skipReas
     await owner.page.selectOption('#members-role', 'member')
     await owner.page.waitForFunction((email) => !document.querySelector('main table')?.textContent?.includes(email), company.owner)
     assert.ok((await owner.page.innerText('main table')).includes(company.member))
+
+    // A change is answered after the filter moved on: the list on the screen reloads, not the old one.
+    let release = () => undefined
+    const held = new Promise((resolve) => { release = resolve })
+    await owner.page.route('**/api/v1/members/*/role', async (route) => {
+      await held
+      await route.continue()
+    })
+    await owner.page.selectOption('main table select', 'read_only')
+    await owner.page.selectOption('#members-role', 'owner')
+    await owner.page.waitForSelector(`main table:has-text("${company.owner}")`)
+    const reread = owner.page.waitForResponse((res) => res.request().method() === 'GET' && res.url().includes('role=owner'))
+    release()
+    await reread
+    await owner.page.waitForTimeout(500)
+    assert.ok((await owner.page.innerText('main')).includes(company.owner), 'the list went back to loading')
     await finish(owner)
   })
 

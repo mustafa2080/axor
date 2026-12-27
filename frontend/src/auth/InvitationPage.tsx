@@ -15,7 +15,7 @@ import { useLinkToken } from './useLinkToken.ts'
 type State = { status: 'loading' } | { status: 'bad'; message: string } | { status: 'ready'; invitation: InvitationPreview }
 
 const DEAD_LINK = 'الرابط ده مش شغال: يا اتستخدم قبل كده، يا مدته خلصت، يا اتعمل بداله رابط جديد. اطلب رابط جديد من اللي دعاك.'
-const isDead = (error: unknown): boolean => error instanceof ApiError && error.code === 'INVALID_TOKEN'
+const isDead = (error: unknown): boolean => error instanceof ApiError && error.code === 'INVALID_OR_EXPIRED_TOKEN'
 
 /**
  * الانضمام لشركة برابط دعوة (ADR-0066). الصفحة بتقول مين بيدعوك وبأي دور قبل ما تكتب حاجة، والرابط بيتستهلك

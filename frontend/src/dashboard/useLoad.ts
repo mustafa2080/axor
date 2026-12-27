@@ -24,43 +24,46 @@ export function useLoad<T>(key: string, load: () => Promise<T>): { state: LoadSt
   const [seen, setSeen] = useState<ReadonlyMap<string, T>>(new Map())
   const [refreshing, setRefreshing] = useState(false)
   const latest = useRef(0)
-  const loader = useRef(load)
+  // الطلب المفتوح دلوقتي. `reload` ممكن تتنده بعد ما الفلتر اتغيّر (رد عملية كتابة اتأخر)، فبتقرا من هنا
+  // المفتاح والقراءة مع بعض، مش من وقت الضغطة.
+  const current = useRef({ key, load })
   useEffect(() => {
-    loader.current = load
+    current.current = { key, load }
   })
 
   const read = useCallback(async (forget: boolean) => {
     const ticket = (latest.current += 1)
+    const { key, load } = current.current
     let state: LoadState<T>
     try {
-      state = { status: 'ready', data: await loader.current() }
+      state = { status: 'ready', data: await load() }
     } catch (error) {
       state = { status: 'error', message: errorMessage(error) }
     }
     if (latest.current !== ticket) return
     setSlot({ key, state })
     setRefreshing(false)
-    setSeen((current) => {
-      const kept = [...(forget ? [] : current)].filter(([name]) => name !== key)
+    setSeen((before) => {
+      const kept = [...(forget ? [] : before)].filter(([name]) => name !== key)
       return new Map(state.status === 'ready' ? [...kept, [key, state.data] as const].slice(-REMEMBERED) : kept)
     })
-  }, [key])
+  }, [])
 
   useEffect(() => {
     void read(false)
     return () => {
       latest.current += 1
     }
-  }, [read])
+  }, [read, key])
 
   const reload = useCallback(() => {
     setRefreshing(true)
     return read(true)
   }, [read])
   const retry = useCallback(() => {
-    setSlot({ key, state: { status: 'loading' } })
+    setSlot({ key: current.current.key, state: { status: 'loading' } })
     void read(true)
-  }, [key, read])
+  }, [read])
 
   // مفتاح جديد = تحميل من أول، من غير ما نعرض بيانات مفتاح تاني لحظة.
   const remembered = slot.key === key ? undefined : seen.get(key)

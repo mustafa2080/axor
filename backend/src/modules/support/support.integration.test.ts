@@ -217,9 +217,25 @@ describe('invitations', () => {
     expect((await accept(token, { tenantId: beta })).statusCode).toBe(400);
   });
 
-  it('an invited person cannot sign in or reset a password before joining', async () => {
+  it('an invited person cannot sign in before joining', async () => {
     await invite('waiting@alpha.test');
     expect((await call('POST', '/auth/login', null, { email: 'waiting@alpha.test', password: NEW_PASSWORD })).statusCode).toBe(401);
+  });
+
+  it('a role cannot be raised under a link that is already out', async () => {
+    const { id, token } = await invite('climber@alpha.test', 'member');
+    expect((await call('PATCH', `/members/${id}/role`, OWNER, { role: 'owner' })).statusCode).toBe(409);
+    expect((await accept(token)).statusCode).toBe(201);
+    expect(await userByEmail('climber@alpha.test')).toMatchObject({ status: 'active', tenantRole: 'member' });
+  });
+
+  it('a list of addresses cannot be checked through invitations: refused ones count against the hour', async () => {
+    const codes: number[] = [];
+    for (let i = 0; i < 31; i += 1) {
+      codes.push((await call('POST', '/members/invitations', OWNER, { email: STAFF, role: 'member' })).statusCode);
+    }
+    expect(codes[0]).toBe(409);
+    expect(codes.at(-1)).toBe(429);
   });
 
   it('nobody can join a suspended company', async () => {
@@ -306,6 +322,10 @@ describe('a customer company set up by staff', () => {
     expect(await userByEmail('boss@gamma.test')).toMatchObject({ status: 'active', tenantRole: 'owner', tenantId: tenant.id });
     // Once the owner joined, staff can no longer make a link into the account.
     expect((await call('POST', `/admin/tenants/${tenant.id}/owner-invitation`, STAFF, {})).statusCode).toBe(409);
+    // Nor into a second owner's: that link belongs to the owner who sent it.
+    const partner = await invite('partner@alpha.test', 'owner');
+    expect((await call('POST', `/admin/tenants/${alpha}/owner-invitation`, STAFF, {})).statusCode).toBe(409);
+    expect((await accept(partner.token)).statusCode).toBe(201);
   });
 
   it('is all or nothing: a taken address leaves no company behind', async () => {
@@ -401,6 +421,28 @@ describe('requests', () => {
     expect((await call('POST', '/company/tickets', OWNER, { kind: 'question', subject: 'One more', message: 'x' })).statusCode).toBe(409);
     expect((await call('POST', `/company/tickets/${full}/messages`, OWNER, { message: 'x' })).statusCode).toBe(409);
     expect((await call('POST', `/admin/tickets/${full}/messages`, STAFF, { message: 'x' })).statusCode).toBe(409);
+    // Writing to a closed request opens it, so it needs a free place too.
+    const done = uuidv7();
+    await db.insert(schema.supportTickets).values({ ...base, id: done, status: 'closed' });
+    expect((await call('POST', `/company/tickets/${done}/messages`, OWNER, { message: 'x' })).statusCode).toBe(409);
+  });
+
+  it('two requests at once cannot both take the last place', async () => {
+    const owner = await userByEmail(OWNER);
+    await db.insert(schema.supportTickets).values(
+      Array.from({ length: MAX_OPEN_TICKETS - 1 }, () => ({ id: uuidv7(), tenantId: alpha, openedBy: owner!.id, kind: 'question' as const, subject: 'S', lastMessageAt: new Date(), lastMessageSide: 'company' as const })),
+    );
+    await call('GET', '/company/tickets', OWNER);
+    const results = await Promise.all(['a', 'b', 'c'].map((subject) => call('POST', '/company/tickets', OWNER, { kind: 'question', subject: `Last ${subject}`, message: 'x' })));
+    expect(results.map((res) => res.statusCode).sort()).toEqual([201, 409, 409]);
+  });
+
+  it('records a company reply without its text', async () => {
+    const ticket = await openTicket();
+    await call('POST', `/company/tickets/${ticket.id}/messages`, OWNER, { message: 'secret words' });
+    const [row] = await actions('support.ticket_replied');
+    expect(row).toMatchObject({ tenantId: alpha, targetId: ticket.id });
+    expect(JSON.stringify(row)).not.toContain('secret words');
   });
 
   it('refuses text that shows nothing, and keeps markup as plain text', async () => {
@@ -416,7 +458,7 @@ describe('requests', () => {
 describe('notices and notifications', () => {
   const publish = (body: object, as = STAFF) =>
     call('POST', '/admin/announcements', as, { level: 'info', title: 'Notice', body: 'Text here', ...body });
-  type Feed = { data: Array<{ kind: string; title: string; unread: boolean }>; meta: { unread: number } };
+  type Feed = { data: Array<{ kind: string; title: string; at: string; unread: boolean }>; meta: { unread: number } };
   const feed = async (as: string) => (await call('GET', '/company/notifications', as)).json<Feed>();
 
   it('a notice for one company never reaches another; one for all reaches both', async () => {
@@ -442,9 +484,23 @@ describe('notices and notifications', () => {
     expect((await feed(OWNER)).data.map((item) => item.kind).sort()).toEqual(['announcement', 'ticket_reply']);
     expect((await feed(RIVAL)).data.map((item) => item.kind)).toEqual(['announcement']);
     await new Promise((resolve) => setTimeout(resolve, 20));
-    expect((await call('POST', '/company/notifications/seen', READER)).statusCode).toBe(204);
+    const until = (await feed(READER)).data[0]!.at;
+    expect((await call('POST', '/company/notifications/seen', READER, { until })).statusCode).toBe(204);
     expect((await feed(READER)).meta.unread).toBe(0);
     expect((await feed(OWNER)).meta.unread).toBe(2);
+    // Published after the list was on the screen: opening that list did not read it.
+    await new Promise((resolve) => setTimeout(resolve, 20));
+    await publish({ title: 'Later' });
+    await call('POST', '/company/notifications/seen', READER, { until });
+    expect((await feed(READER)).data.filter((item) => item.unread).map((item) => item.title)).toEqual(['Later']);
+    // An older screen never takes the time back, and a time ahead of the clock counts as now.
+    await call('POST', '/company/notifications/seen', READER, { until: '2199-01-01T00:00:00.000Z' });
+    await call('POST', '/company/notifications/seen', READER, { until });
+    expect((await feed(READER)).meta.unread).toBe(0);
+    await new Promise((resolve) => setTimeout(resolve, 20));
+    await publish({ title: 'Last' });
+    expect((await feed(READER)).meta.unread).toBe(1);
+    expect((await call('POST', '/company/notifications/seen', READER, {})).statusCode).toBe(400);
   });
 
   it('an answer stays in the list after staff close the request, until the company writes again', async () => {

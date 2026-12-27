@@ -15,10 +15,10 @@ type Tx = Parameters<Parameters<Database['db']['transaction']>[0]>[0];
  * Either way no write is committed after the suspension is. A shared lock, so writes of the same
  * company do not queue behind each other.
  */
-export async function assertTenantActive(tx: Tx, tenantId: string): Promise<void> {
+export async function assertTenantActive(tx: Tx, tenantId: string, lock: 'shared' | 'exclusive' = 'shared'): Promise<void> {
   // MariaDB spells a shared row lock LOCK IN SHARE MODE (it has no FOR SHARE).
   const [rows] = (await tx.execute(
-    sql`SELECT status FROM tenants WHERE id = ${tenantId} LIMIT 1 LOCK IN SHARE MODE`,
+    sql`SELECT status FROM tenants WHERE id = ${tenantId} LIMIT 1 ${lock === 'exclusive' ? sql`FOR UPDATE` : sql`LOCK IN SHARE MODE`}`,
   )) as unknown as [RowDataPacket[]];
   const row = rows[0] as { status?: string } | undefined;
   if (row?.status !== 'active') throw unauthorized('Invalid or expired token');

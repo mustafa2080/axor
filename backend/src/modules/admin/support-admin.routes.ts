@@ -17,7 +17,7 @@ import type { PlatformPermission } from '../authz/permissions.js';
 import { withIdempotency, type Idempotency } from '../idempotency/idempotency.js';
 import { searchText, sent } from '../list-filters.js';
 
-const uuid = z.string().regex(/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i, 'Invalid id');
+const uuid = z.string().toLowerCase().regex(/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i, 'Invalid id');
 const idParams = z.strictObject({ id: uuid });
 const noInput = z.strictObject({});
 /** The place in the list where the next page starts: opaque to the client (ADR-0042). */

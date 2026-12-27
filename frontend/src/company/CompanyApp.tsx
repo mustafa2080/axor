@@ -75,7 +75,11 @@ export function CompanyApp({ user }: { user: SessionUser }) {
         ) : route === 'profile' ? (
           <ProfilePage user={user} />
         ) : route === 'tickets' ? (
-          <TicketsPage id={idOf(hash)} canWrite={user.role !== 'read_only'} />
+          <TicketsPage
+            id={idOf(hash)}
+            canWrite={user.role !== 'read_only'}
+            answeredAt={notifications.items.find((item) => item.kind === 'ticket_reply' && item.id === idOf(hash))?.at}
+          />
         ) : route === 'activity' ? (
           canSeeActivity ? <ActivityPage /> : <NotFoundPage />
         ) : (

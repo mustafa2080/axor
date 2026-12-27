@@ -58,6 +58,8 @@ describe('memberActions', () => {
 
   it('offers a new link, and neither disable nor enable, for an invited user (ADR-0066)', () => {
     const actions = memberActions(owner, member({ status: 'invited' }))
+    // The role is part of the link that is already out: the server answers 409.
+    expect(actions.canChangeRole).toBe(false)
     expect(actions.canDisable).toBe(false)
     expect(actions.canEnable).toBe(false)
     expect(actions.canRenewInvitation).toBe(true)

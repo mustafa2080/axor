@@ -96,7 +96,7 @@ function DayField({ id, label, value, onChange }: { id: string; label: string; v
         id={id}
         type="date"
         min="2000-01-01"
-        max="2999-12-31"
+        max="2199-12-31"
         value={draft}
         onChange={(event) => setDraft(event.target.value)}
         onKeyDown={(event) => {

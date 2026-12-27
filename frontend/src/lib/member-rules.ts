@@ -28,7 +28,8 @@ export function memberActions(
   const none = { canChangeRole: false, canDisable: false, canEnable: false, canRenewInvitation: false }
   if (member.id === actor.id || !canManageMember(actor.role, member.tenantRole)) return none
   return {
-    canChangeRole: true,
+    // المدعو لسه ما دخلش: الدور جزء من الرابط اللي معاه. تتلغي الدعوة وتتبعت واحدة بالدور الجديد.
+    canChangeRole: member.status !== 'invited',
     canDisable: member.status === 'active',
     canEnable: member.status === 'disabled',
     canRenewInvitation: member.status === 'invited',

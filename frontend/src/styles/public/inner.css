@@ -250,6 +250,11 @@
   min-inline-size: 0;
   overflow-x: auto;
 }
+/* حد عرض الجداول بتاع اللوحة. هنا الجدول بعرض الكارت اللي فوقه. */
+.web-compare .table-wrap,
+.web-compare .table {
+  max-inline-size: none;
+}
 .web-compare thead th {
   color: var(--text);
   font: var(--body-1);

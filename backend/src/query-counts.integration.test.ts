@@ -368,7 +368,7 @@ const SPECS: Record<string, Spec> = {
   },
   'POST /api/v1/company/tickets/:id/close': { request: () => ({ as: 'tenantOwner', url: `/company/tickets/${ids.ticket}/close`, payload: {} }) },
   'POST /api/v1/admin/tickets/:id/close': { request: () => ({ as: 'platformOwner', url: `/admin/tickets/${ids.otherTicket}/close`, payload: {} }) },
-  'POST /api/v1/company/notifications/seen': { request: () => ({ as: 'tenantOwner', url: '/company/notifications/seen', payload: {} }) },
+  'POST /api/v1/company/notifications/seen': { request: () => ({ as: 'tenantOwner', url: '/company/notifications/seen', payload: { until: new Date().toISOString() } }) },
   'POST /api/v1/admin/announcements': {
     request: () => ({ as: 'platformOwner', url: '/admin/announcements', payload: { level: 'info', title: 'Maintenance', body: 'Tonight at ten.', days: 2 } }),
   },

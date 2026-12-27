@@ -42,6 +42,7 @@ export const AUDIT_ACTION_LABELS: Record<string, string> = {
   'tenant.created_by_staff': 'إنشاء شركة من المنصة',
   'tenant.owner_invitation_renewed': 'رابط دعوة جديد لصاحب الشركة',
   'support.ticket_opened': 'فتح طلب',
+  'support.ticket_replied': 'رد الشركة على طلب',
   'support.ticket_answered': 'رد المنصة على طلب',
   'support.ticket_closed': 'قفل طلب',
   'announcement.published': 'نشر إعلان',

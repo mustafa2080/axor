@@ -49,7 +49,6 @@ const BODYLESS_WRITES = new Set([
   'post /company/tickets/:id/close',
   'post /admin/tickets/:id/close',
   'post /admin/announcements/:id/end',
-  'post /company/notifications/seen', // one timestamp on the caller's own row
   'post /auth/mfa/setup', // always the signed-in staff member's own authenticator app (ADR-0064)
 ]);
 

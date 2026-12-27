@@ -197,20 +197,22 @@ export function createTenantsAdminRepository(
 
     /**
      * A fresh link for a company owner who has not joined yet. Only for an owner, and only while
-     * invited: staff can never make a link into an account somebody already uses.
+     * invited: staff can never make a link into an account somebody already uses. A company that
+     * already has an owner inside renews its own invitations, so staff cannot take one of those.
      */
     async renewOwnerInvitation(ctx: PlatformScope, tenantId: string, token: InvitationToken): Promise<{ ownerId: string }> {
       return retryOnDeadlock(() =>
         db.transaction(async (tx) => {
           if ((await lockStatus(tx, tenantId)) !== 'active') throw conflict('The company is not active');
           const [owner] = await tx
-            .select({ id: users.id, email: users.email })
+            .select({ id: users.id, email: users.email, status: users.status })
             .from(users)
-            .where(and(eq(users.tenantId, tenantId), eq(users.tenantRole, 'owner'), eq(users.status, 'invited')))
-            .orderBy(asc(users.id))
+            .where(and(eq(users.tenantId, tenantId), eq(users.tenantRole, 'owner'), inArray(users.status, ['active', 'invited'])))
+            // 'active' sorts before 'invited': an owner who is already inside is seen first.
+            .orderBy(asc(users.status), asc(users.id))
             .limit(1)
             .for('update');
-          if (owner === undefined) throw conflict('This company has no owner waiting to join');
+          if (owner?.status !== 'invited') throw conflict('This company has no owner waiting to join');
           await issueToken(tx, { userId: owner.id, purpose: 'invitation', email: owner.email, ...token }, clock());
           await audit(tx, ctx, 'tenant.owner_invitation_renewed', tenantId, { ownerId: owner.id });
           return { ownerId: owner.id };

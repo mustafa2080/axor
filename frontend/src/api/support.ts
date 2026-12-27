@@ -40,7 +40,7 @@ export async function getNotifications(): Promise<{ items: CompanyNotification[]
   const result = await apiPage<CompanyNotification[], { unread?: number } | undefined>('/company/notifications')
   return { items: Array.isArray(result.data) ? result.data : [], unread: result.meta?.unread ?? 0 }
 }
-export const markNotificationsSeen = () => apiVoid('POST', '/company/notifications/seen')
+export const markNotificationsSeen = (until: string) => apiVoid('POST', '/company/notifications/seen', { until })
 
 // ---------- المنصة ----------
 export const listAdminTickets = (filters: TicketFilters, cursor: string | null) => listPage<AdminTicket>('/admin/tickets', { limit: PAGE_SIZE, ...filters, cursor })

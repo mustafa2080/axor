@@ -16,7 +16,7 @@ import { authorize } from '../authz/permissions.js';
 import { requireTenantScope } from '../authz/tenant-scope.js';
 import { searchText, sent } from '../list-filters.js';
 
-const uuid = z.string().regex(/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i, 'Invalid id');
+const uuid = z.string().toLowerCase().regex(/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i, 'Invalid id');
 const idParams = z.strictObject({ id: uuid });
 const listQuery = z.strictObject({
   limit: intParam({ min: 1, max: 100, default: 50 }),
@@ -103,7 +103,10 @@ export function membersRoutes(
     // The link is in this answer and nowhere else: only its digest is stored (ADR-0066). No
     // Idempotency-Key here: a stored answer would keep a working link in the database, and a repeat
     // is already harmless (the address is taken, and the link can be renewed).
-    app.post('/members/invitations', async (request, reply) => {
+    // A taken address answers 409, which tells the inviter that it has an account somewhere: few enough
+    // tries in an hour that a list of addresses cannot be checked this way.
+    const inviteLimit = { config: { rateLimit: { max: () => perInstance(30), timeWindow: '1 hour' } } };
+    app.post('/members/invitations', inviteLimit, async (request, reply) => {
       const { scope, role } = actorOf(request, 'users:invite');
       const body = parseInput(inviteBody, request.body);
       const { stored, link } = createInvitationLink(webOrigin);

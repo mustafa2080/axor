@@ -16,9 +16,11 @@ import { requireTenantScope } from '../authz/tenant-scope.js';
 import { withIdempotency, type Idempotency } from '../idempotency/idempotency.js';
 import { searchText, sent } from '../list-filters.js';
 
-const uuid = z.string().regex(/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i, 'Invalid id');
+const uuid = z.string().toLowerCase().regex(/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i, 'Invalid id');
 const idParams = z.strictObject({ id: uuid });
 const noInput = z.strictObject({});
+/** The `at` of the newest notification on the screen. */
+const seenBody = z.strictObject({ until: z.iso.datetime() });
 /** The place in the list where the next page starts: opaque to the client (ADR-0042). */
 const cursor = z.string().min(1).max(200).optional();
 const ticketsCursorQuery = z.strictObject({
@@ -103,7 +105,7 @@ export function supportRoutes(auth: AuthService, support: SupportRepository, ide
       const body = parseInput(replyBody, request.body);
       return withIdempotency(idempotency, request, reply, scope.actorUserId, async () => ({
         status: 201,
-        body: ok(await support.reply(scope, id, body.message)),
+        body: ok(await support.reply(scope, id, body.message, request.id)),
       }));
     });
 
@@ -123,7 +125,8 @@ export function supportRoutes(auth: AuthService, support: SupportRepository, ide
     // Changes only the caller's own account row, so reading is enough (a read-only member too).
     app.post('/company/notifications/seen', async (request, reply) => {
       const scope = scopeOf(request, 'support:read');
-      await support.markNotificationsSeen(scope);
+      const { until } = parseInput(seenBody, request.body);
+      await support.markNotificationsSeen(scope, new Date(until));
       return reply.code(204).send();
     });
   };

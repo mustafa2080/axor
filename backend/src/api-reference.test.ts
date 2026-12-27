@@ -84,7 +84,7 @@ const NOTES: Record<string, string> = {
   'POST /api/v1/company/tickets/:id/messages': 'رد من الشركة. بيرجّع الطلب مفتوح حتى لو كان مقفول. بيقبل `Idempotency-Key`.',
   'POST /api/v1/company/tickets/:id/close': 'قفل الطلب من ناحية الشركة.',
   'GET /api/v1/company/notifications': 'آخر 20 إشعار: إعلانات المنصة والطلبات اللي اترد عليها، و`meta.unread` عدد الجديد.',
-  'POST /api/v1/company/notifications/seen': 'المستخدم فتح الإشعارات: كل اللي قبل دلوقتي بقى مقروء.',
+  'POST /api/v1/company/notifications/seen': 'المستخدم فتح الإشعارات: كل اللي لحد `until` (وقت أحدث إشعار اتعرض) بقى مقروء.',
   'GET /api/v1/admin/tickets': 'طلبات كل الشركات. بحث في العنوان واسم الشركة `q`، وفلاتر `status` و`kind`. `status=open` الأقدم انتظاراً أولاً، غير كده الأحدث أولاً (ترقيم بالـ `cursor`).',
   'GET /api/v1/admin/tickets/waiting': 'عدد الطلبات المستنية رد، للرقم اللي جنب القايمة.',
   'GET /api/v1/admin/tickets/:id': 'طلب واحد بكل رسايله واسم الشركة.',

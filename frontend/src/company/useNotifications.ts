@@ -32,11 +32,14 @@ export function useNotifications(trigger: string): Notifications {
       document.removeEventListener('visibilitychange', onVisible)
     }
   }, [trigger])
+  // المقروء لحد أحدث إشعار اتعرض، مش لحد دلوقتي: إعلان اتنشر بعد ما القايمة اتقرت لسه محدش شافه.
+  const until = state.items[0]?.at
   const markSeen = useCallback(() => {
-    markNotificationsSeen().then(
-      () => setState((current) => ({ ...current, unread: 0 })),
+    if (until === undefined) return
+    markNotificationsSeen(until).then(
+      () => setState((current) => ({ ...current, unread: current.items.filter((item) => item.unread && item.at > until).length })),
       () => undefined,
     )
-  }, [])
+  }, [until])
   return { ...state, markSeen }
 }

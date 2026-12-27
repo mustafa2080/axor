@@ -1,4 +1,4 @@
-import { useMemo, useState } from 'react'
+import { useEffect, useMemo, useRef, useState } from 'react'
 import type { FormEvent } from 'react'
 import { closeTicket, getTicket, listTickets, openTicket, replyToTicket } from '../api/support.ts'
 import type { TicketKind } from '../api/support.ts'
@@ -77,8 +77,15 @@ function NewTicketModal({ hrefOf, onClose }: { hrefOf: (ticket: { id: string }) 
   )
 }
 
-function OneTicket({ id, backHref, canWrite }: { id: string; backHref: string; canWrite: boolean }) {
+function OneTicket({ id, answeredAt, backHref, canWrite }: { id: string; answeredAt: string | undefined; backHref: string; canWrite: boolean }) {
   const { state, retry, reload } = useLoad(id, () => getTicket(id))
+  // الجرس عرف برد جديد والطلب مفتوح قدامه: المحادثة بتتحدّث، واللي بيكتبه بيفضل مكانه.
+  const shown = useRef(answeredAt)
+  useEffect(() => {
+    if (shown.current === answeredAt) return
+    shown.current = answeredAt
+    void reload()
+  }, [answeredAt, reload])
   return (
     <LoadGate state={state} retry={retry}>
       {(ticket) => (
@@ -103,10 +110,10 @@ function OneTicket({ id, backHref, canWrite }: { id: string; backHref: string; c
 }
 
 /** طلبات الشركة لفريق AXOR: سؤال، مشكلة، تجديد، أو ترقية. دور القراءة بيشوف من غير ما يكتب. */
-export function TicketsPage({ id, canWrite }: { id: string | null; canWrite: boolean }) {
+export function TicketsPage({ id, canWrite, answeredAt }: { id: string | null; canWrite: boolean; answeredAt?: string | undefined }) {
   const view = useTicketFilters('all')
   const [creating, setCreating] = useState(false)
-  if (id !== null) return <OneTicket key={id} id={id} backHref={view.listHref} canWrite={canWrite} />
+  if (id !== null) return <OneTicket key={id} id={id} answeredAt={answeredAt} backHref={view.listHref} canWrite={canWrite} />
   const button = canWrite ? (
     <button type="button" className="btn btn-primary" onClick={() => setCreating(true)}>
       طلب جديد

@@ -16,7 +16,7 @@ export const byCode: Parse = (raw) => (/^[a-z0-9][a-z0-9_.-]{0,99}$/i.test(raw) 
 export const byId: Parse = (raw) => (/^[0-9a-f]{8}(-[0-9a-f]{4}){3}-[0-9a-f]{12}$/i.test(raw) ? raw.toLowerCase() : null)
 /** يوم حقيقي بصيغة YYYY-MM-DD. السنين الأقل من 2000 هي سنة لسه بتتكتب (0002، 0020، 0202). */
 export const byDay: Parse = (raw) => {
-  if (!/^2\d{3}-\d{2}-\d{2}$/.test(raw)) return null
+  if (!/^2[01]\d{2}-\d{2}-\d{2}$/.test(raw)) return null
   const at = new Date(`${raw}T00:00:00Z`)
   return !Number.isNaN(at.getTime()) && at.toISOString().slice(0, 10) === raw ? raw : null
 }

@@ -329,6 +329,9 @@ export function createMembersRepository(db: Database['db'], clock: () => Date = 
             throw forbidden();
           }
           if (target.tenantRole === newRole) return target;
+          // The link is already in somebody's hands and takes its role from this row: raising the role
+          // here would raise what the old link gives.
+          if (target.status === 'invited') throw conflict('This person has not joined yet: cancel the invitation and send one with the new role');
           if (target.tenantRole === 'owner' && target.status === 'active' && activeOwners <= 1) {
             throw conflict(LAST_OWNER_MESSAGE);
           }
