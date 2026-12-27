@@ -257,6 +257,7 @@
     display: block;
   }
   .table td:not(.cell-actions, .num),
+  .table .status,
   .table .value-date {
     white-space: normal;
   }

@@ -682,19 +682,24 @@ describe('AXOR journeys in a real browser', { skip: skipReason }, () => {
   })
 
   it('dashboard: on a tablet and a small laptop no table hides its last column, where the row buttons are', async () => {
-    const visitor = await newVisitor(browser)
-    const { page } = visitor
-    await signIn(page, staff.email, staff.password)
-    for (const hash of ['#/subscriptions', '#/tenants', '#/renewals', '#/audit', '#/staff', '#/tickets']) {
-      await go(page, hash)
-      await page.waitForSelector('main .table-wrap, main .empty')
-      for (const width of [768, 1024]) {
-        await page.setViewportSize({ width, height: 900 })
-        const hidden = await page.evaluate(() => [...document.querySelectorAll('.table-wrap')].map((wrap) => wrap.scrollWidth - wrap.clientWidth))
-        assert.deepEqual(hidden.filter((pixels) => pixels > 1), [], `${hash} at ${width}`)
+    for (const [user, hashes] of [
+      [staff, ['#/subscriptions', '#/tenants', '#/renewals', '#/audit', '#/staff', '#/tickets']],
+      [company, ['#/activity', '#/members']],
+    ]) {
+      const visitor = await newVisitor(browser)
+      const { page } = visitor
+      await signIn(page, user.email, user.password)
+      for (const hash of hashes) {
+        await go(page, hash)
+        await page.waitForSelector('main .table-wrap, main .empty')
+        for (const width of [768, 1024]) {
+          await page.setViewportSize({ width, height: 900 })
+          const hidden = await page.evaluate(() => [...document.querySelectorAll('.table-wrap')].map((wrap) => wrap.scrollWidth - wrap.clientWidth))
+          assert.deepEqual(hidden.filter((pixels) => pixels > 1), [], `${hash} at ${width}`)
+        }
       }
+      await finish(visitor)
     }
-    await finish(visitor)
   })
 
   it('dashboard: the owner creates a staff user, changes the role and exports CSV; a support user is read-only and the API refuses when forced; disabling signs the user out', async () => {
