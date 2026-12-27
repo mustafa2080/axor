@@ -11,7 +11,7 @@ import type { AuthService } from '../auth/auth.service.js';
 import { requirePlatformScope } from '../../domain/platform-scope.js';
 import { dayRange, instantsOf, sent } from '../list-filters.js';
 
-const uuid = z.string().regex(/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i, 'Invalid id');
+const uuid = z.string().toLowerCase().regex(/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i, 'Invalid id');
 const listQuery = z.strictObject({
   action: z
     .string()

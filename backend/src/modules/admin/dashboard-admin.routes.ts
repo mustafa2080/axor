@@ -41,7 +41,7 @@ export interface PlatformSettingsView {
   trials: { source: 'plan_version' };
 }
 
-const uuid = z.string().regex(/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i, 'Invalid id');
+const uuid = z.string().toLowerCase().regex(/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i, 'Invalid id');
 const idParams = z.strictObject({ id: uuid });
 const noQuery = z.strictObject({});
 const cursor = z.string().min(1).max(200).optional();

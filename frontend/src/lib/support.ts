@@ -57,7 +57,8 @@ export function invitationError(error: unknown): string {
     if (error.code === 'PLAN_LIMIT_REACHED') return 'باقتك وصلت لأقصى عدد مستخدمين. عطّل عضو أو اسحب دعوة، أو رقّي الباقة.'
     if (error.code === 'CONFLICT') {
       if (error.message.includes('unanswered')) return 'عندك دعوات كتير لسه ما اتقبلتش. اسحب منها الأول.'
-      if (error.message.includes('already joined') || error.message.includes('no owner waiting')) return 'الشخص ده انضم خلاص. حدّث الصفحة.'
+      if (error.message.includes('already joined')) return 'الشخص ده انضم خلاص. حدّث الصفحة.'
+      if (error.message.includes('no owner waiting')) return 'الشركة ليها مالك دخل خلاص، وهو اللي بيجدّد الدعوات. حدّث الصفحة.'
       if (error.message.includes('not active')) return 'الشركة مش نشطة.'
       return 'البريد ده ما ينفعش يتدعى. اكتب بريد تاني.'
     }

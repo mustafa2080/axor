@@ -45,6 +45,7 @@ describe('invitations', () => {
 
   it('explains the known refusals in Arabic', () => {
     expect(invitationError(new ApiError(409, 'PLAN_LIMIT_REACHED', 'x'))).toContain('باقتك')
+    expect(invitationError(conflict('This company has no owner waiting to join'))).toContain('مالك دخل خلاص')
     expect(ticketError(conflict('Too many open requests'))).toContain('20')
     expect(ticketError(new ApiError(500, 'INTERNAL', 'boom'))).not.toContain('boom')
   })

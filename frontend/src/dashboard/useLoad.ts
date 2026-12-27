@@ -14,12 +14,13 @@ const REMEMBERED = 20
 /**
  * قراءة واحدة بحالاتها (تحميل، خطأ، جاهز). `key` بيعرّف الطلب: لما يتغيّر بنحمّل من جديد، ورد طلب قديم
  * ما بيكتبش فوق الجديد. `reload` بيعيد القراءة من غير ما يمسح المعروض (بعد عملية كتابة)، و`retry` بيرجّع
- * لحالة التحميل (زرار «إعادة المحاولة»).
+ * لحالة التحميل (زرار «إعادة المحاولة»). `reload(true)` = تحديث محدش طلبه: لو فشل، المعروض بيفضل زي ما هو
+ * (واللي بيتكتب جواه ما بيضيعش).
  *
  * الرجوع لمفتاح اتقرا قبل كده (صفحة سابقة، فلتر اتشال) بيعرض نسخته فوراً ويحدّثها من الخادم في الخلفية
  * (`refreshing`). النسخ دي عايشة مع الشاشة المفتوحة بس، وبتتنسي كلها مع `reload`: الكتابة ممكن تكون غيّرت أي صفحة.
  */
-export function useLoad<T>(key: string, load: () => Promise<T>): { state: LoadState<T>; reload: () => Promise<void>; retry: () => void; refreshing: boolean } {
+export function useLoad<T>(key: string, load: () => Promise<T>): { state: LoadState<T>; reload: (quiet?: boolean) => Promise<void>; retry: () => void; refreshing: boolean } {
   const [slot, setSlot] = useState<Slot<T>>({ key, state: { status: 'loading' } })
   const [seen, setSeen] = useState<ReadonlyMap<string, T>>(new Map())
   const [refreshing, setRefreshing] = useState(false)
@@ -31,7 +32,7 @@ export function useLoad<T>(key: string, load: () => Promise<T>): { state: LoadSt
     current.current = { key, load }
   })
 
-  const read = useCallback(async (forget: boolean) => {
+  const read = useCallback(async (forget: boolean, quiet = false) => {
     const ticket = (latest.current += 1)
     const { key, load } = current.current
     let state: LoadState<T>
@@ -41,8 +42,9 @@ export function useLoad<T>(key: string, load: () => Promise<T>): { state: LoadSt
       state = { status: 'error', message: errorMessage(error) }
     }
     if (latest.current !== ticket) return
-    setSlot({ key, state })
     setRefreshing(false)
+    if (quiet && state.status === 'error') return
+    setSlot({ key, state })
     setSeen((before) => {
       const kept = [...(forget ? [] : before)].filter(([name]) => name !== key)
       return new Map(state.status === 'ready' ? [...kept, [key, state.data] as const].slice(-REMEMBERED) : kept)
@@ -56,9 +58,9 @@ export function useLoad<T>(key: string, load: () => Promise<T>): { state: LoadSt
     }
   }, [read, key])
 
-  const reload = useCallback(() => {
+  const reload = useCallback((quiet = false) => {
     setRefreshing(true)
-    return read(true)
+    return read(true, quiet)
   }, [read])
   const retry = useCallback(() => {
     setSlot({ key: current.current.key, state: { status: 'loading' } })

@@ -84,7 +84,7 @@ function OneTicket({ id, answeredAt, backHref, canWrite }: { id: string; answere
   useEffect(() => {
     if (shown.current === answeredAt) return
     shown.current = answeredAt
-    void reload()
+    void reload(true)
   }, [answeredAt, reload])
   return (
     <LoadGate state={state} retry={retry}>

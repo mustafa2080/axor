@@ -87,6 +87,10 @@ function retryAfterSeconds(error: ApiError): number | null {
   return typeof value === 'number' ? value : null
 }
 
+/** «30 ثانية»، وفوق دقيقتين بالدقايق: حد الدعوات بالساعة، و«3500 ثانية» محدش بيحسبها. */
+const waitPhrase = (seconds: number): string =>
+  seconds > 120 ? countPhrase(Math.ceil(seconds / 60), NOUNS.minute) : countPhrase(seconds, NOUNS.second)
+
 /**
  * retrySafe: العملية دي بتتبعت بمفتاح Idempotency-Key وبيتعاد نفسه في كل محاولة (ADR-0026)،
  * فلو الخادم قال إن نتيجتها مجهولة (504) المستخدم يقدر يضغط تاني من غير ما تتنفّذ مرتين.
@@ -110,14 +114,14 @@ export function errorMessage(
       const seconds = retryAfterSeconds(error)
       return seconds === null
         ? 'محاولات كتير. استنى شوية وجرّب تاني.'
-        : `محاولات كتير. جرّب تاني بعد ${countPhrase(seconds, NOUNS.second)}.`
+        : `محاولات كتير. جرّب تاني بعد ${waitPhrase(seconds)}.`
     }
     case 'SERVICE_BUSY': {
       // الخادم مشغول ومفيش حاجة اتنفّذت نص تنفيذ (ADR-0019)، فالإعادة آمنة لأي عملية.
       const seconds = retryAfterSeconds(error)
       return seconds === null
         ? 'الخدمة مشغولة دلوقتي. جرّب تاني بعد شوية.'
-        : `الخدمة مشغولة دلوقتي. جرّب تاني بعد ${countPhrase(seconds, NOUNS.second)}.`
+        : `الخدمة مشغولة دلوقتي. جرّب تاني بعد ${waitPhrase(seconds)}.`
     }
     case 'SERVICE_UNAVAILABLE':
       // قاعدة البيانات مش متاحة لحظياً (ADR-0043). مع Retry-After الإعادة آمنة؛ من غيره (كتابة اتقطعت

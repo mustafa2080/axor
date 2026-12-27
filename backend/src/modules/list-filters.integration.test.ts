@@ -258,6 +258,13 @@ describe('a system given to a company by staff', () => {
     expect(await list('/subscriptions', OWNER, 'status')).toHaveLength(2);
     expect(await list(`/admin/audit-logs?tenantId=${delta}&action=subscription.activated`, STAFF, 'actorEmail')).toEqual([STAFF]);
   });
+  it('stores the company id in one form, however the address was typed', async () => {
+    const id = uuidv7();
+    await db.insert(schema.tenants).values({ id, name: 'Casework' });
+    expect((await call('POST', path(id.toUpperCase()), STAFF, body)).statusCode).toBe(201);
+    const page = (await call('GET', '/admin/tenants?q=casework', STAFF)).json<{ data: Array<{ id: string; plans: unknown[] }> }>();
+    expect(page.data.map((row) => [row.id, row.plans.length])).toEqual([[id, 1]]);
+  });
   it.each([
     ['a company that has the system already', nile, body, 409],
     ['a closed company', closedCompany, body, 409],

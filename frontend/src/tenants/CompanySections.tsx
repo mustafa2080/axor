@@ -15,6 +15,7 @@ import { MISSING, activityLabel } from '../lib/dashboard.ts'
 import { errorMessage, memberStatusLabel, subscriptionStatusLabel, tenantRoleLabel } from '../lib/labels.ts'
 import { renewOwnerInvitation } from '../api/tenants.ts'
 import { InvitationLinkModal } from '../company/InviteMember.tsx'
+import { invitationError } from '../lib/support.ts'
 import { useSubmit } from '../lib/useSubmit.ts'
 import { useCursorTrail } from '../lib/useCursorTrail.ts'
 
@@ -196,7 +197,7 @@ export function StaffNoteSection({ company, manage, onSaved }: { company: AdminC
 export function MembersSection({ companyId, manage }: { companyId: string; manage: boolean }) {
   const pages = useCursorTrail()
   const { state, retry, refreshing } = useLoad(`${companyId}|${pages.cursor ?? ''}`, () => listCompanyMembers(companyId, pages.cursor))
-  const { busy, error, run } = useSubmit()
+  const { busy, error, run } = useSubmit({ explain: invitationError })
   const [link, setLink] = useState<{ email: string; link: string; expiresAt: string } | null>(null)
   // صاحب الشركة اللي لسه ما قبلش الدعوة: مفيش حد جوه الشركة يبعتله رابط، فالمنصة هي اللي بتجدّده (ADR-0066).
   // شركة ليها مالك دخل خلاص بتجدّد دعواتها بنفسها (الخادم بيرفض 409).

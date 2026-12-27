@@ -106,5 +106,6 @@ describe('errorMessage (timeouts and busy service, ADR-0019 / ADR-0020 / ADR-002
   it('the rate-limit message still reads the wait from details', () => {
     const error = new ApiError(429, 'TOO_MANY_REQUESTS', 'x', { retryAfterSeconds: 30 })
     expect(errorMessage(error)).toContain('30 ثانية')
+    expect(errorMessage(new ApiError(429, 'TOO_MANY_REQUESTS', 'x', { retryAfterSeconds: 3500 }))).toContain('59 دقيقة')
   })
 })

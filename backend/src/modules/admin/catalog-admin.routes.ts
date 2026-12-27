@@ -21,7 +21,7 @@ import { requirePlatformScope } from '../../domain/platform-scope.js';
 import { type Idempotency, withIdempotency } from '../idempotency/idempotency.js';
 
 const code = z.string().regex(/^[a-z0-9][a-z0-9_-]{0,49}$/, 'Use lowercase letters, digits, - or _');
-const uuid = z.string().regex(/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i, 'Invalid id');
+const uuid = z.string().toLowerCase().regex(/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i, 'Invalid id');
 const name = z
   .string()
   .trim()

@@ -14,7 +14,7 @@ import type { AuthService } from '../auth/auth.service.js';
 import { hashPassword } from '../auth/password.js';
 import { checkPasswordPolicy, type PasswordIssue } from '../auth/password-policy.js';
 
-const uuid = z.string().regex(/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i, 'Invalid id');
+const uuid = z.string().toLowerCase().regex(/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i, 'Invalid id');
 const idParams = z.strictObject({ id: uuid });
 const noQuery = z.strictObject({});
 // Every change here needs the owner's own password again (step-up, ADR-0034): handing out or
