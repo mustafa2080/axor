@@ -131,6 +131,63 @@ describe('failures around the site, in a real browser', { skip: skipReason }, ()
     await context.close()
   })
 
+  it('renewals that did not load are an error on the staff overview, never "0 subscriptions"', async () => {
+    const { context, page } = await newVisitor(browser)
+    await signIn(page, staff.email, staff.password)
+    // The test data has no subscription, and then the page rightly asks for no list: say there is one.
+    await page.route(`${origin}/api/v1/admin/dashboard`, async (route) => {
+      const response = await route.fetch()
+      const answer = await response.json()
+      Object.assign(answer.data.renewals, { within7: 1, within14: 1, within30: 1 })
+      await route.fulfill({ response, json: answer })
+    })
+    const renewals = /\/api\/v1\/admin\/renewals\?/
+    await page.route(renewals, badGateway)
+    await page.goto('about:blank')
+    await page.goto(urlOf('#/overview'))
+    const retry = page.locator('main .load-error button:has-text("إعادة المحاولة")')
+    await retry.first().waitFor()
+    await page.unroute(renewals)
+    while ((await retry.count()) > 0) await retry.first().click()
+    await page.waitForFunction(() => document.querySelector('main [role="alert"], main .loading') === null)
+    await context.close()
+  })
+
+  it('a world page whose catalogue failed can be tried again in place', async () => {
+    const { context, page } = await newVisitor(browser)
+    const catalog = `${origin}/api/v1/catalog/**`
+    await page.route(catalog, badGateway)
+    for (const [path, ready] of [['/world/business/logistics', '#world-arrival dl'], ['/world/business/owner', '#world-room:not(:has([role="alert"]))']]) {
+      await page.goto(urlOf(path))
+      await page.waitForSelector('.web-failed [role="alert"]')
+      await page.unroute(catalog)
+      await page.click('.web-failed button:has-text("إعادة المحاولة")')
+      await page.waitForSelector(ready)
+      await page.route(catalog, badGateway)
+    }
+    await context.close()
+  })
+
+  it('the longest name without a space never makes a phone page wider than the screen', async () => {
+    const { context, page } = await owner()
+    await page.setViewportSize({ width: 360, height: 800 })
+    await page.route(/\/api\/v1\/(catalog|company)\//, async (route) => {
+      const response = await route.fetch()
+      const body = (await response.text()).replace(/"name":"[^"]*"/g, `"name":"${'طويل'.repeat(50)}"`)
+      await route.fulfill({ response, body })
+    })
+    const wide = []
+    for (const target of ['#/profile', '#/start', '/', '/plans', '/systems', '/systems/stark']) {
+      await page.goto('about:blank')
+      await page.goto(urlOf(target))
+      await page.waitForFunction(() => document.body.innerText.includes('طويلطويل'))
+      const extra = await page.evaluate(() => document.documentElement.scrollWidth - window.innerWidth)
+      if (extra > 0) wide.push(`${target} by ${extra}px`)
+    }
+    assert.deepEqual(wide, [])
+    await context.close()
+  })
+
   it('a form pressed three times at once is sent once, and strange text comes back as it was typed', async () => {
     const { context, page } = await owner()
     const subject = '\u202Eمقلوب <b>x</b> 😀 {{y}} ${z}'
