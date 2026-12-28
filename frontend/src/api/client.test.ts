@@ -2,8 +2,10 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import {
   api,
+  apiDownload,
   ApiError,
   apiPage,
+  logout,
   MAX_AUTO_RETRIES,
   MAX_AUTO_RETRY_WAIT_SECONDS,
   parseRetryAfter,
@@ -44,6 +46,49 @@ afterEach(() => {
 
 const headersOf = (call: number) =>
   (fetchMock.mock.calls[call]?.[1]?.headers ?? {}) as Record<string, string>
+
+describe('رد 200 مش مفهوم', () => {
+  it.each([
+    ['صفحة HTML (شبكة فندق)', () => new Response('<html>Sign in</html>', { status: 200, headers: { 'content-type': 'text/html' } })],
+    ['كائن فاضي', () => json(200, {})],
+    ['data = null', () => json(200, { data: null })],
+  ])('%s = خطأ واضح، مش بيانات ناقصة توقّع الشاشة', async (_name, answer) => {
+    fetchMock.mockImplementation(async () => answer())
+    await expect(api('GET', '/x')).rejects.toMatchObject({ name: 'ApiError', code: 'BAD_RESPONSE' })
+    await expect(apiPage('/x')).rejects.toMatchObject({ name: 'ApiError', code: 'BAD_RESPONSE' })
+  })
+})
+
+describe('تنزيل ملف', () => {
+  const file = (type: string) => new Response('a,b', { status: 200, headers: { 'content-type': type } })
+
+  it('بيقبل ملف CSV بس: أي صفحة أو JSON مكانه خطأ، مش ملف تقرير مغلوط على جهاز المستخدم', async () => {
+    fetchMock.mockResolvedValueOnce(file('text/csv; charset=utf-8'))
+    await expect(apiDownload('/x.csv')).resolves.toMatchObject({ total: null, truncated: false })
+    for (const type of ['text/html', 'application/json']) {
+      fetchMock.mockResolvedValueOnce(file(type))
+      await expect(apiDownload('/x.csv')).rejects.toMatchObject({ code: 'BAD_RESPONSE' })
+    }
+  })
+
+  it('النت قطع في نص الملف = رسالة اتصال', async () => {
+    const half = file('text/csv')
+    vi.spyOn(half, 'blob').mockRejectedValue(new TypeError('network error'))
+    fetchMock.mockResolvedValueOnce(half)
+    await expect(apiDownload('/x.csv')).rejects.toMatchObject({ code: 'NETWORK_ERROR' })
+  })
+})
+
+describe('الخروج', () => {
+  it('لو الخادم ما ردّش بيرمي خطأ، عشان الشاشة ما تقولش «خرجت» والجلسة لسه مفتوحة', async () => {
+    fetchMock.mockResolvedValueOnce(new Response(null, { status: 204 }))
+    await expect(logout()).resolves.toBeUndefined()
+    fetchMock.mockResolvedValueOnce(json(502, null))
+    await expect(logout()).rejects.toMatchObject({ status: 502 })
+    fetchMock.mockResolvedValueOnce(new Response('<html>Sign in</html>', { status: 200 }))
+    await expect(logout()).rejects.toMatchObject({ code: 'BAD_RESPONSE' })
+  })
+})
 
 describe('parseRetryAfter', () => {
   it('بيقرا الثواني الرقمية بس', () => {

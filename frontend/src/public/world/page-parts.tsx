@@ -13,6 +13,7 @@ import { plansOf, systemOf } from './world-helpers.ts'
 export interface PageProps {
   content: WorldContent
   catalog: CatalogState
+  reloadCatalog: () => void
   guide: GuideControl
 }
 

@@ -4,10 +4,15 @@ import type { MfaChallenge, SessionUser } from '../api/client.ts'
 export type AuthState =
   | { status: 'loading' }
   | { status: 'anonymous' }
-  | { status: 'authenticated'; user: SessionUser }
+  /** ما قدرناش نسأل الخادم مين صاحب الجلسة (نت أو خادم واقع). مش معناها إنه خرج. */
+  | { status: 'unreachable' }
+  /** `signOutError`: آخر محاولة خروج فشلت، فالجلسة لسه مفتوحة. */
+  | { status: 'authenticated'; user: SessionUser; signOutError?: string | undefined }
 
 export interface AuthContextValue {
   state: AuthState
+  /** بيسأل الخادم تاني عن الجلسة بعد `unreachable`. */
+  reconnect: () => void
   /** بيرجّع null لو الجلسة اتفتحت، أو تذكرة لو لسه ناقص كود التحقق بخطوتين (`completeMfa`). */
   signIn: (email: string, password: string) => Promise<MfaChallenge | null>
   completeMfa: (mfaToken: string, code: string) => Promise<void>

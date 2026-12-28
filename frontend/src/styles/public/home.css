@@ -89,7 +89,7 @@
   inset-inline-end: var(--space-0);
   justify-items: stretch;
   gap: var(--space-75);
-  inline-size: 8rem;
+  inline-size: 9rem;
   block-size: 6.25rem;
   padding: var(--space-100);
   border-radius: var(--radius-md);
@@ -141,7 +141,11 @@
 .web-hero-holo-rows > li[data-open='false'] {
   color: var(--muted);
 }
+/* المربع مقاسه ثابت: الاسم سطر واحد، والأطول من مكانه بينتهي بنقط بدل ما الكلمة تتقسم. */
 .web-hero-holo-name {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
   color: var(--text);
   font: var(--body-4);
 }

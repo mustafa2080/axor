@@ -109,10 +109,22 @@ async function rawRequest(
       parseRetryAfter(response.headers.get('retry-after')),
     )
   }
+  // 202 بس اللي ممكن ييجي من غير محتوى. غيره من غير JSON مش من الخادم بتاعنا (صفحة شبكة فندق)، والعملية ما اتنفذتش.
+  if (payload === null && response.status !== 202) throw badResponse()
   return payload
 }
 
-const unwrap = <T>(payload: unknown): T => (payload as { data: T }).data
+const badResponse = () => new ApiError(200, 'BAD_RESPONSE', 'رد غير مفهوم')
+
+/**
+ * الرد 200 من غير `data` مش من الخادم بتاعنا (صفحة شبكة فندق، بروكسي) أو من إصدار تاني: خطأ ليه رسالة وإعادة
+ * محاولة زي غيره. من غير الفحص ده الشاشة كانت بترسم بيانات مش موجودة وتقع كلها.
+ */
+function unwrap<T>(payload: unknown): T {
+  const data = (payload as { data?: T } | null | undefined)?.data
+  if (data === undefined || data === null) throw badResponse()
+  return data
+}
 
 /** كلمة السر صح: يا جلسة جاهزة، يا تذكرة لخطوة الكود لموظف المنصة اللي مفعّل التحقق بخطوتين (ADR-0064). */
 export async function login(email: string, password: string): Promise<Session | MfaChallenge> {
@@ -201,12 +213,10 @@ export function refreshSession(): Promise<Session | null> {
   return refreshing
 }
 
+/** لو الطلب فشل، كوكي الجلسة لسه شغّال على الجهاز ده: الخطأ بيطلع عشان المستخدم ما يفتكرش إنه خرج. */
 export async function logout(): Promise<void> {
-  try {
-    await rawRequest('POST', '/auth/logout')
-  } finally {
-    accessToken = null
-  }
+  await rawRequest('POST', '/auth/logout')
+  accessToken = null
 }
 
 /** تعديل اسم الشخص لنفسه (PATCH /auth/me). null بيمسح الاسم. بيرجع بيانات المستخدم المحدّثة. */
@@ -302,8 +312,9 @@ export async function api<T>(
 
 /** طلب قراءة موثّق بيرجّع `data` و`meta` مع بعض (القوائم اللي بتتقلّب بمؤشر `nextCursor`). */
 export async function apiPage<T, M>(path: string): Promise<{ data: T; meta: M }> {
-  const payload = (await authed('GET', path, undefined, {})) as { data: T; meta: M }
-  return { data: payload.data, meta: payload.meta }
+  const payload = await authed('GET', path, undefined, {})
+  const data = unwrap<T>(payload)
+  return { data, meta: (payload as { meta: M }).meta }
 }
 
 export interface DownloadedFile {
@@ -334,9 +345,14 @@ async function rawDownload(path: string): Promise<DownloadedFile> {
       parseRetryAfter(response.headers.get('retry-after')),
     )
   }
+  // صفحة شبكة فندق بترد 200 برضه: من غير الفحص ده كانت بتنزل للمستخدم على إنها ملف التقرير.
+  if (response.headers.get('content-type')?.startsWith('text/csv') !== true) throw badResponse()
+  const blob = await response.blob().catch(() => {
+    throw new ApiError(0, 'NETWORK_ERROR', 'تعذّر الاتصال')
+  })
   const total = Number(response.headers.get('x-export-total') ?? '')
   return {
-    blob: await response.blob(),
+    blob,
     total: response.headers.get('x-export-total') !== null && Number.isInteger(total) && total >= 0 ? total : null,
     truncated: response.headers.get('x-export-truncated') === 'true',
   }

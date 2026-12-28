@@ -43,8 +43,11 @@ export function useLoad<T>(key: string, load: () => Promise<T>): { state: LoadSt
     }
     if (latest.current !== ticket) return
     setRefreshing(false)
-    if (quiet && state.status === 'error') return
-    setSlot({ key, state })
+    // الفشل الصامت بس لو فيه حاجة معروضة. لو التحديث جه والشاشة لسه بتحمّل، هو اللي حل محل القراءة الأولى،
+    // فالخطأ لازم يظهر: من غير كده الشاشة كانت بتفضل «جاري التحميل» للأبد.
+    const failedQuietly = quiet && state.status === 'error'
+    setSlot((shown) => (failedQuietly && shown.key === key && shown.state.status === 'ready' ? shown : { key, state }))
+    if (failedQuietly) return
     setSeen((before) => {
       const kept = [...(forget ? [] : before)].filter(([name]) => name !== key)
       return new Map(state.status === 'ready' ? [...kept, [key, state.data] as const].slice(-REMEMBERED) : kept)

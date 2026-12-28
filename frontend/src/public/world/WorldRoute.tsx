@@ -1,5 +1,6 @@
 import { Suspense, createElement, lazy } from 'react'
 import { Loading } from '../../components/ui.tsx'
+import { loadPart } from '../../lib/load-part.ts'
 import { registeredWorldPage } from './world-registry.ts'
 import type { WorldPageProps } from './world-registry.ts'
 
@@ -10,7 +11,7 @@ import type { WorldPageProps } from './world-registry.ts'
 // Suspense. في المتصفح لو الزائر فتح عالم مباشرة، `site-main.tsx` بيحمّل الـ chunk ويسجّله قبل الـ hydration
 // (من غير وميض ولا خطأ تطابق)، وفي التنقل من صفحة تانية الصفحة lazy وبيظهر هيكل التحميل للحظة.
 
-const LazyWorldPage = lazy(() => import('./WorldPage.tsx'))
+const LazyWorldPage = lazy(() => loadPart(() => import('./WorldPage.tsx')))
 
 export function WorldRoute({ world }: WorldPageProps) {
   return (

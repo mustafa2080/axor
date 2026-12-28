@@ -6,10 +6,11 @@ import { LoginPage } from './auth/LoginPage.tsx'
 import { RegisterPage } from './auth/RegisterPage.tsx'
 import { useAuth } from './auth/auth-context.ts'
 import { ErrorBoundary } from './components/ErrorBoundary.tsx'
-import { NotFoundPage } from './components/ErrorPage.tsx'
+import { ErrorPage, NotFoundPage } from './components/ErrorPage.tsx'
 import { OfflineBanner } from './components/OfflineBanner.tsx'
 import { PublicLayout } from './components/PublicLayout.tsx'
 import { Spinner } from './components/ui.tsx'
+import { loadPart } from './lib/load-part.ts'
 import { pageTitle } from './lib/page-title.ts'
 import { currentSiteAddress } from './lib/public-nav.ts'
 import type { Area } from './lib/page-title.ts'
@@ -19,9 +20,9 @@ import { APP_PATH, MARKETING_PATHS } from './lib/site-routes.ts'
 import { useHash } from './lib/useRoute.ts'
 
 // لوحتا الإدارة والشركة بتتحمّلوا لما المستخدم يدخل بس، فالزائر ما بينزّلهمش (تقسيم الكود).
-// لو تحميل الـ chunk فشل (انقطاع نت أو نشر جديد) الـ ErrorBoundary بيعرض صفحة الخطأ.
-const AdminApp = lazy(() => import('./catalog/AdminApp.tsx').then((m) => ({ default: m.AdminApp })))
-const CompanyApp = lazy(() => import('./company/CompanyApp.tsx').then((m) => ({ default: m.CompanyApp })))
+// لو تحميل الـ chunk فشل (انقطاع نت أو نشر جديد): `loadPart`.
+const AdminApp = lazy(() => loadPart(() => import('./catalog/AdminApp.tsx')).then((m) => ({ default: m.AdminApp })))
+const CompanyApp = lazy(() => loadPart(() => import('./company/CompanyApp.tsx')).then((m) => ({ default: m.CompanyApp })))
 
 function BootScreen() {
   return (
@@ -53,12 +54,26 @@ function AccountPage({ route }: { route: AccountRoute }) {
   }
 }
 
+/** الخروج فشل، والجلسة لسه مفتوحة على الجهاز ده: لازم يعرف قبل ما يسيبه. */
+function SignOutNotice() {
+  const { state, signOut } = useAuth()
+  if (state.status !== 'authenticated' || state.signOutError === undefined) return null
+  return (
+    <p className="offline-banner" role="alert">
+      ما خرجتش من حسابك، ولسه مفتوح على الجهاز ده. {state.signOutError}{' '}
+      <button type="button" className="btn-link" onClick={() => void signOut()}>
+        جرّب الخروج تاني
+      </button>
+    </p>
+  )
+}
+
 function Gate() {
-  const { state } = useAuth()
+  const { state, reconnect } = useAuth()
   const hash = useHash()
   const accountRoute = accountRouteOf(hash)
   const area: Area =
-    state.status === 'loading' ? 'loading' : state.status === 'anonymous' ? 'public' : state.user.kind === 'platform' ? 'platform' : 'company'
+    state.status === 'loading' ? 'loading' : state.status !== 'authenticated' ? 'public' : state.user.kind === 'platform' ? 'platform' : 'company'
   const title = pageTitle(area, hash)
   // عنوان التبويب بيتغير مع كل صفحة. الـ hook قبل أي return عشان ترتيب الـ hooks يفضل ثابت.
   useEffect(() => {
@@ -87,8 +102,20 @@ function Gate() {
   if (state.status === 'loading' || leave !== null) {
     return <BootScreen />
   }
+  // الخادم مش واصل: اللي جاي للوحته يعرف كده بدل شاشة دخول توهمه إنه خرج. صفحات الحساب بتفضل مفتوحة.
+  if (state.status === 'unreachable' && accountRoute === null) {
+    return (
+      <main className="crash">
+        <ErrorPage kind="unreachable">
+          <button type="button" className="btn btn-primary" onClick={reconnect}>
+            إعادة المحاولة
+          </button>
+        </ErrorPage>
+      </main>
+    )
+  }
   const address = currentSiteAddress(APP_PATH, hash)
-  if (state.status === 'anonymous') {
+  if (state.status !== 'authenticated') {
     const route = needsSignIn(hash) ? 'login' : accountRoute
     // كل صفحة للزائر (حتى الـ 404) جوه نفس الـ navbar والـ footer (ADR-0023).
     if (route === null) {
@@ -132,6 +159,7 @@ export default function App() {
     <ErrorBoundary>
       <OfflineBanner />
       <AuthProvider>
+        <SignOutNotice />
         <Gate />
       </AuthProvider>
     </ErrorBoundary>

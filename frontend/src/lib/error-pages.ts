@@ -1,7 +1,7 @@
 // نصوص صفحات الخطأ. الشكل: إيه اللي حصل + ليه + المستخدم يعمل إيه. من غير مصطلحات تقنية
 // ولا تفاصيل داخلية (ولا stack)، لأن اللي بيشوفها عميل مش مطوّر.
 
-export type ErrorPageKind = 'forbidden' | 'not-found' | 'crashed'
+export type ErrorPageKind = 'forbidden' | 'not-found' | 'crashed' | 'unreachable'
 
 export interface ErrorPageCopy {
   code: string
@@ -24,6 +24,11 @@ export const errorPageCopy: Record<ErrorPageKind, ErrorPageCopy> = {
     code: '500',
     title: 'حصل خطأ غير متوقع',
     message: 'الصفحة وقفت وماقدرناش نكمّلها. جرّب تعيد المحاولة، ولو المشكلة فضلت حمّل الصفحة من جديد.',
+  },
+  unreachable: {
+    code: '503',
+    title: 'مش قادرين نوصل للخادم',
+    message: 'حسابك زي ما هو، ومش محتاج تدخل من جديد. اتأكد من النت عندك، وجرّب تاني بعد شوية.',
   },
 }
 

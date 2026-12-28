@@ -37,14 +37,14 @@ const PAGES: Readonly<Record<WorldKey, (props: PageProps) => ReactNode>> = {
 
 export default function WorldPage({ world }: WorldPageProps) {
   const content = usePageTexts('world', DEFAULT_WORLD)
-  const { state: catalog } = usePublicCatalog()
+  const { state: catalog, reload } = usePublicCatalog()
   const guide = useGuide(world, content[world].guide.length)
   const Page = PAGES[world]
   useEffect(() => initReveal(), [world])
   return (
     <main className={`world world-${world} band-dark`}>
       <WorldChrome content={content} current={world} />
-      <Page content={content} catalog={catalog} guide={guide} />
+      <Page content={content} catalog={catalog} reloadCatalog={reload} guide={guide} />
       {/* المدخل بيخلص ببلوك الأنظمة نفسه (Arrival)، فمفيش شريط «كمّل الجولة» تاني تحته. */}
       {world === 'hub' ? null : <Onward content={content} world={world} catalog={catalog} />}
       {/* في المدخل الروبوت واقف جوه المشهد نفسه والفقاعة طالعة منه (HubPage)؛ في باقي العوالم شريط في آخر

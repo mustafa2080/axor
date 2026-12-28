@@ -1,15 +1,16 @@
-import { CircuitTrace, ErrorNote, GlowLink, Loading } from '../../../components/ui.tsx'
+import { CircuitTrace, GlowLink, Loading } from '../../../components/ui.tsx'
 import { NOUNS, countPhrase } from '../../../lib/plural.ts'
 import { plansHref } from '../../../lib/public-catalog.ts'
 import { startingPrice, trialRange } from '../../../lib/public-plans.ts'
 import { MARKETING_PATHS, systemPath } from '../../../lib/site-routes.ts'
+import { CatalogFailed } from '../../CatalogView.tsx'
 import { Latin } from '../../parts.tsx'
 import { SystemState } from '../parts.tsx'
 import { plansOf, systemName, systemOf } from '../world-helpers.ts'
 import type { PageProps } from '../page-parts.tsx'
 import { BleedHero, Fact } from '../page-parts.tsx'
 
-export function LogisticsPage({ content, catalog }: PageProps) {
+export function LogisticsPage({ content, catalog, reloadCatalog }: PageProps) {
   const page = content.logistics
   const product = systemOf(catalog, 'stark')
   const plans = plansOf(catalog, product)
@@ -41,7 +42,7 @@ export function LogisticsPage({ content, catalog }: PageProps) {
           </h2>
           <p>{page.arrivalLead}</p>
           {catalog.status === 'loading' ? <Loading /> : null}
-          {catalog.status === 'error' ? <ErrorNote message={catalog.message} /> : null}
+          {catalog.status === 'error' ? <CatalogFailed message={catalog.message} reload={reloadCatalog} /> : null}
           {catalog.status === 'ready' && product === null ? <p className="world-note">{page.missing}</p> : null}
           {product === null ? null : (
             <dl className="world-facts">

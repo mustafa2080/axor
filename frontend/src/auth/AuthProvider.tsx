@@ -4,12 +4,14 @@ import { acceptInvitation, login, logout, refreshSession, registerCompany, setSe
 import type { SessionUser } from '../api/client.ts'
 import { AuthContext } from './auth-context.ts'
 import type { AuthContextValue, AuthState } from './auth-context.ts'
+import { errorMessage } from '../lib/labels.ts'
 
 const stateOf = (user: SessionUser | null): AuthState =>
   user === null ? { status: 'anonymous' } : { status: 'authenticated', user }
 
 export function AuthProvider({ children }: { children: ReactNode }) {
   const [state, setState] = useState<AuthState>({ status: 'loading' })
+  const [attempt, setAttempt] = useState(0)
   // الدخول أو الخروج في تبويب بيبلّغ الباقي (رسالة فاضية، من غير أي بيانات)، وكل تبويب بيسأل الخادم
   // بنفسه مين صاحب الجلسة. من غيره شاشة اللي خرج بتفضل معروضة في التبويبات التانية.
   const tabs = useRef<BroadcastChannel | null>(null)
@@ -23,7 +25,9 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     setSessionChangeHandler(show)
     refreshSession().then(
       (session) => show(session?.user ?? null),
-      () => show(null),
+      () => {
+        if (active) setState({ status: 'unreachable' })
+      },
     )
     if (typeof BroadcastChannel !== 'undefined') {
       const channel = new BroadcastChannel('axor-auth')
@@ -39,7 +43,20 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       tabs.current?.close()
       tabs.current = null
     }
+  }, [attempt])
+
+  const reconnect = useCallback(() => {
+    setState({ status: 'loading' })
+    setAttempt((count) => count + 1)
   }, [])
+
+  // النت رجع: نسأل تاني لوحدنا بدل ما المستخدم يستنى قدام رسالة الخطأ.
+  const unreachable = state.status === 'unreachable'
+  useEffect(() => {
+    if (!unreachable) return
+    window.addEventListener('online', reconnect)
+    return () => window.removeEventListener('online', reconnect)
+  }, [unreachable, reconnect])
 
   const signIn = useCallback(async (email: string, password: string) => {
     const answer = await login(email, password)
@@ -81,11 +98,14 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   )
 
   const signOut = useCallback(async () => {
+    const problem = (signOutError?: string) => setState((current) => (current.status === 'authenticated' ? { ...current, signOutError } : current))
+    problem()
     try {
       await logout()
-    } finally {
       setState({ status: 'anonymous' })
       tellOtherTabs()
+    } catch (error) {
+      problem(errorMessage(error))
     }
   }, [tellOtherTabs])
 
@@ -93,14 +113,14 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     // لو الجلسة انتهت أثناء الحفظ (anonymous) أو اتبدّل المستخدم، الرد القديم ما يرجّعش حد مسجّل دخول.
     setState((current) =>
       current.status === 'authenticated' && current.user.id === user.id
-        ? { status: 'authenticated', user }
+        ? { ...current, user }
         : current,
     )
   }, [])
 
   const value = useMemo<AuthContextValue>(
-    () => ({ state, signIn, completeMfa, signUp, join, signOut, replaceUser }),
-    [state, signIn, completeMfa, signUp, join, signOut, replaceUser],
+    () => ({ state, reconnect, signIn, completeMfa, signUp, join, signOut, replaceUser }),
+    [state, reconnect, signIn, completeMfa, signUp, join, signOut, replaceUser],
   )
   return <AuthContext.Provider value={value}>{children}</AuthContext.Provider>
 }

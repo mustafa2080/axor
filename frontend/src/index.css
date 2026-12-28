@@ -382,6 +382,7 @@ body {
   font: var(--body-3);
   /* أرقام لاتيني بعرض ثابت في كل مكان. الحروف العربي من غير أي letter-spacing. */
   font-variant-numeric: tabular-nums lining-nums;
+  overflow-wrap: break-word;
   color: var(--text);
   background-color: var(--bg);
   /* غسلة سماوي باهتة في أعلى الصفحة (مرة واحدة، مش بتتكرر ولا بتتحرك مع التمرير). */
@@ -447,6 +448,10 @@ code,
 }
 .ltr {
   text-align: start;
+}
+/* اسم طويل من غير مسافات (المسموح لحد 200 حرف) بينكسر على سطور بدل ما يمدّ الصفحة: `anywhere` عشان خانات flex وgrid تضيق كمان. */
+:where(h1, h2, h3, dt, dd, bdi, strong, .ltr, .soon-name) {
+  overflow-wrap: anywhere;
 }
 code,
 .code {

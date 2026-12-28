@@ -1,9 +1,11 @@
 import { useState } from 'react'
+import type { ReactNode } from 'react'
 import { DateText, Money } from '../components/Value.tsx'
 import { NOUNS, countPhrase } from '../lib/plural.ts'
 import '../dashboard/dashboard.css'
 import { getDashboard, listRenewals } from '../api/dashboard.ts'
 import type { PlatformDashboard, RenewalItem } from '../api/dashboard.ts'
+import type { CursorPage } from '../api/list.ts'
 import { IconBuilding, IconReceipt, IconSparkles, IconUsers } from '../components/icons.tsx'
 import { EmptyState, Figure, PageHeader, PlanName, Section, Status } from '../components/ui.tsx'
 import { DateTimeText } from '../components/Value.tsx'
@@ -30,9 +32,10 @@ const SUBSCRIPTION_KINDS: Record<(typeof SUBSCRIPTION_ORDER)[number], StatusKind
 
 const ATTENTION_ROWS = 8
 
+type RenewalsGate = (children: (list: CursorPage<RenewalItem>) => ReactNode) => ReactNode
+
 /** اللي محتاج تصرّف دلوقتي: المتأخر واللي ينتهي خلال 7 أيام، بروابط مباشرة لملف الشركة وجدول التجديدات. */
-function Attention({ dashboard, items, onRenew }: { dashboard: PlatformDashboard; items: readonly RenewalItem[]; onRenew?: ((item: RenewalItem) => void) | undefined }) {
-  const urgent = items.filter((item) => item.renewal?.band === 'overdue' || item.renewal?.band === 'within_7')
+function Attention({ dashboard, gate, onRenew }: { dashboard: PlatformDashboard; gate: RenewalsGate; onRenew?: ((item: RenewalItem) => void) | undefined }) {
   const overdue = dashboard.renewals?.overdue
   const within7 = dashboard.renewals?.within7
   const nothing = overdue === 0 && within7 === 0
@@ -40,34 +43,39 @@ function Attention({ dashboard, items, onRenew }: { dashboard: PlatformDashboard
     <Section label="محتاج متابعة" note={`متأخر (آخر ${countPhrase(dashboard.renewals?.overdueLookbackDays, NOUNS.day)}) أو ينتهي خلال 7 أيام.`}>
       {nothing ? (
         <p className="attention-none">مفيش اشتراك متأخر ولا ينتهي خلال 7 أيام.</p>
-      ) : urgent.length === 0 ? null : (
-        <ul className="attention-list">
-          {urgent.slice(0, ATTENTION_ROWS).map((item) => {
-            const band = bandStatus(item.renewal?.band)
-            return (
-              <li key={item.subscriptionId} className="attention-row">
-                <a className="row-link" href={companyHref(item.tenantId)}>
-                  {item.tenantName}
-                </a>
-                <span className="attention-plan">
-                  {item.productName} · <PlanName code={item.planCode} />
-                </span>
-                <Status kind={band.kind}>{remainingWords(item.renewal)}</Status>
-                <span className="attention-date">
-                  <DateText value={item.renewal?.endsAt} />
-                </span>
-                <span className="attention-price">
-                  {item.price === null || item.price === undefined ? null : <Money minor={item.price.priceMinor} currency={item.price.currency} period={item.price.billingPeriod} />}
-                </span>
-                {onRenew === undefined ? null : (
-                  <button type="button" className="btn-link attention-action" onClick={() => onRenew(item)}>
-                    تجديد<span className="sr-only"> اشتراك {item.tenantName}</span>
-                  </button>
-                )}
-              </li>
-            )
-          })}
-        </ul>
+      ) : (
+        gate(({ items }) => {
+          const urgent = items.filter((item) => item.renewal?.band === 'overdue' || item.renewal?.band === 'within_7')
+          return urgent.length === 0 ? null : (
+            <ul className="attention-list">
+              {urgent.slice(0, ATTENTION_ROWS).map((item) => {
+                const band = bandStatus(item.renewal?.band)
+                return (
+                  <li key={item.subscriptionId} className="attention-row">
+                    <a className="row-link" href={companyHref(item.tenantId)}>
+                      {item.tenantName}
+                    </a>
+                    <span className="attention-plan">
+                      {item.productName} · <PlanName code={item.planCode} />
+                    </span>
+                    <Status kind={band.kind}>{remainingWords(item.renewal)}</Status>
+                    <span className="attention-date">
+                      <DateText value={item.renewal?.endsAt} />
+                    </span>
+                    <span className="attention-price">
+                      {item.price === null || item.price === undefined ? null : <Money minor={item.price.priceMinor} currency={item.price.currency} period={item.price.billingPeriod} />}
+                    </span>
+                    {onRenew === undefined ? null : (
+                      <button type="button" className="btn-link attention-action" onClick={() => onRenew(item)}>
+                        تجديد<span className="sr-only"> اشتراك {item.tenantName}</span>
+                      </button>
+                    )}
+                  </li>
+                )
+              })}
+            </ul>
+          )
+        })
       )}
       {nothing ? null : (
         <div className="section-actions">
@@ -80,8 +88,7 @@ function Attention({ dashboard, items, onRenew }: { dashboard: PlatformDashboard
   )
 }
 
-function Upcoming({ dashboard, items, complete }: { dashboard: PlatformDashboard; items: readonly RenewalItem[]; complete: boolean }) {
-  const counts = stripCounts(items, 30)
+function Upcoming({ dashboard, gate }: { dashboard: PlatformDashboard; gate: RenewalsGate }) {
   const within30 = dashboard.renewals?.within30
   const overdue = dashboard.renewals?.overdue
   const summary = `تجديدات الـ 30 يوم الجاية: ${countPhrase(within30, NOUNS.subscription)} ينتهي خلال 30 يوم، و${countPhrase(overdue, NOUNS.subscription)} متأخر.`
@@ -91,8 +98,12 @@ function Upcoming({ dashboard, items, complete }: { dashboard: PlatformDashboard
         <EmptyState title="مفيش اشتراك ينتهي خلال 30 يوم." />
       ) : (
         <>
-          <RenewalsStrip counts={counts} overdue={overdue} summary={summary} />
-          {complete ? null : <p className="strip-note">الشريط بيعرض أقرب {countPhrase(items.length, NOUNS.subscription)} بس؛ الباقي في جدول التجديدات.</p>}
+          {gate(({ items, nextCursor }) => (
+            <>
+              <RenewalsStrip counts={stripCounts(items, 30)} overdue={overdue} summary={summary} />
+              {nextCursor === null ? null : <p className="strip-note">الشريط بيعرض أقرب {countPhrase(items.length, NOUNS.subscription)} بس؛ الباقي في جدول التجديدات.</p>}
+            </>
+          ))}
           {/* الإجماليات تراكمية، فكل واحد بينتهي تحت يومه على الشريط: 7 و14 و30. */}
           <dl className="strip-totals">
             <div data-until="7">
@@ -136,6 +147,13 @@ export function OverviewPage({ role }: { role: string }) {
   const [renewing, setRenewing] = useState<RenewalItem | null>(null)
   const manage = can(role, 'subscriptions:manage')
 
+  // فشل قراءة التجديدات بيظهر مكانها برسالة وإعادة محاولة: من غيره القسمين كانوا يقولوا «مفيش» والأرقام جنبهم بتقول فيه.
+  const gate: RenewalsGate = (children) => (
+    <LoadGate state={renewals.state} retry={renewals.retry}>
+      {children}
+    </LoadGate>
+  )
+
   function refresh() {
     void dashboard.reload()
     void renewals.reload()
@@ -166,8 +184,6 @@ export function OverviewPage({ role }: { role: string }) {
 
       <LoadGate state={dashboard.state} retry={dashboard.retry} shape="overview">
         {(data) => {
-          const items = renewals.state.status === 'ready' ? renewals.state.data.items : []
-          const complete = renewals.state.status === 'ready' && renewals.state.data.nextCursor === null
           const companyRows = distribution(data.companies, TENANT_ORDER, tenantStatusLabel, TENANT_KINDS)
           const subscriptionRows = distribution(data.subscriptions, SUBSCRIPTION_ORDER, subscriptionStatusLabel, SUBSCRIPTION_KINDS)
           return (
@@ -175,8 +191,8 @@ export function OverviewPage({ role }: { role: string }) {
               <Section wide label="غرفة التحكم" note="ارتفاع كل عمود هو العدد الفعلي من الخادم: الشركات على اليمين والاشتراكات على الشمال، والأرقام نفسها في التوزيع تحت.">
                 <OwnerStage companies={companyRows} subscriptions={subscriptionRows} />
               </Section>
-              <Attention dashboard={data} items={items} onRenew={manage ? setRenewing : undefined} />
-              <Upcoming dashboard={data} items={items} complete={complete} />
+              <Attention dashboard={data} gate={gate} onRenew={manage ? setRenewing : undefined} />
+              <Upcoming dashboard={data} gate={gate} />
 
               <Section label="الأرقام" note="الشركات والاشتراكات والمقاعد على المنصة كلها.">
                 <div className="kpi-grid kpi-grid-4" data-kpis>

@@ -60,8 +60,8 @@ describe('createSingleFlight', () => {
 describe('error page copy', () => {
   it('has a distinct code, title and message for each kind', () => {
     const kinds = Object.keys(errorPageCopy) as Array<keyof typeof errorPageCopy>
-    expect(kinds.sort()).toEqual(['crashed', 'forbidden', 'not-found'])
-    expect(new Set(kinds.map((kind) => errorPageCopy[kind].code))).toEqual(new Set(['403', '404', '500']))
+    expect(kinds.sort()).toEqual(['crashed', 'forbidden', 'not-found', 'unreachable'])
+    expect(new Set(kinds.map((kind) => errorPageCopy[kind].code))).toEqual(new Set(['403', '404', '500', '503']))
     for (const kind of kinds) {
       expect(errorPageCopy[kind].title.length).toBeGreaterThan(0)
       expect(errorPageCopy[kind].message.length).toBeGreaterThan(0)

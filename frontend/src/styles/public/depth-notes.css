@@ -174,7 +174,7 @@
   }
 }
 .web-system-fact .figure-unit {
-  white-space: nowrap;
+  overflow-wrap: anywhere;
 }
 /* والصفحة لسه بتحمّل شريط الختام مستخبي: لما المحتوى يوصل الشريط بيظهر تحته من غير ما حاجة ظاهرة تتزحزح (CLS). */
 .web-page-fill:has(.loading) + .web-endband {

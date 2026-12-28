@@ -27,6 +27,7 @@
 /* ---------- صفحة الباقات: شريط الاختيارات ---------- */
 .web-toolbar {
   display: grid;
+  grid-template-columns: minmax(0, 1fr);
   gap: var(--space-200);
   margin-block-end: var(--space-400);
 }
@@ -287,6 +288,7 @@
   color: var(--text);
   font: var(--body-3);
   text-decoration-line: none;
+  overflow-wrap: anywhere;
 }
 .web-filters a:hover {
   color: var(--accent);

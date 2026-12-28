@@ -136,11 +136,17 @@
 }
 .web-offer-main {
   display: grid;
+  grid-template-columns: minmax(0, 1fr);
   align-content: start;
   gap: var(--space-200);
 }
 .web-offer-main > * {
   margin: 0;
+}
+/* اسم نظام أو نشاط أطول من السطر بينكسر جوه الشريحة والزرار. */
+.web-offer-main :is(.chip, .btn) {
+  white-space: normal;
+  overflow-wrap: anywhere;
 }
 .web-offer .web-index-links {
   margin-block-start: var(--space-75);
@@ -508,6 +514,9 @@
 }
 .web-art-tile > svg {
   color: var(--accent);
+}
+.web-art-tile > bdi {
+  overflow-wrap: break-word;
 }
 .web-art-tile[data-open='false'] {
   border-color: var(--rule-soft);
